@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { IRA_CATCHUP_50, IRA_LIMIT, LIMITS_YEAR, usd } from '@/data/annual-limits';
+import { IRA_CATCHUP_50, IRA_LIMIT, LIMITS_YEAR, ROTH_PHASEOUT_SINGLE, usd } from '@/data/annual-limits';
 import { Brand, Spacing } from '@/constants/theme';
 import { useThemeColors } from '@/hooks/use-theme';
 
@@ -131,7 +131,7 @@ export default function RothIraScreen() {
 
         {/* Headroom */}
         <ThemedView type="backgroundElement" style={styles.card}>
-          <ThemedText style={[styles.cardLabel, { color: tc.tactical }]}>2026 CONTRIBUTION HEADROOM</ThemedText>
+          <ThemedText style={[styles.cardLabel, { color: tc.tactical }]}>{LIMITS_YEAR} CONTRIBUTION HEADROOM</ThemedText>
           <View style={styles.headroomRow}>
             <View style={styles.headroomItem}>
               <ThemedText style={[styles.headroomItemLabel, { color: tc.textMuted }]}>LIMIT</ThemedText>
@@ -198,12 +198,12 @@ export default function RothIraScreen() {
           <ThemedText style={[styles.cardLabel, { color: tc.tactical }]}>ROTH IRA RULES & TIPS</ThemedText>
           {[
             `${LIMITS_YEAR} limit: ${usd(IRA_LIMIT)}/yr (${usd(Math.round(IRA_LIMIT / 12))}/mo). Age 50+ can contribute ${usd(IRA_LIMIT + IRA_CATCHUP_50)} (includes a ${usd(IRA_CATCHUP_50)} catch-up).`,
-            'Phase-out range for 2026: $153K–$168K MAGI (single). Most junior enlisted are well under.',
+            `Phase-out range for ${LIMITS_YEAR}: ${usd(ROTH_PHASEOUT_SINGLE.from)}–${usd(ROTH_PHASEOUT_SINGLE.to)} MAGI (single). Most junior enlisted are well under.`,
             'Combat Zone pay is excluded from MAGI — you can max a Roth even on large CZ bonuses.',
             'Contributions (not earnings) can be withdrawn penalty-free at any time.',
             'Best brokers: Fidelity (zero-fee index funds), Schwab, Vanguard.',
             'Fund to buy: FSKAX (Fidelity), VTI (Vanguard), SCHB (Schwab) — total US market.',
-            'Behind on 2026? You have until April 15, 2027 to contribute for tax year 2026.',
+            `Behind on ${LIMITS_YEAR - 1}? You have until April 15, ${LIMITS_YEAR} to contribute for tax year ${LIMITS_YEAR - 1}, under that year's limit.`,
           ].map((tip, i) => (
             <View key={i} style={styles.tipRow}>
               <ThemedText style={styles.tipBullet}>▸</ThemedText>

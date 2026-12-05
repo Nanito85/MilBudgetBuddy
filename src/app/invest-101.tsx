@@ -211,7 +211,7 @@ export default function Invest101Screen() {
 
         <ThemedText type="small" themeColor="textSecondary" style={styles.disclaimer}>
           This content is for educational purposes only and does not constitute financial advice.
-          Rates and limits reflect FY2026 figures. Consult a CFP for personalized guidance.
+          Contribution limits are {LIMITS_YEAR}; pay figures are FY2026. Consult a CFP for personalized guidance.
         </ThemedText>
       </ScrollView>
     </ThemedView>

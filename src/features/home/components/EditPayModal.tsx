@@ -16,6 +16,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ThemedText } from '@/components/themed-text';
 import { Brand, Fonts, Spacing } from '@/constants/theme';
+import { LIMITS_YEAR, TSP_ELECTIVE_LIMIT, usd } from '@/data/annual-limits';
 import { DEPLOYMENT_LOCATIONS, DeploymentLocation, getDeploymentLocation } from '@/data/deployment-locations';
 import { useProfileLES, useProfileLESInputs } from '@/features/home/hooks/useProfileLES';
 import { calcLES, dentalFamilyRate, fmtPay } from '@/features/home/utils/lesCalc';
@@ -516,7 +517,7 @@ export function EditPayModal({ visible, onClose }: { visible: boolean; onClose: 
                 <NumberStepper label="Traditional TSP" value={tsp} min={0} max={100} onChange={setTsp} unit="%" />
                 <NumberStepper label="Roth TSP" value={rothTsp} min={0} max={100} onChange={setRothTsp} unit="%" />
                 <ThemedText style={[editStyles.fieldHint, { color: tc.textMuted }]}>
-                  Total TSP: {tsp + rothTsp}% of {isCivilianOnly || (isRetired && alsoGsCivilian) ? 'GS salary' : 'base pay'}. Combined cannot exceed IRS annual limit ($24,500 for FY2026).
+                  Total TSP: {tsp + rothTsp}% of {isCivilianOnly || (isRetired && alsoGsCivilian) ? 'GS salary' : 'base pay'}. Combined cannot exceed IRS annual limit ({usd(TSP_ELECTIVE_LIMIT)} for {LIMITS_YEAR}).
                 </ThemedText>
               </>
             )}

@@ -1,23 +1,22 @@
 /**
  * TRICARE Cost Estimator — calculation logic.
  *
- * References (DHA "TRICARE 2026 Costs and Fees" official fact sheet,
- * tricare.mil/-/media/Files/TRICARE/Publications/FactSheets/Costs_Fees.pdf,
- * updated May 2026):
+ * References (calendar year 2027 costs, tricare.mil/Costs/Compare):
  *  - Group A: sponsor's initial enlistment/appointment before Jan 1, 2018.
  *    Group B: on/after Jan 1, 2018.
  *  - TRICARE Select/TRS use FLAT network copays per visit type (not a
  *    percentage of an allowed charge) — only non-network care uses a
  *    20-25% cost-share. This estimator assumes network care throughout.
- *  - Retired Prime enrollment: Group A $381.96 ind/$765 fam/yr;
- *    Group B $462.96 ind/$927 fam/yr.
- *  - Retired Select enrollment: Group A $186.96 ind/$375 fam/yr;
- *    Group B $594.96 ind/$1,191 fam/yr.
- *  - TRICARE Reserve Select (TRS) premium: $57.88/mo member-only,
- *    $286.66/mo member+family.
- *  - Catastrophic caps: Active Duty Group A $1,000, Group B $1,324;
- *    TRS $1,324; Retired Group A Prime $3,000 / Select $4,381;
- *    Retired Group B Prime & Select both $4,635.
+ *  - Retired Prime enrollment: Group A $396 ind/$792.96 fam/yr;
+ *    Group B $480 ind/$960 fam/yr.
+ *  - Retired Select enrollment: Group A $193.92 ind/$388.92 fam/yr;
+ *    Group B $616.92 ind/$1,233.96 fam/yr.
+ *  - TRICARE Reserve Select (TRS) premium: $60.54/mo member-only,
+ *    $307.48/mo member+family. TRS copays follow the active-duty Group B
+ *    Select schedule.
+ *  - Catastrophic caps: Active Duty Group A $1,000, Group B $1,372;
+ *    TRS $1,372; Retired Group A Prime $3,000 / Select $4,538;
+ *    Retired Group B Prime & Select both $4,802.
  *  - TRICARE Dental Program (TDP, United Concordia) premiums effective
  *    March 1, 2026 – Feb 28, 2027: E4-and-below $8.79/mo (1 dependent) or
  *    $22.85/mo (2+ dependents); E5-and-above $11.72/mo (1 dependent) or
@@ -90,22 +89,22 @@ function tdpMonthly(gradeTier: GradeTier, dental: DentalPlan): number {
   return dental === 'one' ? t.one : t.multi;
 }
 
-// ── Prime flat network copays per visit (2026 fact sheet) ────────────────────
+// ── Prime flat network copays per visit (2027) ────────────────────
 // Active Duty: $0 everywhere. Retired & Reserve (Prime Remote): identical
 // schedule for Group A and Group B per the official table.
 const PRIME_COPAYS: Record<CoverageStatus, VisitProfile> = {
   active:  { pcm: 0,  specialist: 0,  urgentCare: 0,  er: 0  },
-  reserve: { pcm: 26, specialist: 39, urgentCare: 39, er: 79 },
-  retired: { pcm: 26, specialist: 39, urgentCare: 39, er: 79 },
+  reserve: { pcm: 27, specialist: 41, urgentCare: 41, er: 82 },
+  retired: { pcm: 27, specialist: 41, urgentCare: 41, er: 82 },
 };
 
-// ── Select / TRS flat network copays per visit (2026 fact sheet) ─────────────
+// ── Select / TRS flat network copays per visit (2027) ─────────────
 const SELECT_COPAYS: Record<string, VisitProfile> = {
-  active_groupA:  { pcm: 28, specialist: 39, urgentCare: 28, er: 103 },
-  active_groupB:  { pcm: 19, specialist: 33, urgentCare: 26, er: 52  },
-  retired_groupA: { pcm: 38, specialist: 52, urgentCare: 38, er: 138 },
-  retired_groupB: { pcm: 33, specialist: 52, urgentCare: 52, er: 105 },
-  reserve:        { pcm: 19, specialist: 33, urgentCare: 26, er: 52  }, // TRICARE Reserve Select
+  active_groupA:  { pcm: 30, specialist: 39, urgentCare: 30, er: 107 },
+  active_groupB:  { pcm: 20, specialist: 34, urgentCare: 27, er: 54  },
+  retired_groupA: { pcm: 40, specialist: 52, urgentCare: 40, er: 143 },
+  retired_groupB: { pcm: 34, specialist: 54, urgentCare: 54, er: 109 },
+  reserve:        { pcm: 20, specialist: 34, urgentCare: 27, er: 54  }, // TRICARE Reserve Select
 };
 
 function selectCopaySet(status: CoverageStatus, group: BeneficiaryGroup): VisitProfile {
@@ -118,23 +117,23 @@ function copayTotal(copay: VisitProfile, usage: UsageLevel): number {
   return v.pcm * copay.pcm + v.specialist * copay.specialist + v.urgentCare * copay.urgentCare + v.er * copay.er;
 }
 
-// ── Select / TRS deductibles (2026 fact sheet) ────────────────────────────────
+// ── Select / TRS deductibles (2027) ────────────────────────────────
 interface Deductible { ind: number; fam: number; }
 
 const AD_SELECT_DEDUCTIBLE: Record<BeneficiaryGroup, Record<GradeTier, Deductible>> = {
   groupA: { e1_e4: { ind: 50,  fam: 100 }, e5_plus: { ind: 150, fam: 300 } },
-  groupB: { e1_e4: { ind: 66,  fam: 132 }, e5_plus: { ind: 198, fam: 397 } },
+  groupB: { e1_e4: { ind: 68,  fam: 137 }, e5_plus: { ind: 205, fam: 411 } },
 };
 
 const RETIRED_SELECT_DEDUCTIBLE: Record<BeneficiaryGroup, Deductible> = {
   groupA: { ind: 150, fam: 300 },
-  groupB: { ind: 198, fam: 397 }, // network rate
+  groupB: { ind: 205, fam: 411 }, // network rate
 };
 
 // TRS deductible schedule (single published table, no Group A/B split)
 const TRS_DEDUCTIBLE: Record<GradeTier, Deductible> = {
-  e1_e4:   { ind: 66,  fam: 132 },
-  e5_plus: { ind: 198, fam: 397 },
+  e1_e4:   { ind: 68,  fam: 137 },
+  e5_plus: { ind: 205, fam: 411 },
 };
 
 function selectDeductible(
@@ -158,13 +157,13 @@ function selectDeductible(
 
 // ── Enrollment fees ────────────────────────────────────────────────────────────
 const RETIRED_PRIME_ENROLL: Record<BeneficiaryGroup, { ind: number; fam: number }> = {
-  groupA: { ind: 382, fam: 765 },
-  groupB: { ind: 463, fam: 927 },
+  groupA: { ind: 396, fam: 793 },
+  groupB: { ind: 480, fam: 960 },
 };
 
 const RETIRED_SELECT_ENROLL: Record<BeneficiaryGroup, { ind: number; fam: number }> = {
-  groupA: { ind: 187, fam: 375 },
-  groupB: { ind: 595, fam: 1191 },
+  groupA: { ind: 194, fam: 389 },
+  groupB: { ind: 617, fam: 1234 },
 };
 
 function primeEnrollmentFee(status: CoverageStatus, group: BeneficiaryGroup, familySize: FamilySize): number {
@@ -179,17 +178,17 @@ function selectEnrollmentFee(status: CoverageStatus, group: BeneficiaryGroup, fa
   return familySize === 'individual' ? e.ind : e.fam;
 }
 
-// ── TRS premium (Reserve Select) — 2026 rates ────────────────────────────────
+// ── TRS premium (Reserve Select) — 2027 rates ────────────────────────────────
 function trsAnnualPremium(familySize: FamilySize): number {
-  return familySize === 'individual' ? 57.88 * 12 : 286.66 * 12;
+  return familySize === 'individual' ? 60.54 * 12 : 307.48 * 12;
 }
 
 // ── Catastrophic caps ──────────────────────────────────────────────────────────
-const AD_CATCAP: Record<BeneficiaryGroup, number> = { groupA: 1000, groupB: 1324 };
-const TRS_CATCAP = 1324;
+const AD_CATCAP: Record<BeneficiaryGroup, number> = { groupA: 1000, groupB: 1372 };
+const TRS_CATCAP = 1372;
 const RETIRED_CATCAP: Record<BeneficiaryGroup, { prime: number; select: number }> = {
-  groupA: { prime: 3000, select: 4381 },
-  groupB: { prime: 4635, select: 4635 },
+  groupA: { prime: 3000, select: 4538 },
+  groupB: { prime: 4802, select: 4802 },
 };
 
 function catCap(status: CoverageStatus, group: BeneficiaryGroup, plan: 'prime' | 'select'): number {

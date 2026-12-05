@@ -1,13 +1,13 @@
 /**
- * VA Loan funding fee tables — FY2026.
+ * VA Loan funding fee tables.
  * Source: VA Pamphlet 26-7, Chapter 8. Verify at benefits.va.gov.
  * Rates are percentages of the base loan amount.
  */
 
-export const VA_LOAN_DATA_YEAR = 2026;
+export const VA_LOAN_DATA_YEAR = 2027;
 
-// 2026 conforming loan limit (most counties), per FHFA
-export const CONFORMING_LOAN_LIMIT = 832_750;
+// 2027 conforming loan limit (most counties), per FHFA
+export const CONFORMING_LOAN_LIMIT = 855_400;
 
 export type VAUsage = 'first' | 'subsequent';
 export type DownPaymentTier = 'none' | 'five' | 'ten';

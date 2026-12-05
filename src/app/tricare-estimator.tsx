@@ -240,8 +240,8 @@ export default function TricareEstimatorScreen() {
               options={
                 status === 'reserve'
                   ? [
-                      { value: 'e1_e4',   label: 'E1–E4', sub: '$66 deductible' },
-                      { value: 'e5_plus', label: 'E5+',   sub: '$198 deductible' },
+                      { value: 'e1_e4',   label: 'E1–E4', sub: '$68 deductible' },
+                      { value: 'e5_plus', label: 'E5+',   sub: '$205 deductible' },
                     ]
                   : group === 'groupA'
                   ? [
@@ -249,8 +249,8 @@ export default function TricareEstimatorScreen() {
                       { value: 'e5_plus', label: 'E5+',   sub: '$150 deductible' },
                     ]
                   : [
-                      { value: 'e1_e4',   label: 'E1–E4', sub: '$66 deductible' },
-                      { value: 'e5_plus', label: 'E5+',   sub: '$198 deductible' },
+                      { value: 'e1_e4',   label: 'E1–E4', sub: '$68 deductible' },
+                      { value: 'e5_plus', label: 'E5+',   sub: '$205 deductible' },
                     ]
               }
               selected={gradeTier}
@@ -407,7 +407,7 @@ export default function TricareEstimatorScreen() {
         </View>
 
         <ThemedText style={[styles.disclaimer, { color: tc.textMuted }]}>
-          Cost estimates are approximations based on FY2026 TRICARE rates. Actual costs vary by provider, region, and claim processing. Verify current rates at tricare.mil. This is not legal or benefits advice.
+          Cost estimates are approximations based on 2027 TRICARE rates. Actual costs vary by provider, region, and claim processing. Verify current rates at tricare.mil. This is not legal or benefits advice.
         </ThemedText>
       </ScrollView>
     </ThemedView>

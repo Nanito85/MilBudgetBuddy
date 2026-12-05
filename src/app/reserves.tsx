@@ -33,11 +33,11 @@ const ENLISTED: PayGrade[] = ['E1','E2','E3','E4','E5','E6','E7','E8','E9'];
 const WARRANT:  PayGrade[] = ['W1','W2','W3','W4','W5'];
 const OFFICER:  PayGrade[] = ['O1','O1E','O2','O2E','O3','O3E','O4','O5','O6','O7','O8','O9','O10'];
 
-// TRICARE Reserve Select 2026 monthly premiums (effective Jan 1, 2026)
-// Source: tricare.mil 2026 Costs and Fees fact sheet.
+// TRICARE Reserve Select 2027 monthly premiums (effective Jan 1, 2027)
+// Source: tricare.mil/Costs/Compare.
 const TRS_PREMIUMS = {
-  member_only: 57.88,
-  member_family: 286.66,
+  member_only: 60.54,
+  member_family: 307.48,
 };
 
 // SELRES retirement multiplier per qualifying point-year at age 60.
@@ -494,7 +494,7 @@ export default function ReservesScreen() {
         {/* ══ TRICARE TAB ═══════════════════════════════════════════════════════ */}
         {activeTab === 'tricare' && (
           <>
-            <SectionHeader title="TRICARE Reserve Select" subtitle="FY2026 premiums · Voluntary coverage for SELRES members" />
+            <SectionHeader title="TRICARE Reserve Select" subtitle="2027 premiums · Voluntary coverage for SELRES members" />
 
             <ThemedView type="backgroundElement" style={[styles.card, styles.heroCard, { backgroundColor: tc.surface }]}>
               <View style={styles.heroRow}>
@@ -516,13 +516,13 @@ export default function ReservesScreen() {
               <ThemedText style={[styles.cardLabel, { color: tc.textSecondary }]}>COVERAGE DETAILS</ThemedText>
               {[
                 { label: 'Plan Type', value: 'PPO (preferred provider)' },
-                { label: 'Deductible (individual)', value: '$66 E4 & below / $198 E5+' },
-                { label: 'Deductible (family)', value: '$132 E4 & below / $397 E5+' },
-                { label: 'Cost share (network)', value: '$19-52 flat copay by visit type' },
+                { label: 'Deductible (individual)', value: '$68 E4 & below / $205 E5+' },
+                { label: 'Deductible (family)', value: '$137 E4 & below / $411 E5+' },
+                { label: 'Cost share (network)', value: '$20-54 flat copay by visit type' },
                 { label: 'Cost share (non-network)', value: '20% after deductible' },
-                { label: 'Catastrophic cap (annual)', value: '$1,324' },
+                { label: 'Catastrophic cap (annual)', value: '$1,372' },
                 { label: 'Prescriptions (mail order, 90-day)', value: '$14 generic / $44 brand' },
-                { label: 'Emergency care (network ER)', value: '$52 flat copay' },
+                { label: 'Emergency care (network ER)', value: '$54 flat copay' },
               ].map((item, i) => (
                 <View key={i} style={[styles.rowItem, i > 0 && styles.itemBorderTop, i > 0 && { borderTopColor: tc.borderColor }]}>
                   <ThemedText style={[styles.rowLabel, { color: tc.textSecondary }]}>{item.label}</ThemedText>
@@ -633,7 +633,7 @@ export default function ReservesScreen() {
 
         <ThemedView type="backgroundElement" style={styles.disclaimer}>
           <ThemedText style={[styles.disclaimerText, { color: tc.textMuted }]}>
-            FY2026 rates. Drill pay = 1/30 monthly basic pay per IDT. TRICARE Reserve Select premiums per DHA. Retirement estimates are approximate — verify with HRC/NPC and your unit administrator. Travel to and from drill may qualify for mileage reimbursement.
+            Drill pay and BAS are FY2026 rates; TRICARE premiums are 2027. Drill pay = 1/30 monthly basic pay per IDT. TRICARE Reserve Select premiums per DHA. Retirement estimates are approximate — verify with HRC/NPC and your unit administrator. Travel to and from drill may qualify for mileage reimbursement.
           </ThemedText>
         </ThemedView>
 

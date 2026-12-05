@@ -1,5 +1,5 @@
 /**
- * Federal income tax brackets — FY2026, inflation-adjusted.
+ * Federal income tax brackets — tax year 2027, inflation-adjusted.
  *
  * Single source of truth for every tool that needs a rough federal tax
  * estimate. Previously this table existed as two independently
@@ -11,7 +11,7 @@
  * silently disagree with no error, no warning, nothing.
  */
 
-export const FEDERAL_TAX_DATA_YEAR = 2026;
+export const FEDERAL_TAX_DATA_YEAR = 2027;
 
 // Social Security (6.2%) + Medicare (1.45%) employee share — statutory
 // rate, essentially never changes, but kept here alongside the bracket
@@ -19,11 +19,11 @@ export const FEDERAL_TAX_DATA_YEAR = 2026;
 // literal 0.0765 with no shared source.
 export const FICA_RATE = 0.0765;
 
-// 2026 Social Security wage base: the 6.2% Social Security part stops once a
+// 2027 Social Security wage base: the 6.2% Social Security part stops once a
 // year's wages pass this; the 1.45% Medicare part has no cap. (The extra 0.9%
 // Medicare tax above $200k is not modeled.) Matters only to the highest-paid
 // officers; everyone else is under the base all year.
-export const SS_WAGE_BASE = 184_500;
+export const SS_WAGE_BASE = 192_300;
 const SS_RATE = 0.062;
 const MEDICARE_RATE = 0.0145;
 
@@ -39,44 +39,44 @@ export function ficaMonthly(monthlyWages: number): number {
   return (ssAnnual + annual * MEDICARE_RATE) / 12;
 }
 
-// Tax year 2026, Rev. Proc. 2025-32 (as amended by the 2025 reconciliation act).
-const SINGLE_STD_DEDUCTION  = 16100;
-const MARRIED_STD_DEDUCTION = 32200;
-const HOH_STD_DEDUCTION     = 24150;
+// Tax year 2027, Rev. Proc. 2026-35.
+const SINGLE_STD_DEDUCTION  = 16600;
+const MARRIED_STD_DEDUCTION = 33200;
+const HOH_STD_DEDUCTION     = 24925;
 
 const SINGLE_BRACKETS: [ceiling: number, rate: number][] = [
-  [12400, 0.10],
-  [50400, 0.12],
-  [105700, 0.22],
-  [201775, 0.24],
-  [256225, 0.32],
-  [640600, 0.35],
+  [12800, 0.10],
+  [52025, 0.12],
+  [109125, 0.22],
+  [208325, 0.24],
+  [264550, 0.32],
+  [661375, 0.35],
   [Infinity, 0.37],
 ];
 
 const MARRIED_BRACKETS: [ceiling: number, rate: number][] = [
-  [24800, 0.10],
-  [100800, 0.12],
-  [211400, 0.22],
-  [403550, 0.24],
-  [512450, 0.32],
-  [768700, 0.35],
+  [25600, 0.10],
+  [104050, 0.12],
+  [218250, 0.22],
+  [416650, 0.24],
+  [529100, 0.32],
+  [793650, 0.35],
   [Infinity, 0.37],
 ];
 
 const HOH_BRACKETS: [ceiling: number, rate: number][] = [
-  [17700, 0.10],
-  [67450, 0.12],
-  [105700, 0.22],
-  [201750, 0.24],
-  [256200, 0.32],
-  [640600, 0.35],
+  [18250, 0.10],
+  [69650, 0.12],
+  [109100, 0.22],
+  [208300, 0.24],
+  [264550, 0.32],
+  [661350, 0.35],
   [Infinity, 0.37],
 ];
 
-// Child Tax Credit, 2026: $2,200 per qualifying child under 17, phased out by
+// Child Tax Credit, 2027: $2,300 per qualifying child under 17, phased out by
 // $50 per $1,000 (or part) of income over $400k joint / $200k otherwise.
-export const CHILD_TAX_CREDIT = 2200;
+export const CHILD_TAX_CREDIT = 2300;
 const CTC_PHASEOUT_MFJ = 400000;
 const CTC_PHASEOUT_OTHER = 200000;
 
