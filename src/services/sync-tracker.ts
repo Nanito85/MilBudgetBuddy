@@ -22,28 +22,44 @@ export function createSyncTracker(storage: TrackerStorage) {
   // collection key -> edit counter. Present means "not confirmed in the cloud".
   let dirty: Record<string, number> = {};
   let counter = 0;
+  // Set by a typed-in sign-in, so the member is asked which copy to keep.
+  // Saved, so closing the app on the question doesn't decide it silently.
+  // A restored session never sets it.
+  let ask = false;
 
-  const persist = () => {
-    storage.setItem(STORAGE_KEY, JSON.stringify({ uid, dirty })).catch(() => {});
-  };
+  const persist = () => storage.setItem(STORAGE_KEY, JSON.stringify({ uid, dirty, ask })).catch(() => {});
 
-  return {
+  const tracker = {
     async load() {
       try {
         const raw = await storage.getItem(STORAGE_KEY);
         const saved = raw ? JSON.parse(raw) : null;
         uid = saved?.uid ?? null;
         dirty = saved?.dirty ?? {};
+        ask = saved?.ask === true;
         counter = Math.max(counter, 0, ...Object.values(dirty));
       } catch {
         uid = null;
         dirty = {};
+        ask = false;
       }
     },
+    async requestChoice() {
+      await tracker.load();
+      ask = true;
+      await persist();
+    },
+    cancelChoice() {
+      ask = false;
+      persist();
+    },
+    // A device already syncing this account has nothing to choose between.
+    choicePending: (forUid: string) => ask && uid !== forUid,
     isEstablished: (forUid: string) => uid === forUid,
     establish(forUid: string) {
       if (uid !== forUid) dirty = {};
       uid = forUid;
+      ask = false;
       persist();
     },
     markDirty(forUid: string, key: string) {
@@ -64,7 +80,9 @@ export function createSyncTracker(storage: TrackerStorage) {
     reset() {
       uid = null;
       dirty = {};
+      ask = false;
       storage.removeItem(STORAGE_KEY).catch(() => {});
     },
   };
+  return tracker;
 }

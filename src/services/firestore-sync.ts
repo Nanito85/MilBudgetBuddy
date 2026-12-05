@@ -147,6 +147,23 @@ export async function pushToCloudStrict(uid: string) {
   await pushAll(uid, (ref, data) => setDoc(ref, stripUndefined(data), { merge: true }));
 }
 
+function hasUserData(profile: Record<string, unknown> | undefined) {
+  return Object.keys(profile ?? {}).some((k) => k !== 'proExpiresAt' && k !== 'proSource');
+}
+
+// Anything on this phone that choosing the account's copy would replace.
+function deviceHasData() {
+  return useUserStore.getState().onboarded
+    || useBudgetStore.getState().categories.some((cat) => cat.monthlyBudget > 0)
+    || [
+      useExpensesStore.getState().expenses, useDebtStore.getState().debts, useKidsStore.getState().kids,
+      useSavingsGoalsStore.getState().goals, useNetWorthStore.getState().entries,
+      useLifeEventsStore.getState().events, useVaClaimsStore.getState().claims, useTipsStore.getState().savedTipIds,
+    ].some((list) => list.length > 0);
+}
+
+export type CopyChoice = 'account' | 'device';
+
 // ── Pull from cloud (first login on new device) ───────────────────────────────
 
 export async function pullFromCloud(uid: string): Promise<boolean> {
@@ -156,8 +173,7 @@ export async function pullFromCloud(uid: string): Promise<boolean> {
   // Someone who buys first and creates an account later has that doc but no real data in the
   // cloud, and treating it as "has data" skipped the first upload of their budget, debts and
   // kids. Take the Pro fields, but report "no cloud data" so the caller pushes local data up.
-  const hasUserData = Object.keys(snap.data() ?? {}).some((k) => k !== 'proExpiresAt' && k !== 'proSource');
-  if (!hasUserData) {
+  if (!hasUserData(snap.data())) {
     applyUser(snap.data());
     return false;
   }
@@ -208,11 +224,31 @@ export function startSync(uid: string) {
 
 // Sign-in / app launch: upload anything the cloud never confirmed, pull the
 // rest, then keep both sides in step.
-export async function beginSync(uid: string) {
+export async function beginSync(uid: string, askWhichCopy?: () => Promise<CopyChoice>) {
   stopSync();
   const run = generation;
   await Promise.all([syncTracker.load(), storesHydrated()]);
   if (run !== generation) return;
+
+  // Just signed in with data on both sides: ask before either one is replaced.
+  const choosing = syncTracker.choicePending(uid);
+  if (choosing) {
+    let cloud: Record<string, unknown> | undefined;
+    try {
+      cloud = (await getDoc(userDoc(uid, 'profile'))).data();
+    } catch {
+      return; // Can't tell yet: sync nothing and try again next launch.
+    }
+    if (run !== generation) return;
+    if (askWhichCopy && hasUserData(cloud) && deviceHasData()) {
+      const choice = await askWhichCopy();
+      if (run !== generation) return;
+      if (choice === 'device') {
+        keepDeviceCopy(uid, cloud);
+        return;
+      }
+    }
+  }
 
   // On a device that has synced this account before, watch for edits right
   // away: the pull below can take a long time (or fail) on a weak signal.
@@ -226,13 +262,28 @@ export async function beginSync(uid: string) {
     if (!hadData) pushToCloud(uid).catch(() => {});
     syncTracker.establish(uid);
   } catch {
-    // Offline: carry on with the device copy.
-    if (run !== generation) return;
+    // Offline: carry on with the device copy. Not while the member's choice is
+    // still open, or device edits would upload over the account's copy.
+    if (run !== generation || choosing) return;
   }
 
   flushUnsynced(uid);
   attachListeners(uid);
   if (!watching) startAutoPush(uid);
+}
+
+// Upload everything from this phone. Marked as unconfirmed first, so closing
+// the app or losing signal part-way finishes the job next launch.
+function keepDeviceCopy(uid: string, cloud: Record<string, unknown> | undefined) {
+  const pro: Record<string, unknown> = {};
+  if (cloud?.proExpiresAt !== undefined) pro.proExpiresAt = cloud.proExpiresAt;
+  if (cloud?.proSource !== undefined) pro.proSource = cloud.proSource;
+  applyRemote('profile', () => applyUser(pro));
+  syncTracker.establish(uid);
+  SYNCED_COLLECTION_KEYS.forEach((key) => syncTracker.markDirty(uid, key));
+  flushUnsynced(uid);
+  attachListeners(uid);
+  startAutoPush(uid);
 }
 
 function flushUnsynced(uid: string) {
