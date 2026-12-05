@@ -1,29 +1,29 @@
 /**
  * VA disability combined rating ("whole person" method).
- * Rates: FY2026 (effective Dec 1, 2025, 2.8% COLA from FY2025 base).
+ * Rates: effective Dec 1, 2026 (3.6% COLA).
  * Source: 38 CFR §4.25 (combined ratings), 38 CFR §4.26 (bilateral factor).
  * Verify at va.gov/disability/compensation-rates.
  */
 
 // When the tables below took effect. VA compensation changes every Dec 1 (the
 // Social Security COLA); scripts/rate-check flags this once it's a year old.
-export const VA_COMP_EFFECTIVE_DATE = '2025-12-01';
+export const VA_COMP_EFFECTIVE_DATE = '2026-12-01';
 
-// FY2026 monthly compensation — veteran alone (no dependents)
+// Monthly compensation — veteran alone (no dependents)
 export const VA_RATES_ALONE: Record<number, number> = {
-  10:  180.42,
-  20:  356.66,
-  30:  552.47,
-  40:  795.84,
-  50: 1132.90,
-  60: 1435.02,
-  70: 1808.45,
-  80: 2102.15,
-  90: 2362.30,
- 100: 3938.58,
+  10:   186.92,
+  20:   369.50,
+  30:   572.36,
+  40:   824.49,
+  50:  1173.68,
+  60:  1486.68,
+  70:  1873.55,
+  80:  2177.83,
+  90:  2447.34,
+ 100:  4080.37,
 };
 
-// FY2026 additional monthly amounts for dependents (30%+ only)
+// Additional monthly amounts for dependents (30%+ only)
 // Format: { rating: { withSpouse, withSpouseAndChild, perChild, ... } }
 export interface DependentAdder {
   withSpouse: number;
@@ -33,52 +33,47 @@ export interface DependentAdder {
 }
 
 export const VA_DEP_ADDERS: Record<number, DependentAdder> = {
-  // noSpouseOneChild at 30% verified against va.gov: $596.47 (1 child, no
-  // spouse) - $552.47 (veteran alone) = $44.00 — was $43.00, off by $1/mo.
-  // Cross-checked against a second independent source before changing.
-  30:  { withSpouse: 65.00,  withSpouseAndChild: 114.00, noSpouseOneChild: 44.00,  perAdditionalChild: 32.00 },
-  40:  { withSpouse: 87.00,  withSpouseAndChild: 152.00, noSpouseOneChild: 58.00,  perAdditionalChild: 43.00 },
-  50:  { withSpouse: 109.00, withSpouseAndChild: 190.00, noSpouseOneChild: 73.00,  perAdditionalChild: 54.00 },
-  60:  { withSpouse: 131.00, withSpouseAndChild: 228.00, noSpouseOneChild: 88.00,  perAdditionalChild: 65.00 },
-  70:  { withSpouse: 153.00, withSpouseAndChild: 266.00, noSpouseOneChild: 102.00, perAdditionalChild: 76.00 },
-  80:  { withSpouse: 175.00, withSpouseAndChild: 304.00, noSpouseOneChild: 117.00, perAdditionalChild: 87.00 },
-  90:  { withSpouse: 197.00, withSpouseAndChild: 342.00, noSpouseOneChild: 132.00, perAdditionalChild: 98.00 },
- 100:  { withSpouse: 219.59, withSpouseAndChild: 380.41, noSpouseOneChild: 146.85, perAdditionalChild: 109.11 },
+  30:  { withSpouse: 68.00, withSpouseAndChild: 118.00, noSpouseOneChild: 45.00, perAdditionalChild: 33.00 },
+  40:  { withSpouse: 91.00, withSpouseAndChild: 157.00, noSpouseOneChild: 60.00, perAdditionalChild: 45.00 },
+  50:  { withSpouse: 113.00, withSpouseAndChild: 197.00, noSpouseOneChild: 76.00, perAdditionalChild: 56.00 },
+  60:  { withSpouse: 136.00, withSpouseAndChild: 236.00, noSpouseOneChild: 91.00, perAdditionalChild: 67.00 },
+  70:  { withSpouse: 159.00, withSpouseAndChild: 275.00, noSpouseOneChild: 106.00, perAdditionalChild: 79.00 },
+  80:  { withSpouse: 182.00, withSpouseAndChild: 315.00, noSpouseOneChild: 121.00, perAdditionalChild: 90.00 },
+  90:  { withSpouse: 204.00, withSpouseAndChild: 354.00, noSpouseOneChild: 136.00, perAdditionalChild: 101.00 },
+ 100:  { withSpouse: 227.50, withSpouseAndChild: 394.10, noSpouseOneChild: 152.14, perAdditionalChild: 113.04 },
 };
 
-// FY2026 "Added amounts" table — spouse receiving Aid & Attendance, and each
+// "Added amounts" table — spouse receiving Aid & Attendance, and each
 // additional child over 18 in a VA-qualifying school (a materially higher
 // rate than a regular additional child under VA_DEP_ADDERS.perAdditionalChild
 // — these are NOT the same adder). Only meaningful at 30%+, same as above.
 // Source: va.gov/disability/compensation-rates/veteran-rates/ "Added amounts" table.
 export const VA_SPOUSE_AA_ADDER: Record<number, number> = {
-  30: 61.00, 40: 81.00, 50: 101.00, 60: 121.00,
-  70: 141.00, 80: 161.00, 90: 181.00, 100: 201.41,
+  30: 62.00, 40: 83.00, 50: 105.00, 60: 125.00,
+  70: 146.00, 80: 166.00, 90: 188.00, 100: 208.66,
 };
 export const VA_SCHOOL_CHILD_ADDER: Record<number, number> = {
-  30: 105.00, 40: 140.00, 50: 176.00, 60: 211.00,
-  70: 246.00, 80: 281.00, 90: 317.00, 100: 352.45,
+  30: 109.00, 40: 146.00, 50: 182.00, 60: 219.00,
+  70: 255.00, 80: 292.00, 90: 328.00, 100: 365.14,
 };
 
-// FY2026 dependent-parent adders — derived from va.gov's published combined
+// Dependent-parent adders — derived from va.gov's published combined
 // totals ("veteran with 1 child + 1 parent" / "+ 2 parents") minus the
 // veteran-with-1-child total, since va.gov doesn't publish these as a
-// standalone line item. Cross-checked against the FY2025 rate * 1.028 COLA
-// for each tier before use (within a few cents at every rating, consistent
-// with normal rounding).
+// standalone line item.
 export interface ParentAdder {
   oneParent: number;
   twoParents: number; // total for 2 parents, NOT 2x oneParent (VA tapers it)
 }
 export const VA_PARENT_ADDERS: Record<number, ParentAdder> = {
-  30:  { oneParent: 52.00,  twoParents: 104.00 },
-  40:  { oneParent: 70.00,  twoParents: 140.00 },
-  50:  { oneParent: 88.00,  twoParents: 176.00 },
-  60:  { oneParent: 105.00, twoParents: 210.00 },
-  70:  { oneParent: 123.00, twoParents: 246.00 },
-  80:  { oneParent: 140.00, twoParents: 280.00 },
-  90:  { oneParent: 158.00, twoParents: 316.00 },
- 100:  { oneParent: 176.24, twoParents: 352.48 },
+  30:  { oneParent: 54.00, twoParents: 108.00 },
+  40:  { oneParent: 73.00, twoParents: 146.00 },
+  50:  { oneParent: 91.00, twoParents: 182.00 },
+  60:  { oneParent: 109.00, twoParents: 218.00 },
+  70:  { oneParent: 127.00, twoParents: 254.00 },
+  80:  { oneParent: 146.00, twoParents: 292.00 },
+  90:  { oneParent: 164.00, twoParents: 328.00 },
+ 100:  { oneParent: 182.58, twoParents: 365.16 },
 };
 
 export interface RatingInput {

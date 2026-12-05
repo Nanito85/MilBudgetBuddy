@@ -446,7 +446,7 @@ export default function VaDisabilityScreen() {
 
             <ThemedView type="backgroundElement" style={styles.noteCard}>
               <ThemedText style={[styles.noteText, { color: tc.textMuted }]}>
-                Rates are FY2026 (2.8% COLA, effective Dec 1, 2025). Actual VA compensation depends on official C&P exam findings, VA rating decisions, and individual circumstances. File claims at va.gov or through a VSO. Tax-free for disability compensation.
+                Rates include the 3.6% COLA, effective Dec 1, 2026. Actual VA compensation depends on official C&P exam findings, VA rating decisions, and individual circumstances. File claims at va.gov or through a VSO. Tax-free for disability compensation.
               </ThemedText>
             </ThemedView>
           </>
@@ -456,8 +456,8 @@ export default function VaDisabilityScreen() {
         {tab === 'rates' && (
           <>
             <ThemedView type="backgroundElement" style={styles.card}>
-              <ThemedText style={[styles.cardLabel, { color: tc.textHint }]}>FY2026 VA DISABILITY RATES — VETERAN ALONE</ThemedText>
-              <ThemedText style={[styles.cardHint, { color: tc.textMuted }]}>Effective December 1, 2025. Tax-free.</ThemedText>
+              <ThemedText style={[styles.cardLabel, { color: tc.textHint }]}>VA DISABILITY RATES FROM DEC 2026 — VETERAN ALONE</ThemedText>
+              <ThemedText style={[styles.cardHint, { color: tc.textMuted }]}>Effective December 1, 2026. Tax-free.</ThemedText>
 
               {Object.entries(VA_RATES_ALONE).map(([rStr, monthly]) => {
                 const r = parseInt(rStr);

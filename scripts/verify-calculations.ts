@@ -28,6 +28,7 @@ import { getOhaAreaForInstallation, getOhaRate } from '@/data/oha-rates';
 import { getOconusCola } from '@/data/oconus-cola';
 import { getDeploymentLocation } from '@/data/deployment-locations';
 import { findBahKeyApprox, getBahRate } from '@/data/bah-rates';
+import { getRetiredPayHistory } from '@/data/pay-history';
 import { getStationPerDiem } from '@/features/pcs/utils/pcsCalc';
 import { lookupNonForeignOconus } from '@/data/nonforeign-oconus-rates';
 import { calcCzteExcludedBasicPay } from '@/features/deployment/utils/deploymentCalc';
@@ -331,27 +332,27 @@ console.log('\n[9] VA bilateral factor');
 console.log('\n[10] VA dependent parents');
 {
   const oneParent = monthlyCompensationDetailed(100, { hasSpouse: false, numChildren: 0, numDependentParents: 1 });
-  assertEqual(oneParent.total, 3938.58 + 176.24, '100% + 1 dependent parent matches va.gov-derived adder');
+  assertEqual(oneParent.total, 4080.37 + 182.58, '100% + 1 dependent parent matches va.gov-derived adder');
 
   const twoParents = monthlyCompensationDetailed(100, { hasSpouse: false, numChildren: 0, numDependentParents: 2 });
-  assertEqual(twoParents.total, 3938.58 + 352.48, '100% + 2 dependent parents matches va.gov-derived adder (not simply 2x one parent)');
+  assertEqual(twoParents.total, 4080.37 + 365.16, '100% + 2 dependent parents matches va.gov-derived adder (not simply 2x one parent)');
 
   const noParents = monthlyCompensationDetailed(100, { hasSpouse: false, numChildren: 0, numDependentParents: 0 });
-  assertEqual(noParents.total, 3938.58, '0 dependent parents adds nothing');
+  assertEqual(noParents.total, 4080.37, '0 dependent parents adds nothing');
 }
 
 // ── 11. Spouse Aid & Attendance ────────────────────────────────────────────────
 console.log('\n[11] Spouse Aid & Attendance');
 {
   const withAA = monthlyCompensationDetailed(70, { hasSpouse: true, spouseAidAttendance: true, numChildren: 0 });
-  // base(70%)=1808.45, spouse adder=153, A&A adder=141
-  assertEqual(withAA.total, 1808.45 + 153 + 141, 'Spouse + A&A stacks the normal spouse adder AND the A&A adder');
+  // base(70%)=1873.55, spouse adder=159, A&A adder=146
+  assertEqual(withAA.total, 1873.55 + 159 + 146, 'Spouse + A&A stacks the normal spouse adder AND the A&A adder');
 
   const withoutAA = monthlyCompensationDetailed(70, { hasSpouse: true, spouseAidAttendance: false, numChildren: 0 });
-  assertEqual(withoutAA.total, 1808.45 + 153, 'Spouse without A&A only gets the normal spouse adder');
+  assertEqual(withoutAA.total, 1873.55 + 159, 'Spouse without A&A only gets the normal spouse adder');
 
   // Existing simple call sites must be untouched by any of this.
-  assertEqual(monthlyCompensation(70, true, 0), 1808.45 + 153, 'Existing monthlyCompensation() signature/behavior unchanged');
+  assertEqual(monthlyCompensation(70, true, 0), 1873.55 + 159, 'Existing monthlyCompensation() signature/behavior unchanged');
 }
 
 // ── 12. GS civilian pay: TSP actually deducts from GS wages ───────────────────
@@ -872,6 +873,23 @@ assertEqual(getBasicPay('O8', 22), 18999, 'O-8 over 22 years is the $18,999 cap'
   assertEqual(getBahRate('59001', 'E5', true), 1890, 'BAH: county cost group ZZ790 E-5 with dependents is the official rate');
   assertEqual(getBahRate('59001', 'E5', false), 1542, 'BAH: county cost group ZZ790 E-5 without dependents is the official rate');
   assertEqual(getBahRate('22314', 'E5', true), getBahRate('22202', 'E5', true), 'BAH: a ZIP that is not a table key resolves to its MHA (Alexandria matches Arlington area)');
+}
+
+// ── VA rates from Dec 1 2026: composed totals must match va.gov's published cells ──
+{
+  const total = (r: number, hasSpouse: boolean, numChildren: number, numDependentParents: 0 | 1 | 2 = 0) =>
+    Math.round(monthlyCompensationDetailed(r, { hasSpouse, numChildren, numDependentParents }).total * 100) / 100;
+  assertEqual(total(30, true, 0), 640.36, 'VA 2026-12: 30% with spouse');
+  assertEqual(total(60, false, 1), 1577.68, 'VA 2026-12: 60% with one child');
+  assertEqual(total(70, true, 1), 2148.55, 'VA 2026-12: 70% with spouse and child');
+  assertEqual(total(100, true, 1, 2), 4839.63, 'VA 2026-12: 100% with spouse, child and 2 parents');
+}
+
+// ── Retiree COLA of Dec 2026 applies from Dec 1 2026, not before ──
+{
+  const before = getRetiredPayHistory('E7', 20, '2020-01-01', new Date(2026, 10, 30))!.colaFactor;
+  const after = getRetiredPayHistory('E7', 20, '2020-01-01', new Date(2026, 11, 2))!.colaFactor;
+  assertEqual(Math.round((after / before) * 1000) / 1000, 1.036, 'Retiree COLA: 3.6% added on Dec 1 2026');
 }
 
 // ── Summary ────────────────────────────────────────────────────────────────────

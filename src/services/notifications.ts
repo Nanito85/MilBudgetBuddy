@@ -1,6 +1,8 @@
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 
+import { adjustedPayDay } from '@/features/home/utils/payScheduleCalc';
+
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
     shouldShowAlert: true,
@@ -67,18 +69,6 @@ export async function cancelWeeklyTip(): Promise<void> {
 // ── Pay day reminders ─────────────────────────────────────────────────────────
 
 /**
- * Returns the adjusted pay day — if the 1st or 15th falls on a weekend, pay
- * moves to the prior Friday.
- */
-function adjustedPayDay(year: number, month: number, day: number): Date {
-  const d = new Date(year, month, day);
-  const dow = d.getDay(); // 0=Sun, 6=Sat
-  if (dow === 0) d.setDate(d.getDate() - 2);
-  else if (dow === 6) d.setDate(d.getDate() - 1);
-  return d;
-}
-
-/**
  * Schedules "tomorrow is pay day" reminders for the next 6 months,
  * sent at 18:00 the evening before each pay day.
  * Uses a unique identifier per date so they coexist with the daily tip.
@@ -110,7 +100,7 @@ export async function schedulePayDayReminders(netPay?: number, isRetired?: boole
       // 15th for a paycheck that was never coming.
       const payDays = isRetired ? [1] : [1, 15];
       for (const day of payDays) {
-        const payDate = adjustedPayDay(year, month, day);
+        const payDate = adjustedPayDay(new Date(year, month, day));
         // Reminder fires the evening before at 18:00
         const reminderDate = new Date(payDate);
         reminderDate.setDate(payDate.getDate() - 1);

@@ -417,7 +417,7 @@ export default function RetirementCalculatorScreen() {
           <ThemedView type="backgroundElement" style={styles.card}>
             <View style={styles.cardPadded}>
               <ThemedText type="small" themeColor="textSecondary" style={styles.fieldLabel}>
-                Combined VA Rating (FY2026 rates)
+                Combined VA Rating (rates from Dec 2026)
               </ThemedText>
               <View style={styles.chipRow}>
                 {VA_RATINGS.map((r) => (
