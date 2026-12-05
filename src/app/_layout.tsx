@@ -1,6 +1,7 @@
 import { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native';
 import { Stack, useNavigationContainerRef, usePathname } from 'expo-router';
 import React, { useEffect } from 'react';
+import { Alert, Platform } from 'react-native';
 
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { AnimatedSplashOverlay } from '@/components/animated-icon';
@@ -18,7 +19,7 @@ import { useLifeEventsStore } from '@/store/life-events.store';
 import { useTipsStore } from '@/store/tips.store';
 import { useVaClaimsStore } from '@/store/va-claims.store';
 import { useUserStore } from '@/store/user.store';
-import { pullFromCloud, pushToCloud, startSync, stopSync } from '@/services/firestore-sync';
+import { beginSync, stopSync, type CopyChoice } from '@/services/firestore-sync';
 import { useKidsStore } from '@/store/kids.store';
 import { useBudgetStore } from '@/store/budget.store';
 import { useDebtStore } from '@/store/debt.store';
@@ -50,6 +51,22 @@ function ScreenTracker() {
     if (pathname) trackScreen(pathname);
   }, [pathname]);
   return null;
+}
+
+// Shown after signing in when both this phone and the account hold data.
+function askWhichCopy(): Promise<CopyChoice> {
+  if (Platform.OS === 'web') return Promise.resolve('account');
+  return new Promise((resolve) => {
+    Alert.alert(
+      'Which data do you want to keep?',
+      'This phone and your account both have saved data. The one you do not pick is replaced.',
+      [
+        { text: "Keep this phone's data", onPress: () => resolve('device') },
+        { text: 'Use account data', onPress: () => resolve('account') },
+      ],
+      { cancelable: false },
+    );
+  });
 }
 
 export default function RootLayout() {
@@ -129,15 +146,7 @@ export default function RootLayout() {
       setUserContext(user.uid);
       trackEvent('user_signed_in');
       // Signed in — pull cloud data (if exists) then start real-time sync
-      pullFromCloud(user.uid).then((hadData) => {
-        if (!hadData) {
-          // First time on cloud — push local data up
-          pushToCloud(user.uid).catch(() => {});
-        }
-        startSync(user.uid);
-      }).catch(() => {
-        startSync(user.uid);
-      });
+      beginSync(user.uid, askWhichCopy).catch(() => {});
     } else {
       setUserContext(null);
       stopSync();

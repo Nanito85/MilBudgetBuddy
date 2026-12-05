@@ -324,6 +324,7 @@ function ClaimFormModal({
         visible={pickerField === 'exam'}
         value={examDate}
         title="C&P Exam Date"
+        maxYear={new Date().getFullYear() + 2}
         onConfirm={(d) => { setExamDate(d); setPickerField(null); }}
         onCancel={() => setPickerField(null)}
       />

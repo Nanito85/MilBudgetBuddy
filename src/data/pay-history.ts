@@ -31,10 +31,10 @@ const RETIREE_COLA_PCT: Record<number, number> = {
   2000: 3.5, 2001: 2.6, 2002: 1.4, 2003: 2.1, 2004: 2.7, 2005: 4.1, 2006: 3.3,
   2007: 2.3, 2008: 5.8, 2009: 0, 2010: 0, 2011: 3.6, 2012: 1.7, 2013: 1.5,
   2014: 1.7, 2015: 0, 2016: 0.3, 2017: 2.0, 2018: 2.8, 2019: 1.6, 2020: 1.3,
-  2021: 5.9, 2022: 8.7, 2023: 3.2, 2024: 2.5, 2025: 2.8,
+  2021: 5.9, 2022: 8.7, 2023: 3.2, 2024: 2.5, 2025: 2.8, 2026: 3.6,
 };
 const FALLBACK_COLA_PCT = 2.5;
-const LATEST_KNOWN_COLA_YEAR = 2025;
+const LATEST_KNOWN_COLA_YEAR = 2026;
 
 function parseYmd(date: string | undefined): { y: number; m: number; d: number } | null {
   if (!date) return null;

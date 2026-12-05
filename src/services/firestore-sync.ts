@@ -1,3 +1,4 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   deleteDoc,
   doc,
@@ -9,6 +10,7 @@ import {
 
 import { db } from '@/services/firebase';
 import { captureError } from '@/services/sentry';
+import { createSyncTracker } from '@/services/sync-tracker';
 import { useUserStore } from '@/store/user.store';
 import { useBudgetStore } from '@/store/budget.store';
 import { useDebtStore } from '@/store/debt.store';
@@ -30,6 +32,12 @@ const pushUnsubs: Array<() => void> = [];
 // local store, that store's own change-subscription must not immediately
 // push the same data straight back up to Firestore.
 const applyingRemote = new Set<string>();
+
+export const syncTracker = createSyncTracker(AsyncStorage);
+
+// Bumped by stopSync(), so a beginSync() still waiting on the network gives up
+// instead of attaching listeners for an account that has since signed out.
+let generation = 0;
 
 function userDoc(uid: string, collection: string) {
   return doc(db, 'users', uid, 'data', collection);
@@ -139,6 +147,23 @@ export async function pushToCloudStrict(uid: string) {
   await pushAll(uid, (ref, data) => setDoc(ref, stripUndefined(data), { merge: true }));
 }
 
+function hasUserData(profile: Record<string, unknown> | undefined) {
+  return Object.keys(profile ?? {}).some((k) => k !== 'proExpiresAt' && k !== 'proSource');
+}
+
+// Anything on this phone that choosing the account's copy would replace.
+function deviceHasData() {
+  return useUserStore.getState().onboarded
+    || useBudgetStore.getState().categories.some((cat) => cat.monthlyBudget > 0)
+    || [
+      useExpensesStore.getState().expenses, useDebtStore.getState().debts, useKidsStore.getState().kids,
+      useSavingsGoalsStore.getState().goals, useNetWorthStore.getState().entries,
+      useLifeEventsStore.getState().events, useVaClaimsStore.getState().claims, useTipsStore.getState().savedTipIds,
+    ].some((list) => list.length > 0);
+}
+
+export type CopyChoice = 'account' | 'device';
+
 // ── Pull from cloud (first login on new device) ───────────────────────────────
 
 export async function pullFromCloud(uid: string): Promise<boolean> {
@@ -148,8 +173,7 @@ export async function pullFromCloud(uid: string): Promise<boolean> {
   // Someone who buys first and creates an account later has that doc but no real data in the
   // cloud, and treating it as "has data" skipped the first upload of their budget, debts and
   // kids. Take the Pro fields, but report "no cloud data" so the caller pushes local data up.
-  const hasUserData = Object.keys(snap.data() ?? {}).some((k) => k !== 'proExpiresAt' && k !== 'proSource');
-  if (!hasUserData) {
+  if (!hasUserData(snap.data())) {
     applyUser(snap.data());
     return false;
   }
@@ -168,17 +192,24 @@ export async function pullFromCloud(uid: string): Promise<boolean> {
     getDoc(userDoc(uid, 'vaClaims')),
   ]);
 
-  if (profile.exists())     applyUser(profile.data());
-  if (budget.exists())      applyRemote('budget',     () => useBudgetStore.getState().applyRemote({ categories: budget.data()?.categories ?? [] }));
-  if (debt.exists())        applyRemote('debt',       () => useDebtStore.getState().applyRemote({ debts: debt.data()?.debts ?? [], extraMonthly: debt.data()?.extraMonthly ?? 0 }));
-  if (expenses.exists())    applyRemote('expenses',   () => useExpensesStore.getState().applyRemote({ expenses: expenses.data()?.expenses ?? [] }));
-  if (kids.exists())        applyRemote('kids',       () => useKidsStore.getState().applyRemote({ kids: kids.data()?.kids ?? [] }));
-  if (goals.exists())       applyRemote('goals',      () => useSavingsGoalsStore.getState().applyRemote({ goals: goals.data()?.goals ?? [] }));
-  if (networth.exists())    applyRemote('networth',   () => useNetWorthStore.getState().applyRemote({ entries: networth.data()?.entries ?? [] }));
-  if (nwSnapshots.exists()) applyRemote('nwSnapshots', () => useNwSnapshotsStore.getState().applyRemote({ snapshots: nwSnapshots.data()?.snapshots ?? [] }));
-  if (lifeEvents.exists())  applyRemote('lifeEvents', () => useLifeEventsStore.getState().applyRemote({ events: lifeEvents.data()?.events ?? [] }));
-  if (tips.exists())        applyRemote('tips',       () => useTipsStore.getState().applyRemote({ savedTipIds: tips.data()?.savedTipIds ?? [] }));
-  if (vaClaims.exists())    applyRemote('vaClaims',   () => useVaClaimsStore.getState().applyRemote({ claims: vaClaims.data()?.claims ?? [] }));
+  // A collection with unconfirmed local edits keeps the device copy (it is
+  // uploaded by flushUnsynced). Checked here, after the reads, so an edit made
+  // while they were in flight is kept too.
+  const take = (key: string, apply: () => void) => {
+    if (!syncTracker.isDirty(uid, key)) applyRemote(key, apply);
+  };
+
+  if (profile.exists())     applyProfile(uid, profile.data());
+  if (budget.exists())      take('budget',     () => useBudgetStore.getState().applyRemote({ categories: budget.data()?.categories ?? [] }));
+  if (debt.exists())        take('debt',       () => useDebtStore.getState().applyRemote({ debts: debt.data()?.debts ?? [], extraMonthly: debt.data()?.extraMonthly ?? 0 }));
+  if (expenses.exists())    take('expenses',   () => useExpensesStore.getState().applyRemote({ expenses: expenses.data()?.expenses ?? [] }));
+  if (kids.exists())        take('kids',       () => useKidsStore.getState().applyRemote({ kids: kids.data()?.kids ?? [] }));
+  if (goals.exists())       take('goals',      () => useSavingsGoalsStore.getState().applyRemote({ goals: goals.data()?.goals ?? [] }));
+  if (networth.exists())    take('networth',   () => useNetWorthStore.getState().applyRemote({ entries: networth.data()?.entries ?? [] }));
+  if (nwSnapshots.exists()) take('nwSnapshots', () => useNwSnapshotsStore.getState().applyRemote({ snapshots: nwSnapshots.data()?.snapshots ?? [] }));
+  if (lifeEvents.exists())  take('lifeEvents', () => useLifeEventsStore.getState().applyRemote({ events: lifeEvents.data()?.events ?? [] }));
+  if (tips.exists())        take('tips',       () => useTipsStore.getState().applyRemote({ savedTipIds: tips.data()?.savedTipIds ?? [] }));
+  if (vaClaims.exists())    take('vaClaims',   () => useVaClaimsStore.getState().applyRemote({ claims: vaClaims.data()?.claims ?? [] }));
 
   return true;
 }
@@ -187,9 +218,102 @@ export async function pullFromCloud(uid: string): Promise<boolean> {
 
 export function startSync(uid: string) {
   stopSync();
+  attachListeners(uid);
+  startAutoPush(uid);
+}
 
+// Sign-in / app launch: upload anything the cloud never confirmed, pull the
+// rest, then keep both sides in step.
+export async function beginSync(uid: string, askWhichCopy?: () => Promise<CopyChoice>) {
+  stopSync();
+  const run = generation;
+  await Promise.all([syncTracker.load(), storesHydrated()]);
+  if (run !== generation) return;
+
+  // Just signed in with data on both sides: ask before either one is replaced.
+  const choosing = syncTracker.choicePending(uid);
+  if (choosing) {
+    let cloud: Record<string, unknown> | undefined;
+    try {
+      cloud = (await getDoc(userDoc(uid, 'profile'))).data();
+    } catch {
+      return; // Can't tell yet: sync nothing and try again next launch.
+    }
+    if (run !== generation) return;
+    if (askWhichCopy && hasUserData(cloud) && deviceHasData()) {
+      const choice = await askWhichCopy();
+      if (run !== generation) return;
+      if (choice === 'device') {
+        keepDeviceCopy(uid, cloud);
+        return;
+      }
+    }
+  }
+
+  // On a device that has synced this account before, watch for edits right
+  // away: the pull below can take a long time (or fail) on a weak signal.
+  const watching = syncTracker.isEstablished(uid);
+  if (watching) startAutoPush(uid);
+
+  try {
+    const hadData = await pullFromCloud(uid);
+    if (run !== generation) return;
+    // First time on cloud — push local data up
+    if (!hadData) pushToCloud(uid).catch(() => {});
+    syncTracker.establish(uid);
+  } catch {
+    // Offline: carry on with the device copy. Not while the member's choice is
+    // still open, or device edits would upload over the account's copy.
+    if (run !== generation || choosing) return;
+  }
+
+  flushUnsynced(uid);
+  attachListeners(uid);
+  if (!watching) startAutoPush(uid);
+}
+
+// Upload everything from this phone. Marked as unconfirmed first, so closing
+// the app or losing signal part-way finishes the job next launch.
+function keepDeviceCopy(uid: string, cloud: Record<string, unknown> | undefined) {
+  const pro: Record<string, unknown> = {};
+  if (cloud?.proExpiresAt !== undefined) pro.proExpiresAt = cloud.proExpiresAt;
+  if (cloud?.proSource !== undefined) pro.proSource = cloud.proSource;
+  applyRemote('profile', () => applyUser(pro));
+  syncTracker.establish(uid);
+  SYNCED_COLLECTION_KEYS.forEach((key) => syncTracker.markDirty(uid, key));
+  flushUnsynced(uid);
+  attachListeners(uid);
+  startAutoPush(uid);
+}
+
+function flushUnsynced(uid: string) {
+  // Keys still waiting out their debounce are pushed by their own timer.
+  syncTracker.dirtyKeys(uid).forEach((key) => {
+    if (!pushTimers.has(key)) syncCollection(uid, key);
+  });
+}
+
+// Pushing or overwriting a store before it has loaded from disk would use its
+// empty defaults.
+function storesHydrated() {
+  const stores = [
+    useUserStore, useBudgetStore, useDebtStore, useExpensesStore, useKidsStore, useSavingsGoalsStore,
+    useNetWorthStore, useNwSnapshotsStore, useLifeEventsStore, useTipsStore, useVaClaimsStore,
+  ];
+  return Promise.all(stores.map((store) => new Promise<void>((resolve) => {
+    if (store.getState().hydrated) return resolve();
+    const unsubscribe = (store.subscribe as (fn: (s: { hydrated: boolean }) => void) => () => void)((s) => {
+      if (s.hydrated) {
+        unsubscribe();
+        resolve();
+      }
+    });
+  })));
+}
+
+function attachListeners(uid: string) {
   const collections: Array<{ key: string; apply: (data: any) => void }> = [
-    { key: 'profile',    apply: applyUser },
+    { key: 'profile',    apply: (d) => applyProfile(uid, d) },
     { key: 'budget',     apply: (d) => useBudgetStore.getState().applyRemote({ categories: d.categories ?? [] }) },
     { key: 'debt',       apply: (d) => useDebtStore.getState().applyRemote({ debts: d.debts ?? [], extraMonthly: d.extraMonthly ?? 0 }) },
     { key: 'expenses',   apply: (d) => useExpensesStore.getState().applyRemote({ expenses: d.expenses ?? [] }) },
@@ -215,15 +339,17 @@ export function startSync(uid: string) {
       // older cloud copy now would silently revert that edit, and the push
       // that follows would then upload the reverted state.
       if (pushTimers.has(key)) return;
+      // Same for an edit that was made but never confirmed. The profile is
+      // still handed on so its backend-written Pro fields arrive.
+      if (key !== 'profile' && syncTracker.isDirty(uid, key)) return;
       applyRemote(key, () => apply(snap.data()));
     });
     listeners.push(unsub);
   }
-
-  startAutoPush(uid);
 }
 
 export function stopSync() {
+  generation++;
   listeners.forEach((u) => u());
   listeners.length = 0;
   pushUnsubs.forEach((u) => u());
@@ -254,6 +380,8 @@ const PUSH_DEBOUNCE_MS = 1500;
 const pushTimers = new Map<string, ReturnType<typeof setTimeout>>();
 
 function schedulePush(uid: string, key: string) {
+  // Recorded now, not when the push runs: the app may be closed before then.
+  syncTracker.markDirty(uid, key);
   const pending = pushTimers.get(key);
   if (pending) clearTimeout(pending);
   pushTimers.set(key, setTimeout(() => {
@@ -308,7 +436,10 @@ function startAutoPush(uid: string) {
       }
     }),
     useUserStore.subscribe((state, prev) => {
-      if (state.hydrated === prev.hydrated && !applyingRemote.has('profile')) {
+      // Only synced fields count: a Pro refresh must not mark the profile as
+      // edited and then overwrite newer cloud settings.
+      if (state.hydrated === prev.hydrated && !applyingRemote.has('profile')
+        && JSON.stringify(snapshotUser(state)) !== JSON.stringify(snapshotUser(prev))) {
         schedulePush(uid, 'profile');
       }
     }),
@@ -354,8 +485,7 @@ export function withAutoPushSuppressed<T>(fn: () => T): T {
 
 // ── Store write-through helpers ───────────────────────────────────────────────
 
-function snapshotUser() {
-  const s = useUserStore.getState();
+function snapshotUser(s = useUserStore.getState()) {
   return {
     branch: s.branch ?? null,
     financialGoal: s.financialGoal ?? null,
@@ -424,43 +554,47 @@ function applyUser(data: any) {
   useUserStore.getState().applyRemote(data);
 }
 
+// With unconfirmed profile edits on the device, take only the Pro fields: the
+// backend writes those and the app never does.
+function applyProfile(uid: string, data: any) {
+  if (!syncTracker.isDirty(uid, 'profile')) return applyUser(data);
+  const pro: Record<string, unknown> = {};
+  if (data?.proExpiresAt !== undefined) pro.proExpiresAt = data.proExpiresAt;
+  if (data?.proSource !== undefined) pro.proSource = data.proSource;
+  applyUser(pro);
+}
+
 // ── Single-collection write (call after any local mutation) ───────────────────
+
+function collectionData(collection: string): Record<string, unknown> | null {
+  switch (collection) {
+    case 'profile':     return snapshotUser();
+    case 'budget':      return { categories: useBudgetStore.getState().categories };
+    case 'debt':        return { debts: useDebtStore.getState().debts, extraMonthly: useDebtStore.getState().extraMonthly };
+    case 'expenses':    return { expenses: useExpensesStore.getState().expenses };
+    case 'kids':        return { kids: useKidsStore.getState().kids };
+    case 'goals':       return { goals: useSavingsGoalsStore.getState().goals };
+    case 'networth':    return { entries: useNetWorthStore.getState().entries };
+    case 'nwSnapshots': return { snapshots: useNwSnapshotsStore.getState().snapshots };
+    case 'lifeEvents':  return { events: useLifeEventsStore.getState().events };
+    case 'tips':        return { savedTipIds: useTipsStore.getState().savedTipIds };
+    case 'vaClaims':    return { claims: useVaClaimsStore.getState().claims };
+    default:            return null;
+  }
+}
 
 export function syncCollection(uid: string | null, collection: string) {
   if (!uid) return;
-  switch (collection) {
-    case 'profile':
-      safeSetDoc(userDoc(uid, 'profile'), snapshotUser());
-      break;
-    case 'budget':
-      safeSetDoc(userDoc(uid, 'budget'), { categories: useBudgetStore.getState().categories });
-      break;
-    case 'debt':
-      safeSetDoc(userDoc(uid, 'debt'), { debts: useDebtStore.getState().debts, extraMonthly: useDebtStore.getState().extraMonthly });
-      break;
-    case 'expenses':
-      safeSetDoc(userDoc(uid, 'expenses'), { expenses: useExpensesStore.getState().expenses });
-      break;
-    case 'kids':
-      safeSetDoc(userDoc(uid, 'kids'), { kids: useKidsStore.getState().kids });
-      break;
-    case 'goals':
-      safeSetDoc(userDoc(uid, 'goals'), { goals: useSavingsGoalsStore.getState().goals });
-      break;
-    case 'networth':
-      safeSetDoc(userDoc(uid, 'networth'), { entries: useNetWorthStore.getState().entries });
-      break;
-    case 'nwSnapshots':
-      safeSetDoc(userDoc(uid, 'nwSnapshots'), { snapshots: useNwSnapshotsStore.getState().snapshots });
-      break;
-    case 'lifeEvents':
-      safeSetDoc(userDoc(uid, 'lifeEvents'), { events: useLifeEventsStore.getState().events });
-      break;
-    case 'tips':
-      safeSetDoc(userDoc(uid, 'tips'), { savedTipIds: useTipsStore.getState().savedTipIds });
-      break;
-    case 'vaClaims':
-      safeSetDoc(userDoc(uid, 'vaClaims'), { claims: useVaClaimsStore.getState().claims });
-      break;
+  const data = collectionData(collection);
+  if (!data) return;
+  const version = syncTracker.version(collection);
+  const ref = userDoc(uid, collection);
+  const report = (err: unknown) => captureError(err, { where: 'firestore-sync', doc: collection });
+  try {
+    // Resolves only once the server has the write; offline it stays pending.
+    setDoc(ref, stripUndefined(data), { merge: true })
+      .then(() => syncTracker.confirm(uid, collection, version), report);
+  } catch (err) {
+    report(err);
   }
 }

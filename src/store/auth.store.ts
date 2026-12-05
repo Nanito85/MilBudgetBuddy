@@ -15,7 +15,7 @@ import { create } from 'zustand';
 
 import { trackSignup } from '@/services/analytics';
 import { auth } from '@/services/firebase';
-import { deleteCloudData, pushToCloudStrict, stopSync } from '@/services/firestore-sync';
+import { deleteCloudData, pushToCloudStrict, stopSync, syncTracker } from '@/services/firestore-sync';
 import { resetAllLocalData } from '@/services/reset-local-data';
 
 const API_BASE = process.env.EXPO_PUBLIC_API_BASE_URL ?? 'http://localhost:3000';
@@ -99,8 +99,11 @@ export const useAuthStore = create<AuthState>((set) => ({
   signIn: async (email, password) => {
     set({ loading: true, error: null });
     try {
+      // Before the call: sync starts as soon as Firebase reports the user.
+      await syncTracker.requestChoice();
       await signInWithEmailAndPassword(auth, email, password);
     } catch (e: any) {
+      syncTracker.cancelChoice();
       set({ error: friendlyError(e.code) });
     } finally {
       set({ loading: false });
@@ -110,6 +113,15 @@ export const useAuthStore = create<AuthState>((set) => ({
   signOut: async () => {
     const current = auth.currentUser;
     const realAccount = !!current && !current.isAnonymous;
+    // Signing out before choosing which copy to keep: nothing has synced, so
+    // leave both the account and this phone exactly as they are.
+    if (realAccount && syncTracker.choicePending(current.uid)) {
+      syncTracker.cancelChoice();
+      stopSync();
+      await signOut(auth);
+      set({ user: null });
+      return;
+    }
     if (realAccount) {
       // Back up the latest edits first (auto-push is debounced and stopSync
       // below would drop a pending one). If the backup can't be confirmed,
