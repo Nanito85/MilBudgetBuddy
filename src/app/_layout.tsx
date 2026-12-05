@@ -18,7 +18,7 @@ import { useLifeEventsStore } from '@/store/life-events.store';
 import { useTipsStore } from '@/store/tips.store';
 import { useVaClaimsStore } from '@/store/va-claims.store';
 import { useUserStore } from '@/store/user.store';
-import { pullFromCloud, pushToCloud, startSync, stopSync } from '@/services/firestore-sync';
+import { beginSync, stopSync } from '@/services/firestore-sync';
 import { useKidsStore } from '@/store/kids.store';
 import { useBudgetStore } from '@/store/budget.store';
 import { useDebtStore } from '@/store/debt.store';
@@ -129,15 +129,7 @@ export default function RootLayout() {
       setUserContext(user.uid);
       trackEvent('user_signed_in');
       // Signed in — pull cloud data (if exists) then start real-time sync
-      pullFromCloud(user.uid).then((hadData) => {
-        if (!hadData) {
-          // First time on cloud — push local data up
-          pushToCloud(user.uid).catch(() => {});
-        }
-        startSync(user.uid);
-      }).catch(() => {
-        startSync(user.uid);
-      });
+      beginSync(user.uid).catch(() => {});
     } else {
       setUserContext(null);
       stopSync();

@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-import { deleteCloudData, startSync, withAutoPushSuppressed } from '@/services/firestore-sync';
+import { deleteCloudData, startSync, syncTracker, withAutoPushSuppressed } from '@/services/firestore-sync';
 import { auth } from '@/services/firebase';
 import { useBudgetStore } from '@/store/budget.store';
 import { useDebtStore } from '@/store/debt.store';
@@ -41,6 +41,8 @@ import { useVaClaimsStore } from '@/store/va-claims.store';
  * makes that split actually true.
  */
 export async function resetAllLocalData(): Promise<void> {
+  // Wiped data has no pending edits, and the next account starts fresh.
+  syncTracker.reset();
   withAutoPushSuppressed(() => {
     useUserStore.getState().resetAll();
     useTipsStore.getState().resetAll();
@@ -78,15 +80,21 @@ export async function resetAllLocalData(): Promise<void> {
  * Throws if the cloud delete fails (local data is left untouched).
  */
 export async function resetAllData(): Promise<void> {
-  const uid = auth.currentUser?.uid;
+  const current = auth.currentUser;
+  const uid = current?.uid;
+  // Anonymous (paywall) sessions never sync; see app/_layout.tsx.
+  const synced = !!current && !current.isAnonymous;
   if (uid) {
     try {
       await deleteCloudData(uid, { keepEntitlement: true }); // also stops sync listeners
     } catch (err) {
-      startSync(uid);
+      if (synced) startSync(uid);
       throw err;
     }
   }
   await resetAllLocalData();
-  if (uid) startSync(uid);
+  if (uid && synced) {
+    syncTracker.establish(uid);
+    startSync(uid);
+  }
 }
