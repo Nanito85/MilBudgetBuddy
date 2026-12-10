@@ -212,6 +212,7 @@ const OCONUS_COLA_LOCATIONS: Record<string, OconusColaLocationInfo> = {
   'Camp Walker / Camp Henry, Daegu': { localityCode: 'KR045', rawIndex: 114 },
   'Camp Casey / Camp Red Cloud, South Korea': { localityCode: 'KR177', rawIndex: 104 },
   'Kunsan AB / Camp Carroll, South Korea': { localityCode: 'KR070', rawIndex: 106 },
+  'Camp Mujuk (Pohang), South Korea': { localityCode: 'KR999', rawIndex: 114 },
   'Ramstein AB, Germany': { localityCode: 'DE700', rawIndex: 128 },
   'Stuttgart (HQ EUCOM / AFRICOM)': { localityCode: 'DE055', rawIndex: 132 },
   'Wiesbaden / Clay Kaserne': { localityCode: 'DE355', rawIndex: 136 },

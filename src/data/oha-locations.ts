@@ -89,6 +89,13 @@ export const OHA_LOCATIONS: OhaLocation[] = [
     note:    'Smaller installation. OHA covers local housing in the Pyeongtaek / Songtan area.',
   },
   {
+    label:   'Camp Mujuk (Pohang), South Korea',
+    rateLabel: 'Camp Mujuk (Pohang), South Korea',
+    country: 'South Korea',
+    region:  'Asia-Pacific',
+    note:    'Marine Corps camp near Pohang. Uses the DoD "Korea - Other" housing locality (KR999).',
+  },
+  {
     label:   'Camp Walker / Daegu, South Korea',
     rateLabel: 'Camp Walker / Camp Henry, Daegu',
     country: 'South Korea',

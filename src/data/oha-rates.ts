@@ -288,6 +288,25 @@ export const OHA_RATES: OhaLocationRate[] = [
   },
 
   {
+    locationLabel: 'Camp Mujuk (Pohang), South Korea',
+    country: 'South Korea', currency: 'KRW',
+    installationIds: ['camp_mujuk'],
+    miha: 301, approximate: false,
+    notes: 'Pohang uses the DoD "Korea - Other" locality (KR999). Read from the DTMO calculator 2026-12-10, effective 2026-12-01, with dependents.',
+    rates: [
+      { grade: 'E1',  rentCeilingUSD: 1171, utilityAllowanceUSD: 832 },
+      { grade: 'E4',  rentCeilingUSD: 1171, utilityAllowanceUSD: 832 },
+      { grade: 'E5',  rentCeilingUSD: 1215, utilityAllowanceUSD: 832 },
+      { grade: 'E6',  rentCeilingUSD: 1363, utilityAllowanceUSD: 832 },
+      { grade: 'E7',  rentCeilingUSD: 1363, utilityAllowanceUSD: 832 },
+      { grade: 'E8',  rentCeilingUSD: 1363, utilityAllowanceUSD: 832 },
+      { grade: 'O3',  rentCeilingUSD: 1363, utilityAllowanceUSD: 832 },
+      { grade: 'O6',  rentCeilingUSD: 1363, utilityAllowanceUSD: 832 },
+      { grade: 'O10', rentCeilingUSD: 1363, utilityAllowanceUSD: 832 },
+    ],
+  },
+
+  {
     locationLabel: 'Camp Casey / Camp Red Cloud, South Korea',
     country: 'South Korea', currency: 'KRW',
     installationIds: ['camp_casey','camp_red_cloud'],

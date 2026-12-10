@@ -72,6 +72,7 @@ LOCATIONS = [
     ('Camp Walker / Camp Henry, Daegu', 'KR045', 114),
     ('Camp Casey / Camp Red Cloud, South Korea', 'KR177', 104),
     ('Kunsan AB / Camp Carroll, South Korea', 'KR070', 106),
+    ('Camp Mujuk (Pohang), South Korea', 'KR999', 114),
     ('Ramstein AB, Germany', 'DE700', 128),
     ('Stuttgart (HQ EUCOM / AFRICOM)', 'DE055', 132),
     ('Wiesbaden / Clay Kaserne', 'DE355', 136),
