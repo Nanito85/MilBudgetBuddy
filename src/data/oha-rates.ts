@@ -82,8 +82,6 @@ export interface OhaLocationRate {
   country:         string;
   currency:        string;
   installationIds: string[];  // maps installation IDs to this location
-  /** Card heading when `rates` is empty; defaults to "No off-base housing market". */
-  emptyTitle?: string;
   miha:            number;    // one-time move-in allowance (USD); 0 = N/A
   approximate:     boolean;   // true when rates are from third-party estimates
   notes?:          string;
@@ -293,10 +291,19 @@ export const OHA_RATES: OhaLocationRate[] = [
     locationLabel: 'Camp Mujuk (Pohang), South Korea',
     country: 'South Korea', currency: 'KRW',
     installationIds: ['camp_mujuk'],
-    miha: 0, approximate: false,
-    emptyTitle: 'OHA rates not listed in the app yet',
-    notes: 'Pohang uses the DoD "Korea - Other" locality (KR999). Look up KR999 in the DTMO OHA calculator or ask your finance office for your rent ceiling.',
-    rates: [],
+    miha: 301, approximate: false,
+    notes: 'Pohang uses the DoD "Korea - Other" locality (KR999). Read from the DTMO calculator 2026-12-10, effective 2026-12-01, with dependents.',
+    rates: [
+      { grade: 'E1',  rentCeilingUSD: 1171, utilityAllowanceUSD: 832 },
+      { grade: 'E4',  rentCeilingUSD: 1171, utilityAllowanceUSD: 832 },
+      { grade: 'E5',  rentCeilingUSD: 1215, utilityAllowanceUSD: 832 },
+      { grade: 'E6',  rentCeilingUSD: 1363, utilityAllowanceUSD: 832 },
+      { grade: 'E7',  rentCeilingUSD: 1363, utilityAllowanceUSD: 832 },
+      { grade: 'E8',  rentCeilingUSD: 1363, utilityAllowanceUSD: 832 },
+      { grade: 'O3',  rentCeilingUSD: 1363, utilityAllowanceUSD: 832 },
+      { grade: 'O6',  rentCeilingUSD: 1363, utilityAllowanceUSD: 832 },
+      { grade: 'O10', rentCeilingUSD: 1363, utilityAllowanceUSD: 832 },
+    ],
   },
 
   {
