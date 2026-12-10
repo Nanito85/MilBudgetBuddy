@@ -68,7 +68,7 @@ export function OHACard({ installation, area, grade, withDep }: Props) {
       {area.rates.length === 0 ? (
         /* No rate data — direct to DTMO */
         <View style={styles.noDataSection}>
-          <ThemedText style={styles.noDataTitle}>{area.emptyTitle ?? 'No off-base housing market'}</ThemedText>
+          <ThemedText style={styles.noDataTitle}>No off-base housing market</ThemedText>
           <ThemedText type="small" themeColor="textSecondary" style={styles.noDataBody}>
             {area.notes ?? 'Contact your gaining unit\'s finance office for OHA entitlements.'}
           </ThemedText>
