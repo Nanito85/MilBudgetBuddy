@@ -66,6 +66,7 @@ export const OCONUS_LOCATIONS: OconusLocation[] = [
   { id: 'oc_kunsan', name: 'Kunsan AB', area: 'Gunsan', country: 'South Korea', countryCode: 'KOR', lodging: 70, meals: 54, total: 124 },
   { id: 'oc_camp_carroll', name: 'Camp Carroll', area: 'Waegwan', country: 'South Korea', countryCode: 'KOR', lodging: 121, meals: 112, total: 233 },
   { id: 'oc_daegu', name: 'Camp Walker / Henry', area: 'Daegu', country: 'South Korea', countryCode: 'KOR', lodging: 121, meals: 112, total: 233 },
+  { id: 'oc_mujuk', name: 'Camp Mujuk', area: 'Pohang', country: 'South Korea', countryCode: 'KOR', lodging: 66, meals: 44, total: 110 },
 
   // ── Japan ──────────────────────────────────────────────────────────────────
   { id: 'oc_kadena', name: 'Kadena AB', area: 'Okinawa', country: 'Japan', countryCode: 'JPN', lodging: 333, meals: 120, total: 453 },

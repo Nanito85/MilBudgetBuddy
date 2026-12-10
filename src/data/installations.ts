@@ -247,6 +247,7 @@ export const INSTALLATIONS: Installation[] = [
   { id: 'camp_casey',          name: 'Camp Casey (USAG Area I)',   city: 'Dongducheon',        state: 'South Korea', mhaZip: '', oconus: true, branch: 'Army' },
   { id: 'camp_carroll',        name: 'Camp Carroll',               city: 'Waegwan',            state: 'South Korea', mhaZip: '', oconus: true, branch: 'Army' },
   { id: 'camp_henry',          name: 'Camp Henry (USAG Daegu)',    city: 'Daegu',              state: 'South Korea', mhaZip: '', oconus: true, branch: 'Army' },
+  { id: 'camp_mujuk',          name: 'Camp Mujuk (Pohang)',        city: 'Pohang',             state: 'South Korea', mhaZip: '', oconus: true, branch: 'Marines' },
 
   // ── OCONUS — JAPAN ───────────────────────────────────────────────────────────
   { id: 'kadena',              name: 'Kadena AB',                  city: 'Okinawa',            state: 'Japan', mhaZip: '', oconus: true, branch: 'Air Force' },
