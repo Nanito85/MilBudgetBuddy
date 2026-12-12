@@ -8,6 +8,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { LinkedText } from '@/components/LinkedText';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Brand, Fonts, Spacing } from '@/constants/theme';
@@ -484,7 +485,7 @@ export default function ReservesScreen() {
               ].map((item, i) => (
                 <View key={i} style={[styles.faqItem, i > 0 && styles.itemBorderTop, i > 0 && { borderTopColor: tc.borderColor }]}>
                   <ThemedText style={[styles.faqQ, { color: tc.textPrimary }]}>{item.title}</ThemedText>
-                  <ThemedText style={[styles.faqA, { color: tc.textSecondary }]}>{item.body}</ThemedText>
+                  <LinkedText style={[styles.faqA, { color: tc.textSecondary }]}>{item.body}</LinkedText>
                 </View>
               ))}
             </ThemedView>
@@ -534,7 +535,7 @@ export default function ReservesScreen() {
             <ThemedView type="backgroundElement" style={styles.card}>
               <ThemedText style={[styles.cardLabel, { color: tc.textSecondary }]}>ELIGIBILITY & ENROLLMENT</ThemedText>
               {[
-                { q: 'Who is eligible?', a: 'SELRES members (Army Reserve, Navy Reserve, AFRC, SMCR, SELRES USCG) not on active duty orders of 30+ days. IRR members do not qualify. One easy-to-miss disqualifier: you (or a family member) being eligible for or enrolled in the Federal Employees Health Benefits (FEHB) program blocks TRS enrollment — this hits federal-civilian dual-status technicians and traditional guardsmen with federal civilian jobs especially often. That FEHB restriction is scheduled to end Jan 1, 2030.' },
+                { q: 'Who is eligible?', a: 'SELRES members (Army National Guard, Air National Guard, Army Reserve, Navy Reserve, Air Force Reserve, Marine Corps Reserve, Coast Guard Reserve) not on active duty orders of 30+ days. IRR members do not qualify. One easy-to-miss disqualifier: you (or a family member) being eligible for or enrolled in the Federal Employees Health Benefits (FEHB) program blocks TRS enrollment — this hits federal-civilian dual-status technicians and traditional guardsmen with federal civilian jobs especially often. That FEHB restriction is scheduled to end Jan 1, 2030.' },
                 { q: 'When can I enroll?', a: 'Any time — unlike TRICARE Prime/Select, TRS is a premium-based plan and isn’t restricted to a qualifying life event window or the annual TRICARE Open Season.' },
                 { q: 'What if I get activated?', a: 'TRS terminates when you go on active duty 30+ days. You convert to TRICARE Prime/Select as an active duty family member at no premium cost.' },
                 { q: 'Does this work differently for me if I\'m in the National Guard?', a: tricareGuardMessage(guardStatus) },
@@ -602,7 +603,7 @@ export default function ReservesScreen() {
                 { item: 'BAS ($476.95 enlisted / $328.48 officer)', value: '2026' },
                 { item: 'TRICARE Prime / Select (no premium)', value: 'You + family' },
                 { item: 'Combat zone tax exclusion', value: 'If deployed to CZ' },
-                { item: 'Hostile Fire / Imminent Danger Pay', value: '+$225/mo in HFP zone' },
+                { item: 'Hostile Fire / Imminent Danger Pay', value: '+$275/mo IDP or $450/mo HFP' },
                 { item: 'Family Separation Allowance', value: '+$300/mo if separated from family' },
                 { item: 'TSP matching resumes (BRS members)', value: 'Up to 5% match' },
               ].map((item, i) => (
@@ -652,7 +653,7 @@ const styles = StyleSheet.create({
   },
   back: { width: 40, justifyContent: 'center' },
   backChevron: { fontSize: 28, fontWeight: '300', color: Brand.primary, lineHeight: 34 },
-  eyebrow: { fontSize: 9, fontWeight: '800', letterSpacing: 1 },
+  eyebrow: { fontSize: 11, fontWeight: '800', letterSpacing: 1 },
   title: { fontSize: 20, fontWeight: '800' },
 
   tabBarScroll: { flexGrow: 0, flexShrink: 0 },
@@ -680,7 +681,7 @@ const styles = StyleSheet.create({
   sectionHeader: { flexDirection: 'row', gap: Spacing.two, alignItems: 'flex-start' },
   sectionAccent: { width: 3, borderRadius: 2, backgroundColor: Brand.accent, marginTop: 3, alignSelf: 'stretch' },
   sectionTitle: { fontSize: 15, fontWeight: '800' },
-  sectionSub: { fontSize: 10, marginTop: 2, lineHeight: 14 },
+  sectionSub: { fontSize: 11, marginTop: 2, lineHeight: 14 },
 
   card: { borderRadius: 4, padding: Spacing.three, gap: Spacing.two },
   heroCard: {},
@@ -690,13 +691,13 @@ const styles = StyleSheet.create({
   heroRow: { flexDirection: 'row', alignItems: 'center' },
   heroItem: { flex: 1, alignItems: 'center', gap: Spacing.one },
   heroDiv: { width: StyleSheet.hairlineWidth, height: 60 },
-  heroLabel: { fontSize: 8, fontWeight: '800', letterSpacing: 1 },
+  heroLabel: { fontSize: 10, fontWeight: '800', letterSpacing: 1 },
   heroValue: { fontSize: 22, fontWeight: '900', fontFamily: Fonts.data },
-  heroSub: { fontSize: 10 },
-  heroMethodNote: { fontSize: 10, textAlign: 'center', lineHeight: 14, marginTop: Spacing.two },
+  heroSub: { fontSize: 11 },
+  heroMethodNote: { fontSize: 11, textAlign: 'center', lineHeight: 14, marginTop: Spacing.two },
 
   gradeGroup: { gap: Spacing.one },
-  gradeGroupLabel: { fontSize: 8, fontWeight: '700', letterSpacing: 0.8 },
+  gradeGroupLabel: { fontSize: 10, fontWeight: '700', letterSpacing: 0.8 },
   gradeRow: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.one },
   gradeChip: { paddingHorizontal: Spacing.two, paddingVertical: 5, borderRadius: 4, borderWidth: 1 },
   gradeChipActive: { backgroundColor: Brand.accent, borderColor: Brand.accent },
@@ -711,7 +712,7 @@ const styles = StyleSheet.create({
 
   rowItem: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 4 },
   rowLabel: { fontSize: 12, flex: 1 },
-  rowNote: { fontSize: 10 },
+  rowNote: { fontSize: 11 },
   rowValue: { fontSize: 13, fontWeight: '700', fontFamily: Fonts.data, textAlign: 'right' },
   divider: { height: StyleSheet.hairlineWidth, marginVertical: 2 },
   itemBorderTop: { borderTopWidth: StyleSheet.hairlineWidth, marginTop: 4, paddingTop: 8 },

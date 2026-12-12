@@ -22,7 +22,7 @@ const DEFAULT_ASSETS: NetWorthEntry[] = [
   { id: 'checking',    label: 'Checking / Savings', amount: 0, category: 'asset' },
   { id: 'tsp',         label: 'TSP Balance',         amount: 0, category: 'asset' },
   { id: 'vehicle',     label: 'Vehicle Value',        amount: 0, category: 'asset' },
-  { id: 'home_equity', label: 'Home Equity',          amount: 0, category: 'asset' },
+  { id: 'home_equity', label: 'Home Value',          amount: 0, category: 'asset' },
   { id: 'investments', label: 'Other Investments',    amount: 0, category: 'asset' },
 ];
 
@@ -70,7 +70,13 @@ export const useNetWorthStore = create<NetWorthState>((set, get) => ({
       const entries: NetWorthEntry[] = raw
         ? JSON.parse(raw)
         : [...DEFAULT_ASSETS, ...DEFAULT_LIABILITIES];
-      set({ entries, hydrated: true });
+      // Rename the old default only while it is empty. A number typed as equity
+      // must not be silently reinterpreted as the full home value.
+      set({
+        entries: entries.map((e) =>
+          e.id === 'home_equity' && e.label === 'Home Equity' && e.amount === 0 ? { ...e, label: 'Home Value' } : e),
+        hydrated: true,
+      });
     } catch {
       set({ hydrated: true });
     }

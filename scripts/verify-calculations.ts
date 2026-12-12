@@ -10,6 +10,9 @@
  * Run: npx tsx scripts/verify-calculations.ts
  * Exits non-zero (and prints which assertion failed) if anything regresses.
  */
+import { linkify } from '@/utils/linkify';
+import { parseAmount } from '@/utils/parseAmount';
+import { getGSPay, GS_PAY_CAP } from '@/data/gs-pay-rates';
 import { adjustedPayDay, getPayDayInfo } from '@/features/home/utils/payScheduleCalc';
 import { calcLES, fersContributionRate, getDrillPay, retiredPayMultiplier } from '@/features/home/utils/lesCalc';
 import { calcRetirement } from '@/features/retirement/utils/retirementCalc';
@@ -602,13 +605,13 @@ console.log('\n[17] Reserve/Guard pay audit — drill pay, AT days, retirement H
   assertTrue(brsPointsExample > 0, 'Points-based reserve retirement estimate (points/360 × BRS 2.0% × High-3) computes a positive monthly amount');
 
   // CZTE (26 U.S.C. §112): enlisted/warrant get full basic pay excluded;
-  // commissioned officers are capped at E-9 max basic pay + $225 IDP. The
+  // commissioned officers are capped at E-9 max basic pay + $275 IDP. The
   // Reserve Hub's Mobilization tab previously excluded 100% of an officer's
   // basic pay too, overstating their shown combat-zone tax savings.
   const o6BasicPay = getBasicPay('O6', 22);
   const e9Max = getBasicPay('E9', 40);
   const o6Excluded = calcCzteExcludedBasicPay(o6BasicPay, true);
-  assertEqual(o6Excluded, Math.min(o6BasicPay, e9Max + 225), 'O6 CZTE-excluded basic pay is capped at E9 max + $225 IDP, not O6\'s full basic pay');
+  assertEqual(o6Excluded, Math.min(o6BasicPay, e9Max + 275), 'O6 CZTE-excluded basic pay is capped at E9 max + $275 IDP, not O6\'s full basic pay');
   assertTrue(o6Excluded < o6BasicPay, 'O6 (well above the E9+IDP cap) has LESS than their full basic pay excluded under CZTE — confirms the officer cap actually binds');
 
   const e5BasicPay = getBasicPay('E5', 6);
@@ -890,6 +893,29 @@ assertEqual(getBasicPay('O8', 22), 18999, 'O-8 over 22 years is the $18,999 cap'
   const before = getRetiredPayHistory('E7', 20, '2020-01-01', new Date(2026, 10, 30))!.colaFactor;
   const after = getRetiredPayHistory('E7', 20, '2020-01-01', new Date(2026, 11, 2))!.colaFactor;
   assertEqual(Math.round((after / before) * 1000) / 1000, 1.036, 'Retiree COLA: 3.6% added on Dec 1 2026');
+}
+
+// ── Tools review batch 2 ──
+{
+  assertEqual(parseAmount('5,000'), 5000, 'Typed amounts: commas');
+  assertEqual(parseAmount('$1,250.50'), 1250.5, 'Typed amounts: dollar sign and cents');
+  assertTrue(Number.isNaN(parseAmount('12abc')), 'Typed amounts: rejects stray text');
+
+  assertEqual(calcTspProjection('E3', 1, 5, 0.07, 10, 20).govtMatchMonthly, getBasicPay('E3', 1) * 0.01, 'TSP: under 2 years gets automatic 1% only');
+  assertEqual(calcTspProjection('E7', 14, 5, 0.07, 10, 34, false).govtMatchMonthly, 0, 'TSP: High-3 gets no government money');
+
+  const leave = calcLeave({ grade: 'E5', yos: 6, currentBalance: 60, monthsUntilEts: 14, plannedLeaveDays: 0, terminalLeaveDays: 0, useOrLoseExempt: false });
+  assertTrue(leave.projectedBalance <= 90, 'Leave: Sep 30 carryover cap applies while projecting');
+
+  assertEqual(getGSPay(15, 10, 'SF'), GS_PAY_CAP, 'GS: locality pay capped at Executive Level IV');
+}
+
+// ── Tappable links ──
+{
+  const urls = (t: string) => linkify(t).filter((p) => p.url).map((p) => p.url).join(' ');
+  assertEqual(urls('Visit va.gov/health-care/apply, or call 800-827-1000.'), 'https://va.gov/health-care/apply tel:8008271000', 'Links: address and phone, punctuation left out');
+  assertEqual(urls('Mail name@army.mil e.g. 10-30 days'), '', 'Links: ignores email and plain numbers');
+  assertEqual(linkify('See tsp.gov.').map((p) => p.text).join(''), 'See tsp.gov.', 'Links: text is unchanged');
 }
 
 // ── Summary ────────────────────────────────────────────────────────────────────

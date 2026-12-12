@@ -3,6 +3,7 @@ import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { TypedValue } from '@/components/TypedValue';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { IRA_CATCHUP_50, IRA_LIMIT, LIMITS_YEAR, usd } from '@/data/annual-limits';
@@ -43,7 +44,7 @@ function Stepper({ label, value, step, min, max, onChange, plain }: {
         <Pressable accessibilityLabel="Decrease" accessibilityRole="button" hitSlop={8} style={[styles.stepBtn, { borderColor: tc.borderColor, backgroundColor: tc.background }]} onPress={() => onChange(Math.max(min, value - step))}>
           <ThemedText style={[styles.stepBtnText, { color: tc.tactical }]}>−</ThemedText>
         </Pressable>
-        <ThemedText style={[styles.stepperValue, { color: tc.textPrimary }]}>{plain ? String(value) : fmt(value)}</ThemedText>
+        <TypedValue label={label} value={value} min={min} max={max} display={plain ? String(value) : fmt(value)} onChange={onChange} style={[styles.stepperValue, { color: tc.textPrimary }]} />
         <Pressable accessibilityLabel="Increase" accessibilityRole="button" hitSlop={8} style={[styles.stepBtn, { borderColor: tc.borderColor, backgroundColor: tc.background }]} onPress={() => onChange(Math.min(max, value + step))}>
           <ThemedText style={[styles.stepBtnText, { color: tc.tactical }]}>+</ThemedText>
         </Pressable>
@@ -73,13 +74,13 @@ export default function RothIraScreen() {
   const insets = useSafeAreaInsets();
   const tc = useThemeColors();
 
-  const [balance, setBalance]  = useState(5000);
-  const [monthly, setMonthly]  = useState(ROTH_MONTHLY_LIMIT);
+  const [balance, setBalance]  = useState(0);
+  const [monthly, setMonthly]  = useState(0);
   const [age, setAge]          = useState(22);
 
   const yearsTo20  = Math.max(0, 20);
   const yearsTo30  = Math.max(0, 30);
-  const yearsTo595 = Math.max(0, 59 - age);
+  const yearsTo595 = Math.max(0, 59.5 - age);
 
   const v20   = useMemo(() => fvWithBalance(balance, monthly, GROWTH_RATE, yearsTo20), [balance, monthly, yearsTo20]);
   const v30   = useMemo(() => fvWithBalance(balance, monthly, GROWTH_RATE, yearsTo30), [balance, monthly, yearsTo30]);
@@ -89,11 +90,6 @@ export default function RothIraScreen() {
   const headroom = Math.max(0, ROTH_ANNUAL_LIMIT - annualContrib);
   const headroomColor = headroom <= 0 ? Brand.success : headroom < 2000 ? Brand.warning : Brand.danger;
   const maxVal = Math.max(v20, v30, v595);
-
-  // Traditional comparison — assumes 22% bracket on withdrawal
-  const tradV20  = v20 * 0.78;
-  const tradV30  = v30 * 0.78;
-  const tradV595 = v595 * 0.78;
 
   return (
     <ThemedView style={{ flex: 1 }}>
@@ -108,6 +104,7 @@ export default function RothIraScreen() {
       </View>
 
       <ScrollView
+        automaticallyAdjustKeyboardInsets
         style={{ flex: 1 }}
         contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + Spacing.five }]}
         showsVerticalScrollIndicator={false}>
@@ -169,28 +166,10 @@ export default function RothIraScreen() {
 
         {/* Roth vs Traditional */}
         <ThemedView type="backgroundElement" style={styles.card}>
-          <ThemedText style={[styles.cardLabel, { color: tc.tactical }]}>ROTH VS TRADITIONAL (SAME CONTRIBUTION)</ThemedText>
+          <ThemedText style={[styles.cardLabel, { color: tc.tactical }]}>ROTH VS TRADITIONAL</ThemedText>
           <ThemedText style={[styles.compareNote, { color: tc.textHint }]}>
-            Traditional TSP/IRA: taxed at withdrawal. Estimate assumes 22% effective rate at retirement.
+            Roth: you pay tax now, and qualified withdrawals (age 59½ and 5 years) are tax-free. Traditional: you may get a tax break now and pay tax when you withdraw. Which is better depends on your tax rate now compared with later.
           </ThemedText>
-          <View style={styles.compareTable}>
-            <View style={[styles.compareHeader, { borderBottomColor: tc.borderColor }]}>
-              <ThemedText style={styles.compareColLabel} />
-              <ThemedText style={[styles.compareColLabel, { color: tc.textMuted }]}>ROTH (TAX-FREE)</ThemedText>
-              <ThemedText style={[styles.compareColLabel, { color: tc.textMuted }]}>TRADITIONAL</ThemedText>
-            </View>
-            {[
-              { label: '20 yr', roth: v20, trad: tradV20 },
-              { label: '30 yr', roth: v30, trad: tradV30 },
-              { label: `Age 59.5`, roth: v595, trad: tradV595 },
-            ].map((row) => (
-              <View key={row.label} style={styles.compareRow}>
-                <ThemedText style={[styles.compareRowLabel, { color: tc.textHint }]}>{row.label}</ThemedText>
-                <ThemedText style={[styles.compareValue, { color: tc.tactical }]}>{fmt(row.roth)}</ThemedText>
-                <ThemedText style={[styles.compareValue, { color: tc.textHint }]}>{fmt(row.trad)}</ThemedText>
-              </View>
-            ))}
-          </View>
         </ThemedView>
 
         {/* Tips */}
@@ -198,11 +177,12 @@ export default function RothIraScreen() {
           <ThemedText style={[styles.cardLabel, { color: tc.tactical }]}>ROTH IRA RULES & TIPS</ThemedText>
           {[
             `${LIMITS_YEAR} limit: ${usd(IRA_LIMIT)}/yr (${usd(Math.round(IRA_LIMIT / 12))}/mo). Age 50+ can contribute ${usd(IRA_LIMIT + IRA_CATCHUP_50)} (includes a ${usd(IRA_CATCHUP_50)} catch-up).`,
-            'Phase-out range for 2026: $153K–$168K MAGI (single). Most junior enlisted are well under.',
+            '2026 income limits (MAGI): $153K–$168K single, $242K–$252K married filing jointly, $0–$10K married filing separately.',
+            'The yearly limit is shared with any traditional IRA and cannot exceed your earned income.',
             'Combat Zone pay is excluded from MAGI — you can max a Roth even on large CZ bonuses.',
             'Contributions (not earnings) can be withdrawn penalty-free at any time.',
             'Best brokers: Fidelity (zero-fee index funds), Schwab, Vanguard.',
-            'Fund to buy: FSKAX (Fidelity), VTI (Vanguard), SCHB (Schwab) — total US market.',
+            'Examples of total U.S. market funds (not a recommendation): FSKAX, VTI, SCHB.',
             'Behind on 2026? You have until April 15, 2027 to contribute for tax year 2026.',
           ].map((tip, i) => (
             <View key={i} style={styles.tipRow}>
@@ -244,12 +224,12 @@ const styles = StyleSheet.create({
     borderLeftColor: '#6A1B9A',
     gap: 4,
   },
-  heroEyebrow: { fontSize: 9, fontWeight: '800', letterSpacing: 1.5, color: '#9C27B0' },
+  heroEyebrow: { fontSize: 11, fontWeight: '800', letterSpacing: 1.5, color: '#9C27B0' },
   heroTitle: { fontSize: 20, fontWeight: '900' },
   heroBody: { fontSize: 12, lineHeight: 18, marginTop: 4 },
 
   card: { borderRadius: 4, padding: Spacing.three, gap: Spacing.two },
-  cardLabel: { fontSize: 9, fontWeight: '800', letterSpacing: 1.2, marginBottom: 2 },
+  cardLabel: { fontSize: 11, fontWeight: '800', letterSpacing: 1.2, marginBottom: 2 },
 
   stepperRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   stepperLabel: { fontSize: 12, flex: 1 },
@@ -267,7 +247,7 @@ const styles = StyleSheet.create({
 
   headroomRow: { flexDirection: 'row', gap: Spacing.two },
   headroomItem: { flex: 1, alignItems: 'center', gap: 4 },
-  headroomItemLabel: { fontSize: 8, fontWeight: '800', letterSpacing: 0.8 },
+  headroomItemLabel: { fontSize: 10, fontWeight: '800', letterSpacing: 0.8 },
   headroomItemValue: { fontSize: 13, fontWeight: '700', fontFamily: 'Courier New' },
   headroomTrack: { height: 6, borderRadius: 3, overflow: 'hidden', marginTop: 4 },
   headroomFill: { height: '100%', borderRadius: 3 },
@@ -282,13 +262,13 @@ const styles = StyleSheet.create({
   compareNote: { fontSize: 11, lineHeight: 16 },
   compareTable: { gap: 4 },
   compareHeader: { flexDirection: 'row', gap: Spacing.two, borderBottomWidth: StyleSheet.hairlineWidth, paddingBottom: 4 },
-  compareColLabel: { flex: 1, fontSize: 8, fontWeight: '800', letterSpacing: 0.5, textAlign: 'center' },
+  compareColLabel: { flex: 1, fontSize: 10, fontWeight: '800', letterSpacing: 0.5, textAlign: 'center' },
   compareRow: { flexDirection: 'row', gap: Spacing.two, alignItems: 'center', paddingVertical: 4 },
   compareRowLabel: { flex: 1, fontSize: 11 },
   compareValue: { flex: 1, fontSize: 12, fontWeight: '700', fontFamily: 'Courier New', textAlign: 'center' },
 
   tipRow: { flexDirection: 'row', gap: 6, alignItems: 'flex-start' },
-  tipBullet: { fontSize: 10, color: '#9C27B0', marginTop: 2 },
+  tipBullet: { fontSize: 11, color: '#9C27B0', marginTop: 2 },
   tipText: { flex: 1, fontSize: 12, lineHeight: 18 },
 
   disclaimer: { borderRadius: 4, padding: Spacing.two },

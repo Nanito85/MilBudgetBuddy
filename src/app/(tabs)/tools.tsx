@@ -63,10 +63,10 @@ const CATEGORIES: Category[] = [
 // Same per-theme readability issue as CATEGORIES above — colorDark/colorLight
 // give each situation title a variant that's actually readable in that theme.
 const SITUATIONS = [
-  { id: 'pcs',     icon: '🚚', title: 'Moving / PCS',       subtitle: 'Compare pay, housing & schools', route: '/pcs-calculator',     color: '#1565C0', colorDark: '#5B9DFF' },
-  { id: 'deploy',  icon: '🪖', title: 'Deploying',           subtitle: 'Extra pay, tax savings & goals', route: '/deployment-calculator', color: '#2E7D32', colorDark: '#5FD467' },
-  { id: 'ets',     icon: '🎖️', title: 'Getting Out',         subtitle: 'Separation checklist & leave',   route: '/ets-checklist',      color: '#C8A800', colorLight: '#8A6D00' },
-  { id: 'housing', icon: '🏠', title: 'Housing Decision',    subtitle: 'BAH lookup, on vs off-base',     route: '/bah-guide',          color: '#00695C', colorDark: '#2FD9BE' },
+  { id: 'pcs',     icon: '🚚', title: 'Moving / PCS',       subtitle: 'Compare pay & housing by station', route: '/pcs-calculator',     color: '#1565C0', colorDark: '#5B9DFF' },
+  { id: 'deploy',  icon: '🪖', title: 'Deploying',           subtitle: 'Extra pay, tax savings & SDP', route: '/deployment-calculator', color: '#2E7D32', colorDark: '#5FD467' },
+  { id: 'ets',     icon: '🎖️', title: 'Getting Out',         subtitle: 'Step-by-step checklist',   route: '/ets-checklist',      color: '#C8A800', colorLight: '#8A6D00' },
+  { id: 'housing', icon: '🏠', title: 'Housing Decision',    subtitle: 'BAH / OHA rates & eligibility',     route: '/bah-guide',          color: '#00695C', colorDark: '#2FD9BE' },
 ];
 
 // ── Components ─────────────────────────────────────────────────────────────────

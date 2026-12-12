@@ -3,6 +3,7 @@ import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { TypedValue } from '@/components/TypedValue';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Brand, Spacing } from '@/constants/theme';
@@ -14,11 +15,12 @@ const GROWTH_RATE = 0.07;
 
 // Years to FI: derived from savings rate using Trinity Study / FI math
 // FI number = 25x annual expenses (4% rule)
-function yearsToFi(savingsRate: number, annualExpenses: number, currentInvested: number): number | null {
-  if (savingsRate <= 0 || annualExpenses <= 0) return null;
-  const annualSavings = annualExpenses * (savingsRate / (1 - savingsRate));
+function yearsToFi(annualSavings: number, annualExpenses: number, currentInvested: number): number | null {
+  if (annualExpenses <= 0) return null;
   const fiNumber = annualExpenses * 25;
+  // Already there, or investments alone can grow to the target with no new savings.
   if (currentInvested >= fiNumber) return 0;
+  if (annualSavings <= 0 && currentInvested <= 0) return null;
 
   // Newton-ish approach: iterate years until portfolio reaches FI number
   let portfolio = currentInvested;
@@ -43,7 +45,7 @@ function Stepper({ label, value, step, min, max, onChange }: {
         <Pressable accessibilityLabel="Decrease" accessibilityRole="button" hitSlop={8} style={[styles.stepBtn, { borderColor: tc.borderColor, backgroundColor: tc.background }]} onPress={() => onChange(Math.max(min, value - step))}>
           <ThemedText style={[styles.stepBtnText, { color: tc.tactical }]}>−</ThemedText>
         </Pressable>
-        <ThemedText style={[styles.stepperValue, { color: tc.textPrimary }]}>{fmt(value)}</ThemedText>
+        <TypedValue label={label} value={value} min={min} max={max} display={fmt(value)} onChange={onChange} style={[styles.stepperValue, { color: tc.textPrimary }]} />
         <Pressable accessibilityLabel="Increase" accessibilityRole="button" hitSlop={8} style={[styles.stepBtn, { borderColor: tc.borderColor, backgroundColor: tc.background }]} onPress={() => onChange(Math.min(max, value + step))}>
           <ThemedText style={[styles.stepBtnText, { color: tc.tactical }]}>+</ThemedText>
         </Pressable>
@@ -60,9 +62,9 @@ function Stepper({ label, value, step, min, max, onChange }: {
 const RATE_GRADES = [
   { min: 0,  max: 10,  label: 'CRITICAL',   colorKey: 'danger'   as const, color: Brand.danger,   desc: 'Below survival threshold. Cut expenses immediately.' },
   { min: 10, max: 20,  label: 'LOW',        colorKey: 'warning'  as const, color: Brand.warning,  desc: 'Getting started. Push toward 20%.' },
-  { min: 20, max: 35,  label: 'SOLID',      colorKey: 'accent'   as const, color: Brand.accent,   desc: 'On track. FI is achievable within career.' },
+  { min: 20, max: 35,  label: 'SOLID',      colorKey: 'accent'   as const, color: Brand.accent,   desc: 'On track. About 25 to 37 years to financial independence from zero.' },
   { min: 35, max: 50,  label: 'STRONG',     colorKey: 'tactical' as const, color: Brand.tactical, desc: 'Ahead of peers. Accelerate to 50%.' },
-  { min: 50, max: 100, label: 'FIRE MODE',  colorKey: 'success'  as const, color: Brand.success,  desc: 'Starting from zero invested, financial independence in about 17 years or less.' },
+  { min: 50, max: 100, label: 'FIRE MODE',  colorKey: 'success'  as const, color: Brand.success,  desc: 'Starting from zero invested, financial independence in about 15 years or less.' },
 ];
 
 // RATE_GRADES brackets are all exclusive on their upper bound, including
@@ -90,9 +92,11 @@ export default function SavingsRateScreen() {
   // pre-filled "monthly income" here always matches Home's take-home.
   const breakdown = useProfileLES();
 
-  const netPayFromStore = breakdown?.netPay ?? 0;
+  // TSP already left the paycheck but it is savings, so add it back to income.
+  // Budget categories in the "savings" group are savings too, not spending.
+  const netPayFromStore = breakdown ? Math.round(breakdown.netPay + breakdown.tsp) : 0;
   const budgetTotal = useMemo(
-    () => budgetCategories.reduce((sum, c) => sum + c.monthlyBudget, 0),
+    () => budgetCategories.filter((c) => c.group !== 'savings').reduce((sum, c) => sum + c.monthlyBudget, 0),
     [budgetCategories],
   );
 
@@ -114,7 +118,7 @@ export default function SavingsRateScreen() {
   const annualSavings  = Math.max(0, annualIncome - annualExpenses);
   const savingsRate    = annualIncome > 0 ? (annualSavings / annualIncome) * 100 : 0;
   const fiNumber       = annualExpenses * 25;
-  const ytfi           = yearsToFi(savingsRate / 100, annualExpenses, invested);
+  const ytfi           = yearsToFi(annualSavings, annualExpenses, invested);
   const grade          = getRateGrade(savingsRate);
   // Theme-safe TEXT color for this grade — grade.color itself stays the raw
   // brand hue for the badge fill/border and progress-bar fill below, which
@@ -136,6 +140,7 @@ export default function SavingsRateScreen() {
       </View>
 
       <ScrollView
+        automaticallyAdjustKeyboardInsets
         style={{ flex: 1 }}
         contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + Spacing.five }]}
         showsVerticalScrollIndicator={false}>
@@ -252,9 +257,9 @@ export default function SavingsRateScreen() {
           <ThemedText style={[styles.cardLabel, { color: tc.tactical }]}>HOW TO RAISE YOUR RATE</ThemedText>
           {[
             'Live in barracks as long as possible — free housing is the biggest lever available to junior enlisted.',
-            'BAH arbitrage: move off-base at E5+ and find housing under your BAH rate.',
-            'Cook in the DFAC (free for some grades). Skip the $12 Chili\'s lunch.',
-            'Sell the car if you live on post. BAH + no car payment = massive savings rate boost.',
+            'If you are allowed to live off-base with BAH, renting below your rate keeps the difference.',
+            'If you already pay for a meal card or have meals deducted, eat in the DFAC instead of buying lunch out.',
+            'If you live on post and can do without a car, dropping the payment and insurance raises your savings rate.',
             'Deploy. CZTE pay + zero expenses + SDP = years of savings in months.',
             'Auto-invest: direct deposit into TSP + Roth IRA before you can spend it.',
           ].map((tip, i) => (
@@ -297,12 +302,12 @@ const styles = StyleSheet.create({
     borderLeftColor: Brand.accent,
     gap: 4,
   },
-  heroEyebrow: { fontSize: 9, fontWeight: '800', letterSpacing: 1.5 },
+  heroEyebrow: { fontSize: 11, fontWeight: '800', letterSpacing: 1.5 },
   heroTitle: { fontSize: 20, fontWeight: '900' },
   heroBody: { fontSize: 12, lineHeight: 18, marginTop: 4 },
 
   card: { borderRadius: 4, padding: Spacing.three, gap: Spacing.two },
-  cardLabel: { fontSize: 9, fontWeight: '800', letterSpacing: 1.2, marginBottom: 2 },
+  cardLabel: { fontSize: 11, fontWeight: '800', letterSpacing: 1.2, marginBottom: 2 },
 
   autoFillNote: {
     backgroundColor: Brand.tactical + '15',
@@ -311,7 +316,7 @@ const styles = StyleSheet.create({
     borderLeftWidth: 2,
     borderLeftColor: Brand.tactical,
   },
-  autoFillText: { fontSize: 10 },
+  autoFillText: { fontSize: 11 },
 
   stepperRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   stepperLabel: { fontSize: 12, flex: 1 },
@@ -330,32 +335,32 @@ const styles = StyleSheet.create({
   rateCenter: { alignItems: 'center', gap: Spacing.one },
   rateBig: { fontSize: 26, fontWeight: '900', fontFamily: 'Courier New' },
   gradeBadge: { borderWidth: 1, borderRadius: 3, paddingHorizontal: 10, paddingVertical: 3 },
-  gradeText: { fontSize: 10, fontWeight: '800', letterSpacing: 1 },
+  gradeText: { fontSize: 11, fontWeight: '800', letterSpacing: 1 },
   gradeDesc: { fontSize: 11, textAlign: 'center', lineHeight: 16 },
 
   rateTrack: { height: 8, borderRadius: 4, overflow: 'visible', marginTop: 4 },
   rateFill: { height: '100%', borderRadius: 4 },
   rateMarker: { position: 'absolute', width: 1, height: 12, top: -2 },
   rateMarkerLabels: { position: 'relative', height: 14 },
-  rateMarkerLabel: { position: 'absolute', fontSize: 8, transform: [{ translateX: -8 }] },
+  rateMarkerLabel: { position: 'absolute', fontSize: 10, transform: [{ translateX: -8 }] },
 
   fiRow: { flexDirection: 'row', gap: Spacing.two },
   fiBox: { flex: 1, alignItems: 'center', borderRadius: 4, padding: Spacing.two, gap: 4 },
-  fiBoxLabel: { fontSize: 8, fontWeight: '800', letterSpacing: 0.8 },
+  fiBoxLabel: { fontSize: 10, fontWeight: '800', letterSpacing: 0.8 },
   fiBoxValue: { fontSize: 14, fontWeight: '900', fontFamily: 'Courier New' },
   progressTrack: { height: 6, borderRadius: 3, overflow: 'hidden', marginTop: 4 },
   progressFill: { height: '100%', backgroundColor: Brand.success, borderRadius: 3 },
-  progressLabel: { fontSize: 10, textAlign: 'center' },
+  progressLabel: { fontSize: 11, textAlign: 'center' },
 
   benchRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   benchRate: { width: 40, fontSize: 11, fontWeight: '700', fontFamily: 'Courier New' },
   benchBarTrack: { flex: 1, height: 6, borderRadius: 3, overflow: 'hidden' },
   benchBarFill: { height: '100%', borderRadius: 3 },
-  benchYears: { width: 72, fontSize: 10, textAlign: 'right' },
-  benchNote: { fontSize: 9 },
+  benchYears: { width: 72, fontSize: 11, textAlign: 'right' },
+  benchNote: { fontSize: 11 },
 
   tipRow: { flexDirection: 'row', gap: 6, alignItems: 'flex-start' },
-  tipBullet: { fontSize: 10, marginTop: 2 },
+  tipBullet: { fontSize: 11, marginTop: 2 },
   tipText: { flex: 1, fontSize: 12, lineHeight: 18 },
 
   disclaimer: { borderRadius: 4, padding: Spacing.two },

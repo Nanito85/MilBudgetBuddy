@@ -75,15 +75,21 @@ export function calcVALoan(inputs: VALoanInputs): VALoanResult {
   const upfrontCost = financeFundingFee ? 0 : fundingFeeAmount;
   const totalCost = monthlyPI * n + upfrontCost;
 
-  // Conventional comparison: no down, same loan amount, add PMI
-  const conventionalLoan = homePrice; // 0% down
+  // Conventional comparison with the SAME down payment. PMI applies only under
+  // 20% down and ends automatically when the scheduled balance reaches 78%.
+  const conventionalLoan = baseLoanAmount;
   const conventionalMonthlyPI = monthlyPayment(conventionalLoan, interestRate, loanTermYears);
-  const conventionalMonthlyPMI = (conventionalLoan * CONVENTIONAL_PMI_RATE) / 12;
+  const needsPmi = downPct < 20;
+  const conventionalMonthlyPMI = needsPmi ? (conventionalLoan * CONVENTIONAL_PMI_RATE) / 12 : 0;
   const conventionalMonthlyTotal = conventionalMonthlyPI + conventionalMonthlyPMI + monthlyTax + monthlyInsurance;
 
-  // PMI typically drops off when LTV reaches 80% — approximate months to 80%
-  // For simplicity, estimate lifetime savings if PMI lasted full term
-  const pmiSavingsLifetime = conventionalMonthlyPMI * n;
+  let pmiMonths = 0;
+  let balance = conventionalLoan;
+  while (needsPmi && balance > homePrice * 0.78 && pmiMonths < n) {
+    balance -= conventionalMonthlyPI - balance * (interestRate / 100 / 12);
+    pmiMonths++;
+  }
+  const pmiSavingsLifetime = conventionalMonthlyPMI * pmiMonths;
   const monthlySavingsVsConventional = conventionalMonthlyTotal - monthlyTotal;
 
   return {

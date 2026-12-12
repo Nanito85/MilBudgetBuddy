@@ -155,7 +155,7 @@ const modal = StyleSheet.create({
   rowActive: { backgroundColor: Brand.primary + '15' },
   locLabel: { fontSize: 13, fontWeight: '600' },
   locLabelActive: { color: Brand.primary },
-  locNote: { fontSize: 10, marginTop: 1 },
+  locNote: { fontSize: 11, marginTop: 1 },
   locRate: { fontSize: 12, fontWeight: '700', width: 64, textAlign: 'right' },
   locRateActive: { color: Brand.primary },
 });
@@ -393,13 +393,13 @@ const styles = StyleSheet.create({
     borderRadius: 4, padding: Spacing.three,
     borderLeftWidth: 3, borderLeftColor: Brand.tactical, gap: 4,
   },
-  heroEyebrow: { fontSize: 9, fontWeight: '800', letterSpacing: 1.5 },
+  heroEyebrow: { fontSize: 11, fontWeight: '800', letterSpacing: 1.5 },
   heroTitle:   { fontSize: 20, fontWeight: '900' },
   heroBody:    { fontSize: 12, lineHeight: 18, marginTop: 4 },
 
   card: { borderRadius: 4, padding: Spacing.three, gap: Spacing.two },
-  cardLabel: { fontSize: 9, fontWeight: '800', letterSpacing: 1.2, marginBottom: 2 },
-  cardHint: { fontSize: 10, lineHeight: 15 },
+  cardLabel: { fontSize: 11, fontWeight: '800', letterSpacing: 1.2, marginBottom: 2 },
+  cardHint: { fontSize: 11, lineHeight: 15 },
 
   localityBtn: {
     flexDirection: 'row',
@@ -411,22 +411,22 @@ const styles = StyleSheet.create({
     gap: Spacing.two,
   },
   localityBtnLabel: { fontSize: 13, fontWeight: '600' },
-  localityBtnNote:  { fontSize: 10, marginTop: 1 },
+  localityBtnNote:  { fontSize: 11, marginTop: 1 },
   localityBtnRate:  { backgroundColor: Brand.tactical + '20', borderRadius: 3, paddingHorizontal: 6, paddingVertical: 2 },
   localityBtnRateText: { fontSize: 11, fontWeight: '700' },
   localityChevron: { fontSize: 20 },
 
   resultCard: { borderColor: Brand.tactical + '50', alignItems: 'center', gap: Spacing.one },
-  resultGrade: { fontSize: 10, fontWeight: '800', letterSpacing: 1 },
+  resultGrade: { fontSize: 11, fontWeight: '800', letterSpacing: 1 },
   resultAnnual:  { fontSize: 24, fontWeight: '900', fontFamily: 'Courier New' },
   resultMonthly: { fontSize: 14 },
   resultDivider: { width: '100%', height: StyleSheet.hairlineWidth, marginVertical: 4 },
   resultRow: { flexDirection: 'row', width: '100%', gap: Spacing.two },
   resultCol: { flex: 1, alignItems: 'center', gap: 3 },
-  resultColLabel: { fontSize: 8, fontWeight: '800', letterSpacing: 0.8 },
+  resultColLabel: { fontSize: 10, fontWeight: '800', letterSpacing: 0.8 },
   resultColValue: { fontSize: 16, fontWeight: '700', fontFamily: 'Courier New' },
   resultBreakdown: { alignItems: 'center', gap: 2, marginTop: 4 },
-  resultBreakdownRow: { fontSize: 10 },
+  resultBreakdownRow: { fontSize: 11 },
 
   stepsTable: { gap: 0 },
   stepsHeader: {
@@ -444,7 +444,7 @@ const styles = StyleSheet.create({
   stepsRowSelected: { backgroundColor: Brand.primary + '15' },
   stepsCell: { flex: 1, paddingHorizontal: 2 },
   stepsCellLabel:  { fontSize: 12, fontWeight: '700' },
-  stepsCellHeader: { fontSize: 9, fontWeight: '800', letterSpacing: 0.5, textAlign: 'right' },
+  stepsCellHeader: { fontSize: 11, fontWeight: '800', letterSpacing: 0.5, textAlign: 'right' },
   stepsCellValue:  { fontSize: 12, fontFamily: 'Courier New', textAlign: 'right' },
 
   benefitRow: { flexDirection: 'row', gap: Spacing.two, alignItems: 'flex-start' },
@@ -457,7 +457,7 @@ const styles = StyleSheet.create({
   compareVs: { fontSize: 14, fontWeight: '700' },
   compareCol: { flex: 1, alignItems: 'center', gap: 2 },
   compareColTitle: { fontSize: 12, fontWeight: '800', letterSpacing: 0.3 },
-  compareColSub: { fontSize: 10 },
+  compareColSub: { fontSize: 11 },
   compareColValue: { fontSize: 13, fontWeight: '700', fontFamily: 'Courier New', textAlign: 'center' },
 
   disclaimer: { borderRadius: 4, padding: Spacing.two },

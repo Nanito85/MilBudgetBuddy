@@ -3,10 +3,11 @@ import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { TypedValue } from '@/components/TypedValue';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Brand, Spacing } from '@/constants/theme';
-import { BAH_PARTIAL, getBahRate, hasBahData, PayGrade } from '@/data/bah-rates';
+import { getBahRate, getPartialBah, hasBahData, PayGrade } from '@/data/bah-rates';
 import { Installation, getInstallationByZip, searchInstallations } from '@/data/installations';
 import { useThemeColors } from '@/hooks/use-theme';
 import { useUserStore } from '@/store/user.store';
@@ -79,8 +80,8 @@ export default function OffbaseCalculatorScreen() {
   const offbaseMonthlyCost = rent + utils + commute;
   const offbaseNet = bah - offbaseMonthlyCost;
   // Barracks residents (no dependents, government single-type quarters) receive
-  // Partial BAH only — a flat $50.10/mo, not the full off-base rate — per JTR.
-  const barracksBah = BAH_PARTIAL;
+  // Partial BAH only (by grade), not the full off-base rate — per JTR.
+  const barracksBah = getPartialBah(grade);
   const breakEvenMonths = offbaseNet > 0 ? Math.ceil(setup / offbaseNet) : null;
 
   const isRequired = BARRACKS_REQUIRED.includes(grade);
@@ -100,7 +101,7 @@ export default function OffbaseCalculatorScreen() {
           <Pressable accessibilityLabel="Decrease" accessibilityRole="button" hitSlop={8} style={[styles.stepBtn, { backgroundColor: tc.background, borderColor: tc.borderColor }]} onPress={() => onChange(Math.max(min, value - step))}>
             <ThemedText style={[styles.stepBtnText, { color: tc.tactical }]}>−</ThemedText>
           </Pressable>
-          <ThemedText style={[styles.stepperValue, { color: tc.textPrimary }]}>{fmt(value)}</ThemedText>
+          <TypedValue label={label} value={value} min={min} max={max} display={fmt(value)} onChange={onChange} style={[styles.stepperValue, { color: tc.textPrimary }]} />
           <Pressable accessibilityLabel="Increase" accessibilityRole="button" hitSlop={8} style={[styles.stepBtn, { backgroundColor: tc.background, borderColor: tc.borderColor }]} onPress={() => onChange(Math.min(max, value + step))}>
             <ThemedText style={[styles.stepBtnText, { color: tc.tactical }]}>+</ThemedText>
           </Pressable>
@@ -122,6 +123,7 @@ export default function OffbaseCalculatorScreen() {
       </View>
 
       <ScrollView
+        automaticallyAdjustKeyboardInsets
         style={{ flex: 1 }}
         contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + Spacing.five }]}
         showsVerticalScrollIndicator={false}>
@@ -238,7 +240,7 @@ export default function OffbaseCalculatorScreen() {
           {!isRequired && !isLikely && (
             <View style={[styles.eligBadge, { backgroundColor: Brand.success + '15', borderColor: Brand.success }]}>
               <ThemedText style={[styles.eligText, { color: tc.success }]}>
-                {gradeGroup} {grade} is eligible to live off-base and collect BAH
+                {grade === 'E5' ? 'E5: usually eligible to live off-base with BAH. Check installation and service policy.' : `${gradeGroup} ${grade} can generally live off-base with BAH`}
               </ThemedText>
             </View>
           )}
@@ -316,9 +318,9 @@ export default function OffbaseCalculatorScreen() {
         <ThemedView type="backgroundElement" style={styles.card}>
           <ThemedText style={[styles.cardLabel, { color: tc.tactical }]}>HOUSING TIPS FOR SINGLE SMs</ThemedText>
           {[
-            `E1–E3 in the barracks receive Partial BAH only ($${BAH_PARTIAL.toFixed(2)}/mo flat) — not full BAH — unless you have dependents.`,
+            `E1–E3 in the barracks receive Partial BAH only ($${getPartialBah(grade).toFixed(2)}/mo) — not full BAH — unless you have dependents.`,
             'E4: Request a BAH waiver from your unit commander if housing is unavailable on-post.',
-            'E5+: You are entitled to BAH without dependents. Move off-base to start building housing equity.',
+            'E6+ can generally move off-base with BAH. E5 depends on installation and service policy.',
             'Roommate strategy: Split a 2BR apartment with another SM — each gets full BAH, costs cut in half.',
             'Utility allowance: Your BAH rate factors in average utility costs. Undercut utilities to pocket more.',
             'Renter\'s insurance: ~$15/mo — worth it. Barracks theft is not automatically covered by the military.',
@@ -362,13 +364,13 @@ const styles = StyleSheet.create({
     borderLeftColor: Brand.tactical,
     gap: 4,
   },
-  heroEyebrow: { fontSize: 9, fontWeight: '800', letterSpacing: 1.5 },
+  heroEyebrow: { fontSize: 11, fontWeight: '800', letterSpacing: 1.5 },
   heroTitle: { fontSize: 20, fontWeight: '900' },
   heroBody: { fontSize: 12, lineHeight: 18, marginTop: 4 },
 
   card: { borderRadius: 4, padding: Spacing.three, gap: Spacing.two },
-  cardLabel: { fontSize: 9, fontWeight: '800', letterSpacing: 1.2, marginBottom: 2 },
-  groupLabel: { fontSize: 8, fontWeight: '700', letterSpacing: 0.8 },
+  cardLabel: { fontSize: 11, fontWeight: '800', letterSpacing: 1.2, marginBottom: 2 },
+  groupLabel: { fontSize: 10, fontWeight: '700', letterSpacing: 0.8 },
 
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   chip: {
@@ -382,11 +384,11 @@ const styles = StyleSheet.create({
   chipTextSelected: {},
 
   bahCard: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: Spacing.two },
-  bahLabel: { fontSize: 9, fontWeight: '700', letterSpacing: 0.8 },
+  bahLabel: { fontSize: 11, fontWeight: '700', letterSpacing: 0.8 },
   bahAmount: { fontSize: 26, fontWeight: '900', fontFamily: 'Courier New', lineHeight: 30 },
   bahUnit: { fontSize: 13, fontWeight: '600' },
   eligBadge: { borderWidth: 1, borderRadius: 4, padding: Spacing.two, flex: 1, minWidth: 180 },
-  eligText: { fontSize: 10, lineHeight: 15 },
+  eligText: { fontSize: 11, lineHeight: 15 },
 
   stepperRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   stepperLabel: { fontSize: 12, flex: 1 },
@@ -417,9 +419,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 4,
   },
-  resultBoxLabel: { fontSize: 8, fontWeight: '800', letterSpacing: 0.8 },
+  resultBoxLabel: { fontSize: 10, fontWeight: '800', letterSpacing: 0.8 },
   resultBoxValue: { fontSize: 22, fontWeight: '900', fontFamily: 'Courier New' },
-  resultBoxSub: { fontSize: 9, textAlign: 'center' },
+  resultBoxSub: { fontSize: 11, textAlign: 'center' },
 
   warningBox: {
     borderLeftWidth: 3,
@@ -430,7 +432,7 @@ const styles = StyleSheet.create({
   warningText: { fontSize: 12, lineHeight: 17 },
 
   tipRow: { flexDirection: 'row', gap: 6, alignItems: 'flex-start' },
-  tipBullet: { fontSize: 10, marginTop: 2 },
+  tipBullet: { fontSize: 11, marginTop: 2 },
   tipText: { flex: 1, fontSize: 12, lineHeight: 18 },
 
   disclaimer: { borderRadius: 4, padding: Spacing.two },
@@ -450,16 +452,16 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
   resultLabel: { fontSize: 12, fontWeight: '600' },
-  resultSub:   { fontSize: 10, fontFamily: 'monospace', marginTop: 1 },
+  resultSub:   { fontSize: 11, fontFamily: 'monospace', marginTop: 1 },
   resultsEmpty:{ fontSize: 12, textAlign: 'center', padding: Spacing.two },
 
   selectedCard: {
     borderWidth: 1, borderColor: Brand.tactical + '50', borderRadius: 4,
     padding: Spacing.two, backgroundColor: Brand.tactical + '08', gap: 4,
   },
-  selectedCardLabel: { fontSize: 8, fontWeight: '800', letterSpacing: 1 },
+  selectedCardLabel: { fontSize: 10, fontWeight: '800', letterSpacing: 1 },
   selectedCardName:  { fontSize: 13, fontWeight: '700' },
-  selectedCardSub:   { fontSize: 10, fontFamily: 'monospace' },
+  selectedCardSub:   { fontSize: 11, fontFamily: 'monospace' },
   changeBtn:     { alignSelf: 'flex-start', marginTop: 6, paddingVertical: 4, paddingHorizontal: 10, borderRadius: 3, borderWidth: 1 },
-  changeBtnText: { fontSize: 10, fontWeight: '700' },
+  changeBtnText: { fontSize: 11, fontWeight: '700' },
 });

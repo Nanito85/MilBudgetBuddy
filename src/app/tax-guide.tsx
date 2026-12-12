@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { LinkedText } from '@/components/LinkedText';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { LIMITS_YEAR, TSP_CATCHUP_50, TSP_ELECTIVE_LIMIT, TSP_SUPER_CATCHUP_60_63, usd } from '@/data/annual-limits';
@@ -40,14 +41,18 @@ const SECTIONS: TaxSection[] = [
     body:
       'Enlisted members and warrant officers: 100% of basic pay earned in a CZ month is excluded. Officers: capped at the highest enlisted pay plus special pays (e.g., hostile fire pay).\n\n' +
       'A month counts if you serve even one day in the combat zone. Hospitalization from CZ wounds also qualifies.\n\n' +
-      'CURRENT DESIGNATED COMBAT ZONES (examples):\n' +
-      '• Arabian Peninsula (Afghanistan, Kuwait, Oman, Qatar, Bahrain, UAE, Jordan, Djibouti, Yemen)\n' +
+      'CURRENT COMBAT ZONES AND AREAS TREATED THE SAME (examples):\n' +
+      '• Arabian Peninsula area: Iraq, Kuwait, Saudi Arabia, Oman, Bahrain, Qatar, UAE and nearby waters\n' +
+      '• Direct support areas, including Jordan and Lebanon\n' +
+      '• Afghanistan area and its support areas, including Djibouti and Yemen\n' +
+      '• Kosovo area\n' +
       '• Sinai Peninsula\n' +
-      '• Kosovo area (Operation Joint Guard/Noble Eagle overlap)\n\n' +
+      '• Kenya, Mali, Burkina Faso and Chad (from July 2025)\n' +
+      'Check irs.gov for the current list.\n\n' +
       'TAX-FREE PAYS DURING CZ SERVICE:\n' +
       '• Basic pay (enlisted: 100% | officers: capped)\n' +
       '• SRB / reenlistment bonuses earned during CZ month\n' +
-      '• Imminent Danger / Hostile Fire Pay ($225/mo)\n' +
+      '• Imminent Danger Pay ($275/mo) or Hostile Fire Pay ($450/mo)\n' +
       '• TSP contributions: can contribute to Roth TSP from tax-free combat pay — powerful because the gains come out tax-free too',
     tip: 'If you contribute to Roth TSP from combat zone pay, those contributions AND their earnings are never taxed. Maximize Roth TSP contributions in CZ months.',
   },
@@ -79,8 +84,8 @@ const SECTIONS: TaxSection[] = [
       'MilTax is provided by Military OneSource and uses H&R Block tax software at no cost.\n\n' +
       'WHO CAN USE IT:\n' +
       '• Active duty service members\n' +
-      '• National Guard and Reserve members called to active duty\n' +
-      '• Retired military (within 365 days of separation)\n' +
+      '• National Guard and Reserve members (any activation status)\n' +
+      '• Retired or honorably discharged members within 365 days of their end date\n' +
       '• Eligible family members\n\n' +
       'WHAT IT COVERS:\n' +
       '• Federal returns: all major forms (1040, Schedule A, D, etc.)\n' +
@@ -106,11 +111,10 @@ const SECTIONS: TaxSection[] = [
       'TAX BREAK FOR CIVILIAN SPOUSES:\n' +
       'Under the Military Spouses Residency Relief Act (MSRRA), a military spouse can maintain their state of domicile even when accompanying the service member to a new duty station. This means no state income tax in the new state if they maintain their original state domicile.\n\n' +
       'DITY/PPM MOVE TAX TREATMENT:\n' +
-      '• PPM incentive pay (the government payment for a personally procured move) IS taxable income.\n' +
-      '• However, actual moving costs that exceed the incentive are deductible on Form 3903.\n' +
-      '• Keep all receipts: fuel, rental trucks, packing materials.\n\n' +
+      '• The PPM incentive payment is taxable only to the extent it is more than your allowable moving expenses.\n' +
+      '• Turn in receipts (rental truck, fuel, packing materials, tolls) with your PPM claim so less of the payment is taxed.\n\n' +
       'FORM 3903:\n' +
-      'Armed Forces members can still deduct unreimbursed qualified moving expenses on Form 3903. This is an above-the-line deduction (reduces AGI).',
+      'Active-duty members moving on PCS orders can still deduct qualified moving expenses that were not reimbursed. Meals and house-hunting do not count. Do not deduct the same expense twice.',
     tip: 'Track all out-of-pocket PCS expenses with receipts. Anything not reimbursed by the government may be deductible on Form 3903.',
   },
   {
@@ -124,10 +128,10 @@ const SECTIONS: TaxSection[] = [
       '• BAS (both enlisted and officer rates)\n' +
       '• COLA (Cost of Living Allowance) — Alaska, Hawaii, OCONUS\n' +
       '• Clothing allowance\n' +
-      '• Family separation allowance (FSA)\n' +
-      '• Hostile Fire / Imminent Danger Pay\n\n' +
+      '• Family separation allowance (FSA)\n\n' +
       'WHAT IS TAXABLE:\n' +
       '• Basic pay\n' +
+      '• Hostile Fire / Imminent Danger Pay (tax-free only for combat zone months)\n' +
       '• Special pays (flight pay, sub pay, jump pay, ACIP, etc.)\n' +
       '• Reenlistment bonuses / SRB (unless earned in a CZ month)\n' +
       '• PPM/DITY incentive pay\n\n' +
@@ -223,7 +227,7 @@ function SectionCard({ section }: { section: TaxSection }) {
       {expanded && (
         <View style={styles.cardBody}>
           <View style={[styles.divider, { backgroundColor: tc.borderColor }]} />
-          <ThemedText style={[styles.bodyText, { color: tc.textSecondary }]}>{section.body}</ThemedText>
+          <LinkedText style={[styles.bodyText, { color: tc.textSecondary }]}>{section.body}</LinkedText>
           {section.tip && (
             <View style={styles.tipBox}>
               <ThemedText style={[styles.tipLabel, { color: tc.accent }]}>⚡ PRO TIP</ThemedText>
@@ -280,10 +284,10 @@ export default function TaxGuideScreen() {
 
         <ThemedView type="backgroundElement" style={styles.resourceBox}>
           <ThemedText style={[styles.resourceTitle, { color: tc.textPrimary }]}>📞 Free Tax Help</ThemedText>
-          <ThemedText style={[styles.resourceItem, { color: tc.textHint }]}>• MilTax (H&R Block): militaryonesource.mil/miltax</ThemedText>
-          <ThemedText style={[styles.resourceItem, { color: tc.textHint }]}>• VITA on-base: search &quot;VITA site&quot; on IRS.gov</ThemedText>
+          <LinkedText style={[styles.resourceItem, { color: tc.textHint }]}>• MilTax (H&R Block): militaryonesource.mil/miltax</LinkedText>
+          <LinkedText style={[styles.resourceItem, { color: tc.textHint }]}>• VITA on-base: search &quot;VITA site&quot; on IRS.gov</LinkedText>
           <ThemedText style={[styles.resourceItem, { color: tc.textHint }]}>• JAG / Legal Assistance: installation legal office</ThemedText>
-          <ThemedText style={[styles.resourceItem, { color: tc.textHint }]}>• IRS military page: irs.gov/military</ThemedText>
+          <LinkedText style={[styles.resourceItem, { color: tc.textHint }]}>• IRS military page: irs.gov/military</LinkedText>
         </ThemedView>
 
         <ThemedView type="backgroundElement" style={styles.disclaimer}>
@@ -310,13 +314,13 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: Spacing.three, gap: Spacing.two, paddingTop: Spacing.one },
 
   heroBanner: { borderRadius: 4, padding: Spacing.three, borderLeftWidth: 3, borderLeftColor: Brand.accent, gap: 4 },
-  heroEyebrow: { fontSize: 9, fontWeight: '800', letterSpacing: 1.5 },
+  heroEyebrow: { fontSize: 11, fontWeight: '800', letterSpacing: 1.5 },
   heroTitle: { fontSize: 20, fontWeight: '900' },
   heroBody: { fontSize: 12, lineHeight: 18, marginTop: 4 },
 
   sectionRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   sectionLine: { flex: 1, height: 1 },
-  sectionLabel: { fontSize: 8, fontWeight: '700', letterSpacing: 0.8 },
+  sectionLabel: { fontSize: 10, fontWeight: '700', letterSpacing: 0.8 },
 
   card: { borderWidth: 1, borderRadius: 4 },
   cardHeader: { flexDirection: 'row', alignItems: 'center', padding: Spacing.three, gap: Spacing.two },
@@ -330,7 +334,7 @@ const styles = StyleSheet.create({
   divider: { height: 1 },
   bodyText: { fontSize: 12, lineHeight: 19 },
   tipBox: { backgroundColor: Brand.accent + '15', borderRadius: 4, padding: Spacing.two, gap: 4, borderLeftWidth: 2, borderLeftColor: Brand.accent },
-  tipLabel: { fontSize: 9, fontWeight: '800', letterSpacing: 1 },
+  tipLabel: { fontSize: 11, fontWeight: '800', letterSpacing: 1 },
   tipText: { fontSize: 12, lineHeight: 18 },
 
   resourceBox: { borderRadius: 4, padding: Spacing.three, gap: 6 },

@@ -8,6 +8,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Brand, Spacing } from '@/constants/theme';
+import { parseAmount } from '@/utils/parseAmount';
 import { useProfileLES } from '@/features/home/hooks/useProfileLES';
 import { calcPayoff, fmtDate as fmtPayoffDate, fmtMonths } from '@/features/debt/utils/debtCalc';
 import { useThemeColors } from '@/hooks/use-theme';
@@ -24,7 +25,7 @@ function fmt(n: number) {
 }
 
 function fmtSigned(n: number) {
-  return (n >= 0 ? '+' : '') + '$' + Math.round(Math.abs(n)).toLocaleString();
+  return (n >= 0 ? '+' : '-') + '$' + Math.round(Math.abs(n)).toLocaleString();
 }
 
 // ── Row components ─────────────────────────────────────────────────────────────
@@ -66,7 +67,7 @@ function Divider({ label }: { label?: string }) {
 const div = StyleSheet.create({
   wrap: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, marginVertical: Spacing.one + 2 },
   line: { flex: 1, height: StyleSheet.hairlineWidth },
-  label: { fontSize: 9, fontWeight: '800', letterSpacing: 1 },
+  label: { fontSize: 11, fontWeight: '800', letterSpacing: 1 },
 });
 
 function SectionHeader({ label, color = Brand.tactical }: { label: string; color?: string }) {
@@ -114,8 +115,11 @@ export default function CommandModeScreen() {
   const [addLabel, setAddLabel]     = useState('');
   const [addAmount, setAddAmount]   = useState('');
 
+  // Sections the member chooses to disclose in the PDF.
+  const [include, setInclude] = useState({ budget: true, debt: true, netWorth: true });
+
   const commitAdd = () => {
-    const amount = parseFloat(addAmount);
+    const amount = parseAmount(addAmount);
     if (!addLabel.trim() || isNaN(amount) || amount <= 0) return;
     const item = { id: `${Date.now()}`, label: addLabel.trim(), amount };
     if (addingType === 'income') {
@@ -209,8 +213,9 @@ export default function CommandModeScreen() {
   <h1>COMMAND FINANCIAL READINESS WORKSHEET</h1>
   <div class="member">${rankAbbrev} ${lastName?.toUpperCase() ?? displayName}</div>
   <div class="meta">
-    ${branchLabel.toUpperCase()} · ${payGrade ?? '—'} · ${yos} YRS SERVICE · ${hasSpouse ? 'MARRIED' : 'SINGLE'} · ${numChildren} DEPENDENT(S)<br/>
-    Date: ${today}
+    ${branchLabel.toUpperCase()} · ${payGrade ?? '—'} · ${yos} YRS SERVICE · ${hasSpouse ? 'MARRIED' : 'SINGLE'} · ${numChildren} CHILD(REN)<br/>
+    Date: ${today}<br/>
+    <strong>UNOFFICIAL — self-reported by the member. Not a military or finance office record.</strong>
   </div>
 </div>
 
@@ -220,11 +225,11 @@ export default function CommandModeScreen() {
   ${row('BAH (Housing Allowance)', fmt(breakdown.bah))}
   ${row('BAS (Subsistence Allowance)', fmt(breakdown.bas))}
   ${breakdown.colaTracked ? row('COLA (Cost-of-Living Allowance)', fmt(breakdown.cola)) : ''}
-  ${breakdown.isDeployed ? row('Imminent Danger Pay (IDP)', fmt(breakdown.idp)) : ''}
+  ${breakdown.isDeployed ? row('Danger Pay (IDP / HFP)', fmt(breakdown.idp)) : ''}
   ${breakdown.familySeparated ? row('Family BAH', fmt(breakdown.familyBah)) : ''}
   ${breakdown.familySeparated ? row('Family Separation Allowance (FSA)', fmt(breakdown.fsa)) : ''}
   ${breakdown.alsoGsCivilian ? row('GS Civilian Pay', fmt(breakdown.gsGrossMonthly)) : ''}
-  ${breakdown.specialPays > 0 ? specialPays.map((p) => row('· ' + (p.customLabel ?? SPECIAL_PAY_LABELS[p.type]), fmt(p.monthlyAmount))).join('') : ''}
+  ${breakdown.specialPays > 0 ? specialPays.filter((p) => !(breakdown.isDeployed && p.type === 'hostile_fire')).map((p) => row('· ' + (p.customLabel ?? SPECIAL_PAY_LABELS[p.type]), fmt(p.monthlyAmount))).join('') : ''}
   ${breakdown.extraIncomeItems.map((i) => row('· ' + i.label, fmt(i.amount))).join('')}
   ${breakdown.vaDisability > 0 ? row(`VA Disability Compensation (${vaDisabilityPercent}%, tax-free)`, fmt(breakdown.vaDisability)) : ''}
   ${spouseIncome > 0 ? row('Spouse / Household Income', fmt(spouseIncome)) : ''}
@@ -252,7 +257,7 @@ export default function CommandModeScreen() {
   </tr>
 </table>
 
-<table>
+${include.budget ? `<table>
   ${sectionHeader('MONTHLY BUDGET (EXPENSES)', '#C8A800')}
   ${budgetWithEntries.length === 0
     ? '<tr><td colspan="2" style="padding:4px 8px;color:#999;font-size:11px;">No budget entries on file.</td></tr>'
@@ -262,14 +267,14 @@ export default function CommandModeScreen() {
 
 <table>
   <tr class="final-row">
-    <td>NET AFTER ALL EXPENSES</td>
+    <td>NET AFTER BUDGETED EXPENSES</td>
     <td style="text-align:right;font-family:monospace;color:${(netAfterExpenses ?? 0) >= 0 ? '#2E7D32' : '#B71C1C'};">
       ${netAfterExpenses !== null ? ((netAfterExpenses >= 0 ? '+' : '') + fmt(netAfterExpenses)) : '—'}/mo
     </td>
   </tr>
-</table>
+</table>` : ''}
 
-<table>
+${include.debt ? `<table>
   ${sectionHeader('DEBT PAYOFF PLAN', '#B71C1C')}
   ${debts.length === 0
     ? '<tr><td colspan="2" style="padding:4px 8px;color:#999;font-size:11px;">No debts on file.</td></tr>'
@@ -278,9 +283,9 @@ export default function CommandModeScreen() {
   ${debtPayoff ? row('Monthly Payoff Payment', fmt(debtPayoff.monthlyCost)) : ''}
   ${debtPayoff ? row('Debt-Free Date (avalanche)', debtPayoff.stuck.length > 0 ? 'Never at this payment (below the interest)' : `${fmtMonths(debtPayoff.totalMonths)} — ${fmtPayoffDate(debtPayoff.payoffDate)}`) : ''}
   ${debtPayoff && debtPayoff.stuck.length === 0 ? row('Total Interest Paid (est.)', fmt(debtPayoff.totalInterest)) : ''}
-</table>
+</table>` : ''}
 
-<table>
+${include.netWorth ? `<table>
   ${sectionHeader('NET WORTH', '#1565C0')}
   ${nwAssets.filter((e) => e.amount > 0).map((e) => row(e.label, fmt(e.amount))).join('')}
   ${row('TOTAL ASSETS', fmt(totalAssets), true)}
@@ -292,10 +297,10 @@ export default function CommandModeScreen() {
       ${netWorthValue < 0 ? '-' : ''}${fmt(Math.abs(netWorthValue))}
     </td>
   </tr>
-</table>
+</table>` : ''}
 
 <div class="footer">
-  Generated by MilBudgetBuddy · milbudgetbuddy.com · ${today}<br/>
+  Generated by MilBudgetBuddy · ${today}<br/>
   All figures are estimates based on ${isCivilianOnly ? 'FY2026 OPM GS pay tables' : 'FY2026 DoD pay tables'} and self-reported data.
   ${isCivilianOnly
     ? 'This worksheet does not replace your official Earnings and Leave Statement from your payroll provider (e.g. NFC EPP).'
@@ -341,6 +346,19 @@ export default function CommandModeScreen() {
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}>
 
+        <View style={styles.pdfRow}>
+          <ThemedText style={[styles.pdfLabel, { color: tc.textSecondary }]}>Include in PDF:</ThemedText>
+          {([['budget', 'Budget'], ['debt', 'Debts'], ['netWorth', 'Net worth']] as const).map(([key, label]) => (
+            <Pressable key={key} accessibilityRole="checkbox" accessibilityState={{ checked: include[key] }}
+              onPress={() => setInclude((v) => ({ ...v, [key]: !v[key] }))}
+              style={[styles.pdfChip, { borderColor: include[key] ? tc.tactical : tc.borderColor }]}>
+              <ThemedText style={[styles.pdfChipText, { color: include[key] ? tc.tactical : tc.textMuted }]}>
+                {include[key] ? '✓ ' : ''}{label}
+              </ThemedText>
+            </Pressable>
+          ))}
+        </View>
+
         {/* Identity block */}
         <View style={[styles.idBlock, { backgroundColor: tc.surface }]}>
           <View style={styles.idLeft}>
@@ -358,7 +376,7 @@ export default function CommandModeScreen() {
         </View>
 
         <View style={styles.idMeta}>
-          <ThemedText style={[styles.idMetaText, { color: tc.textMuted }]}>YOS: {yos} · {hasSpouse ? 'MARRIED' : 'SINGLE'} · {numChildren} DEP{numChildren !== 1 ? 'S' : ''}</ThemedText>
+          <ThemedText style={[styles.idMetaText, { color: tc.textMuted }]}>YOS: {yos} · {hasSpouse ? 'MARRIED' : 'SINGLE'} · {numChildren} {numChildren === 1 ? 'CHILD' : 'CHILDREN'}</ThemedText>
         </View>
 
         {!breakdown && (
@@ -386,7 +404,7 @@ export default function CommandModeScreen() {
                 <Row label="COLA (Cost-of-Living Allowance)" value={fmt(breakdown.cola)} />
               )}
               {breakdown.isDeployed && (
-                <Row label="Imminent Danger Pay (IDP)" value={fmt(breakdown.idp)} />
+                <Row label="Danger Pay (IDP / HFP)" value={fmt(breakdown.idp)} />
               )}
               {breakdown.familySeparated && (
                 <>
@@ -401,7 +419,7 @@ export default function CommandModeScreen() {
               {breakdown.specialPays > 0 && (
                 <>
                   <Divider label="SPECIAL PAYS" />
-                  {specialPays.map((p) => (
+                  {specialPays.filter((p) => !(breakdown.isDeployed && p.type === 'hostile_fire')).map((p) => (
                     <Row
                       key={p.id}
                       label={(p.customLabel ?? SPECIAL_PAY_LABELS[p.type])}
@@ -553,7 +571,7 @@ export default function CommandModeScreen() {
                   ? Brand.success + '60'
                   : '#E74C3C60' }]}>
               <SectionHeader
-                label="NET AFTER ALL EXPENSES"
+                label="NET AFTER BUDGETED EXPENSES"
                 color={netAfterExpenses !== null && netAfterExpenses >= 0 ? Brand.success : '#E74C3C'}
               />
               <Row
@@ -658,6 +676,10 @@ export default function CommandModeScreen() {
 }
 
 const styles = StyleSheet.create({
+  pdfRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: Spacing.two },
+  pdfLabel: { fontSize: 12, fontWeight: '700' },
+  pdfChip: { borderWidth: 1, borderRadius: 4, paddingVertical: 6, paddingHorizontal: 10 },
+  pdfChipText: { fontSize: 12, fontWeight: '700' },
   container: { flex: 1 },
 
   header: {
@@ -687,16 +709,16 @@ const styles = StyleSheet.create({
   },
   idLeft: { gap: 3 },
   idRight: { alignItems: 'flex-end', gap: 4 },
-  idRank: { fontSize: 10, fontWeight: '800', letterSpacing: 1 },
+  idRank: { fontSize: 11, fontWeight: '800', letterSpacing: 1 },
   idName: { fontSize: 20, fontWeight: '900', letterSpacing: 0.3 },
-  idBranch: { fontSize: 10, fontWeight: '700', letterSpacing: 0.5 },
-  idDate: { fontSize: 10 },
+  idBranch: { fontSize: 11, fontWeight: '700', letterSpacing: 0.5 },
+  idDate: { fontSize: 11 },
   idStatus: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   idDot: { width: 5, height: 5, borderRadius: 3, backgroundColor: Brand.tactical },
-  idStatusText: { fontSize: 9, fontWeight: '800', letterSpacing: 0.5 },
+  idStatusText: { fontSize: 11, fontWeight: '800', letterSpacing: 0.5 },
 
   idMeta: { marginTop: -Spacing.one },
-  idMetaText: { fontSize: 10, textAlign: 'center', letterSpacing: 0.5 },
+  idMetaText: { fontSize: 11, textAlign: 'center', letterSpacing: 0.5 },
 
   card: {
     borderWidth: StyleSheet.hairlineWidth,
@@ -711,7 +733,7 @@ const styles = StyleSheet.create({
   netRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   netLabel: { fontSize: 12, fontWeight: '900', letterSpacing: 0.5 },
   netValue: { fontSize: 22, fontWeight: '900', fontFamily: 'Courier New' },
-  netSub: { fontSize: 10, color: '#4D9A6A', marginTop: 4 },
+  netSub: { fontSize: 11, color: '#4D9A6A', marginTop: 4 },
 
   remainCard: {
     borderWidth: 1,
@@ -759,7 +781,7 @@ const styles = StyleSheet.create({
   removeX: { fontSize: 12, color: '#E74C3C', paddingLeft: Spacing.two, fontWeight: '700' },
   addItemBtn: { paddingVertical: Spacing.two, alignItems: 'flex-start' },
   addItemBtnText: { fontSize: 11, fontWeight: '700', letterSpacing: 0.3 },
-  crdpNote: { fontSize: 10, lineHeight: 14, marginTop: -4, marginBottom: 4 },
+  crdpNote: { fontSize: 11, lineHeight: 14, marginTop: -4, marginBottom: 4 },
   addItemForm: { gap: Spacing.two, paddingTop: Spacing.one },
   addItemInput: {
     borderWidth: 1,

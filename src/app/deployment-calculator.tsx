@@ -22,7 +22,6 @@ import {
   calcDeployment,
   fmtMoney,
   HdpLevel,
-  TaxBracket,
   ZoneType,
 } from '@/features/deployment/utils/deploymentCalc';
 import { BottomTabInset, Brand, Spacing } from '@/constants/theme';
@@ -112,14 +111,6 @@ const HDP_OPTIONS: { value: HdpLevel; label: string }[] = [
   { value: 150, label: '$150' },
 ];
 
-const TAX_OPTIONS: { value: TaxBracket; label: string }[] = [
-  { value: 10, label: '10%' },
-  { value: 12, label: '12%' },
-  { value: 22, label: '22%' },
-  { value: 24, label: '24%' },
-  { value: 32, label: '32%' },
-];
-
 export default function DeploymentCalculatorScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -128,7 +119,7 @@ export default function DeploymentCalculatorScreen() {
   // Start from the member's own profile instead of a fixed E5 / 6 YOS / $2,000 BAH.
   const profileLES = useProfileLES();
   const [grade, setGrade] = useState<PayGrade>(() => useUserStore.getState().payGrade ?? 'E5');
-  const [yos, setYos] = useState(() => useUserStore.getState().yos || 6);
+  const [yos, setYos] = useState(() => useUserStore.getState().yos ?? 6);
   const [months, setMonths] = useState(9);
   const [zoneType, setZoneType] = useState<ZoneType>('czte');
   const [hasDependents, setHasDependents] = useState(() => {
@@ -136,9 +127,9 @@ export default function DeploymentCalculatorScreen() {
     return s.hasSpouse || (s.numChildren ?? 0) > 0;
   });
   const [hasBAH, setHasBAH] = useState(true);
-  const [bahText, setBahText] = useState(() => (profileLES && profileLES.bah > 0 ? String(Math.round(profileLES.bah)) : '2000'));
+  const [bahText, setBahText] = useState(() => (profileLES ? String(Math.round(profileLES.bah)) : '0'));
   const [hdpLevel, setHdpLevel] = useState<HdpLevel>(0);
-  const [taxBracket, setTaxBracket] = useState<TaxBracket>(22);
+  const [married, setMarried] = useState(() => !!useUserStore.getState().hasSpouse);
   const [sdpText, setSdpText] = useState('5000');
 
   const monthlyBAH = parseInt(bahText, 10) || 0;
@@ -155,10 +146,10 @@ export default function DeploymentCalculatorScreen() {
         hasBAH,
         monthlyBAH,
         hdpLevel: zoneType === 'hdp_only' ? hdpLevel : 0,
-        taxBracket,
+        married,
         sdpDeposit: zoneType === 'czte' ? sdpDeposit : 0,
       }),
-    [grade, yos, months, zoneType, hasDependents, hasBAH, monthlyBAH, hdpLevel, taxBracket, sdpDeposit],
+    [grade, yos, months, zoneType, hasDependents, hasBAH, monthlyBAH, hdpLevel, married, sdpDeposit],
   );
 
   const { monthly, totalGross, totalTaxSavings, totalExtraVsHome, sdpInterest, normalMonthNet, dataYear } = result;
@@ -191,14 +182,14 @@ export default function DeploymentCalculatorScreen() {
           sources={[
             { label: 'DoD FMR Vol 7A — IDP/FSA/CZTE/SDP rates', confidence: 'official', year: 2026, url: 'https://comptroller.defense.gov/fmr/07a/' },
             { label: 'Pay & BAS from DFAS official tables', confidence: 'official', year: 2026 },
-            { label: 'Federal tax savings are estimates based on your selected bracket', confidence: 'estimated' },
+            { label: 'Federal tax savings are estimates from basic pay and filing status only', confidence: 'estimated' },
           ]}
           disclaimer="Actual take-home pay may vary. Verify with myPay.dfas.mil and your finance office."
         />
 
         {/* ── BLUF ───────────────────────────────────────────────────────────── */}
         <ThemedView type="backgroundElement" style={styles.blufBox}>
-          <ThemedText style={[styles.blufTitle, { color: tc.accent }]}>BLUF</ThemedText>
+          <ThemedText style={[styles.blufTitle, { color: tc.accent }]}>BOTTOM LINE</ThemedText>
           <ThemedText type="small" style={{ lineHeight: 18 }}>
             Combat zones mean extra pay and zero federal tax on your basic pay. This tool estimates
             your total deployment earnings, tax savings, and how much more you&apos;ll take home vs a
@@ -225,9 +216,16 @@ export default function DeploymentCalculatorScreen() {
             <View style={styles.divider} />
             <View style={styles.cardPadded}>
               <ThemedText type="small" themeColor="textSecondary" style={styles.fieldLabel}>
-                Tax Bracket (Federal)
+                Tax Filing Status
               </ThemedText>
-              <ChipRow options={TAX_OPTIONS} selected={taxBracket} onSelect={setTaxBracket} />
+              <ChipRow
+                options={[
+                  { value: false, label: 'Single' },
+                  { value: true, label: 'Married, filing jointly' },
+                ]}
+                selected={married}
+                onSelect={setMarried}
+              />
             </View>
           </ThemedView>
         </View>
@@ -249,9 +247,9 @@ export default function DeploymentCalculatorScreen() {
               <ChipRow options={ZONE_OPTIONS} selected={zoneType} onSelect={setZoneType} />
               <ThemedText type="small" themeColor="textSecondary" style={styles.hint}>
                 {zoneType === 'czte'
-                  ? 'Combat Zone Tax Exclusion — IDP ($225/mo) + federal income tax excluded on basic pay (DoD FMR Vol 7A Ch 10 & 26 USC §112)'
+                  ? 'Combat Zone Tax Exclusion — IDP (up to $275/mo) plus no federal income tax on basic pay (officers have a cap)'
                   : zoneType === 'idp_only'
-                  ? 'IDP-designated area — $225/mo hazard pay, no federal tax exclusion (DoD FMR Vol 7A Ch 10)'
+                  ? 'Imminent danger area — IDP up to $275/mo, pay stays taxable'
                   : 'Hardship Duty Pay by location only — no IDP, no CZTE (DoD FMR Vol 7A Ch 17)'}
               </ThemedText>
             </View>
@@ -384,7 +382,7 @@ export default function DeploymentCalculatorScreen() {
               <ResultRow
                 label="Est. Federal Tax (Normal)"
                 value={`−${fmtMoney(monthly.federalTaxNormal)}`}
-                sub={`At ${taxBracket}% bracket on basic pay`}
+                sub="Monthly share of a full year of basic pay"
                 dimmed
               />
               {zoneType === 'czte' && monthly.czteSavings > 0 && (
@@ -454,8 +452,8 @@ export default function DeploymentCalculatorScreen() {
 
         {/* ── DISCLAIMER ─────────────────────────────────────────────────────── */}
         <ThemedText type="small" themeColor="textSecondary" style={styles.disclaimer}>
-          Estimates only. Figures based on FY{dataYear.pay} basic pay rates. Tax savings shown at
-          the selected marginal bracket — your effective savings may differ. IDP zones and CZTE
+          Estimates only. Figures based on FY{dataYear.pay} basic pay rates. Tax figures assume your only
+          income is this pay, use the standard deduction and spread each year&apos;s savings over the deployment. IDP zones and CZTE
           designations are set by DoD/Treasury; confirm your deployment area qualifies. Verify all
           pay with your finance office. References: DoD FMR Vol 7A, 26 USC §112, JTR.
         </ThemedText>

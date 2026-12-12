@@ -11,11 +11,12 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { LinkedText } from '@/components/LinkedText';
 import { BranchRegNote } from '@/components/BranchRegNote';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Brand, Spacing } from '@/constants/theme';
-import { BAH_PARTIAL, getBahRate, hasBahData, PayGrade } from '@/data/bah-rates';
+import { getBahRate, getPartialBah, hasBahData, PayGrade } from '@/data/bah-rates';
 import { Installation, getInstallationByZip, searchInstallations } from '@/data/installations';
 import { OhaLocation, searchOhaLocations } from '@/data/oha-locations';
 import { getOhaLocationRates, getOhaRate, getOhaTotalCeiling, isOhaDataStale, OHA_DATA_QUARTER } from '@/data/oha-rates';
@@ -67,10 +68,10 @@ function getEligibility(grade: PayGrade, depStatus: DepStatus, tc: { success: st
     return {
       eligible: false,
       status:   'required_barracks',
-      summary:  `NOT ELIGIBLE FOR FULL BAH — E1–E3 without dependents must live in the barracks (Partial BAH only, $${BAH_PARTIAL.toFixed(2)}/mo).`,
+      summary:  `NOT ELIGIBLE FOR FULL BAH — E1–E3 without dependents must live in the barracks (Partial BAH only, $${getPartialBah(grade).toFixed(2)}/mo).`,
       details: [
         'Grades E1, E2, and E3 without dependents are required to live in barracks when adequate quarters are available.',
-        `You receive Partial BAH instead of full BAH — a flat $${BAH_PARTIAL.toFixed(2)}/month, the same for every grade and location. It is not meant to cover rent; it offsets incidental costs.`,
+        `You receive Partial BAH instead of full BAH — $${getPartialBah(grade).toFixed(2)}/month for your grade, the same at every location. It is not meant to cover rent; it offsets incidental costs.`,
         'Exception: If the barracks are full or not up to standard, you may receive full BAH — ask your housing office.',
         'Once you have dependents (spouse or child), you are entitled to full BAH regardless of rank.',
       ],
@@ -85,7 +86,7 @@ function getEligibility(grade: PayGrade, depStatus: DepStatus, tc: { success: st
       details: [
         'E4 without dependents: some installations require barracks; others allow off-post living.',
         'You may need a waiver from your unit commander or housing office.',
-        'Once you reach E5, you are automatically entitled to BAH without dependents — no waiver needed.',
+        'At E5, many installations let single members draw BAH, but this depends on service and local policy.',
         'Check with your unit S1 and installation housing office for your specific situation.',
       ],
       color: tc.warning,
@@ -94,10 +95,10 @@ function getEligibility(grade: PayGrade, depStatus: DepStatus, tc: { success: st
   return {
     eligible: true,
     status:   'eligible',
-    summary:  `ELIGIBLE — ${grade} without dependents is entitled to BAH.`,
+    summary:  grade === 'E5' ? 'USUALLY ELIGIBLE — depends on service and installation policy.' : `ELIGIBLE — ${grade} without dependents can generally draw BAH.`,
     details: [
-      'E5 and above are entitled to BAH without dependents as a matter of DoD policy.',
-      'You do not have to live in the barracks at this grade.',
+      'E6 and above can generally live off-post with BAH. For E5, check your installation and service policy.',
+      'Confirm with your housing office before signing a lease.',
       'BAH is paid based on your duty station MHA (Military Housing Area) ZIP code.',
       'Warrant Officers and Officers receive BAH without dependents at all grades.',
     ],
@@ -614,7 +615,7 @@ export default function BahGuideScreen() {
                 ].map((tip, i) => (
                   <View key={i} style={styles.tipRow}>
                     <ThemedText style={[styles.tipBullet, { color: tc.accent }]}>▸</ThemedText>
-                    <ThemedText style={[styles.tipText, { color: tc.textHint }]}>{tip}</ThemedText>
+                    <LinkedText style={[styles.tipText, { color: tc.textHint }]}>{tip}</LinkedText>
                   </View>
                 ))}
               </ThemedView>
@@ -681,7 +682,7 @@ export default function BahGuideScreen() {
                     <ThemedText style={[styles.cardHint, { color: tc.textHint }]}>{selectedOha.label} · {grade}</ThemedText>
                     <View style={styles.rateHero}>
                       <ThemedText style={[styles.rateHeroValue, { color: tc.accent }]}>${totalCeiling?.toLocaleString()}</ThemedText>
-                      <ThemedText style={[styles.rateHeroSub, { color: tc.textHint }]}>total monthly ceiling (rent + utilities)</ThemedText>
+                      <ThemedText style={[styles.rateHeroSub, { color: tc.textHint }]}>with-dependents ceiling (rent + utilities); without dependents is lower</ThemedText>
                     </View>
                     <View style={[styles.dataRow, { marginTop: Spacing.two }]}>
                       <ThemedText style={[styles.dataLabel, { color: tc.textHint }]}>Rent ceiling</ThemedText>
@@ -801,14 +802,14 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: Spacing.three, gap: Spacing.two, paddingTop: Spacing.two },
 
   heroBanner: { borderRadius: 4, padding: Spacing.three, borderLeftWidth: 3, borderLeftColor: Brand.primary, gap: 4 },
-  heroEyebrow: { fontSize: 9, fontWeight: '800', letterSpacing: 1.5, color: Brand.primary },
+  heroEyebrow: { fontSize: 11, fontWeight: '800', letterSpacing: 1.5, color: Brand.primary },
   heroTitle:   { fontSize: 20, fontWeight: '900' },
   heroBody:    { fontSize: 12, lineHeight: 18, marginTop: 4 },
 
   card:      { borderRadius: 4, padding: Spacing.three, gap: Spacing.two },
-  cardLabel: { fontSize: 9, fontWeight: '800', letterSpacing: 1.2, marginBottom: 2 },
+  cardLabel: { fontSize: 11, fontWeight: '800', letterSpacing: 1.2, marginBottom: 2 },
   cardHint:  { fontSize: 11, lineHeight: 16 },
-  groupLabel:{ fontSize: 8, fontWeight: '700', letterSpacing: 0.8 },
+  groupLabel:{ fontSize: 10, fontWeight: '700', letterSpacing: 0.8 },
 
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   chip: {
@@ -825,7 +826,7 @@ const styles = StyleSheet.create({
   },
   eligStatus:    { fontSize: 12, fontWeight: '800', lineHeight: 18 },
   eligDetailRow: { flexDirection: 'row', gap: 6, alignItems: 'flex-start', marginTop: 4 },
-  eligBullet:    { fontSize: 10, marginTop: 2 },
+  eligBullet:    { fontSize: 11, marginTop: 2 },
   eligDetail:    { flex: 1, fontSize: 11, lineHeight: 17 },
 
   // Search
@@ -850,9 +851,9 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
   resultLabel:  { fontSize: 12, fontWeight: '600' },
-  resultSub:    { fontSize: 10, fontFamily: 'monospace', marginTop: 1 },
+  resultSub:    { fontSize: 11, fontFamily: 'monospace', marginTop: 1 },
   resultsEmpty: { fontSize: 12, textAlign: 'center', padding: Spacing.three },
-  resultsMore:  { fontSize: 10, textAlign: 'center', padding: Spacing.two },
+  resultsMore:  { fontSize: 11, textAlign: 'center', padding: Spacing.two },
 
   // Selected card
   selectedCard: {
@@ -860,15 +861,15 @@ const styles = StyleSheet.create({
     borderRadius: 4, padding: Spacing.two, backgroundColor: Brand.tactical + '08', gap: Spacing.one,
   },
   selectedCardTop:  { flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.one },
-  selectedCardLabel: { fontSize: 8, fontWeight: '800', letterSpacing: 1 },
+  selectedCardLabel: { fontSize: 10, fontWeight: '800', letterSpacing: 1 },
   selectedCardName: { fontSize: 13, fontWeight: '700', marginTop: 2 },
-  selectedCardSub:  { fontSize: 10, fontFamily: 'monospace', marginTop: 1 },
+  selectedCardSub:  { fontSize: 11, fontFamily: 'monospace', marginTop: 1 },
 
   changeBtn:     { alignSelf: 'flex-start', paddingVertical: 4, paddingHorizontal: 10, borderRadius: 3, borderWidth: 1 },
-  changeBtnText: { fontSize: 10, fontWeight: '700' },
+  changeBtnText: { fontSize: 11, fontWeight: '700' },
 
   branchBadge:     { backgroundColor: '#005C9920', borderWidth: 1, borderColor: '#005C99', borderRadius: 3, paddingHorizontal: 5, paddingVertical: 2 },
-  branchBadgeText: { fontSize: 8, fontWeight: '800', color: '#00A0D0', letterSpacing: 0.5 },
+  branchBadgeText: { fontSize: 10, fontWeight: '800', color: '#00A0D0', letterSpacing: 0.5 },
 
   // Empty state
   emptyPrompt:     { alignItems: 'center', paddingVertical: Spacing.three, gap: 8 },
@@ -884,9 +885,9 @@ const styles = StyleSheet.create({
   // Full rate table
   rateTable:       { gap: 2 },
   rateTableHeader: { flexDirection: 'row', borderBottomWidth: 1, paddingBottom: 5, marginBottom: 2 },
-  rateTableCol:    { flex: 1, fontSize: 8, fontWeight: '800', letterSpacing: 0.5 },
+  rateTableCol:    { flex: 1, fontSize: 10, fontWeight: '800', letterSpacing: 0.5 },
   rateGroupRow:    { paddingVertical: 3, paddingHorizontal: 2, marginTop: 6, marginBottom: 2, borderRadius: 2 },
-  rateGroupLabel:  { fontSize: 8, fontWeight: '800', letterSpacing: 1 },
+  rateGroupLabel:  { fontSize: 10, fontWeight: '800', letterSpacing: 1 },
   rateTableRow:    { flexDirection: 'row', paddingVertical: 4, borderBottomWidth: StyleSheet.hairlineWidth },
   rateTableGrade:  { flex: 1, fontSize: 11, fontWeight: '700' },
   rateTableValue:  { flex: 1, fontSize: 12, fontWeight: '700', fontFamily: 'Courier New' },
@@ -898,7 +899,7 @@ const styles = StyleSheet.create({
 
   // Tips
   tipRow:    { flexDirection: 'row', gap: 6, alignItems: 'flex-start' },
-  tipBullet: { fontSize: 10, marginTop: 2 },
+  tipBullet: { fontSize: 11, marginTop: 2 },
   tipText:   { flex: 1, fontSize: 12, lineHeight: 18 },
 
   // Shared data rows
@@ -916,7 +917,7 @@ const styles = StyleSheet.create({
 
   tierRow:      { flexDirection: 'row', gap: Spacing.two, alignItems: 'flex-start', paddingVertical: Spacing.one },
   tierGradeBox: { backgroundColor: Brand.tactical + '20', borderRadius: 3, paddingHorizontal: 8, paddingVertical: 3, minWidth: 60, alignItems: 'center' },
-  tierGrade: { fontSize: 10, fontWeight: '800', letterSpacing: 0.5 },
+  tierGrade: { fontSize: 11, fontWeight: '800', letterSpacing: 0.5 },
   tierInfo:     { flex: 1, fontSize: 11, lineHeight: 17 },
 
   disclaimer:     { borderRadius: 4, padding: Spacing.two },

@@ -66,6 +66,9 @@ export const GS_LOCALITIES: GSLocality[] = [
   { key: 'CLV',  label: 'Cleveland / Akron / Canton, OH',      rate: 0.2223 },
 ];
 
+// Locality-adjusted GS pay may not exceed Executive Schedule level IV (2026).
+export const GS_PAY_CAP = 197200;
+
 export function getGSPay(grade: number, step: number, localityKey: string): number {
   const steps = GS_BASE_RATES[grade];
   if (!steps) return 0;
@@ -73,7 +76,7 @@ export function getGSPay(grade: number, step: number, localityKey: string): numb
   const base = steps[idx];
   const locality = GS_LOCALITIES.find((l) => l.key === localityKey);
   const rate = locality?.rate ?? 0.1706;
-  return Math.round(base * (1 + rate));
+  return Math.min(GS_PAY_CAP, Math.round(base * (1 + rate)));
 }
 
 export function getGSMonthly(grade: number, step: number, localityKey: string): number {

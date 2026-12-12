@@ -1,5 +1,7 @@
+import { useContext } from 'react';
 import { Platform, StyleSheet, Text, type TextProps } from 'react-native';
 
+import { FontOverride } from '@/components/font-override';
 import { Brand, Fonts, ThemeColor } from '@/constants/theme';
 import { useFontScale } from '@/hooks/use-font-scale';
 import { useTheme, useThemeColors } from '@/hooks/use-theme';
@@ -13,6 +15,7 @@ export function ThemedText({ style, type = 'default', themeColor, ...rest }: The
   const theme = useTheme();
   const tc = useThemeColors();
   const scale = useFontScale();
+  const fonts = useContext(FontOverride);
 
   const baseStyle = (() => {
     switch (type) {
@@ -54,6 +57,20 @@ export function ThemedText({ style, type = 'default', themeColor, ...rest }: The
     }
   }
 
+  // A screen-level typeface: pick the file that matches the weight, and clear
+  // fontWeight so Android does not swap back to the system font.
+  let fontStyle: Record<string, any> | undefined;
+  if (fonts) {
+    const merged = { ...(baseStyle as Record<string, any>), ...processedStyle };
+    const weight = merged.fontWeight === 'bold' ? 700 : Number(merged.fontWeight) || 400;
+    fontStyle = {
+      fontFamily: weight >= 700 ? fonts.bold : weight >= 600 ? fonts.semibold : fonts.medium,
+      fontWeight: 'normal',
+    };
+    if (merged.fontSize != null) fontStyle.fontSize = merged.fontSize * fonts.sizeScale;
+    if (merged.lineHeight != null) fontStyle.lineHeight = merged.lineHeight * fonts.sizeScale;
+  }
+
   return (
     <Text
       // The app has its own Normal/Large/X-Large/XX-Large text-size setting
@@ -69,6 +86,7 @@ export function ThemedText({ style, type = 'default', themeColor, ...rest }: The
         { color: theme[themeColor ?? 'text'] },
         baseStyle,
         processedStyle,
+        fontStyle,
       ]}
       {...rest}
     />

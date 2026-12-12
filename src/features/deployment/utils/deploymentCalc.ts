@@ -2,10 +2,10 @@
  * Deployment Pay Estimator — calculation logic.
  *
  * References:
- *  - IDP/HFP: DoD FMR Vol 7A Ch 10 — $225/month flat, any portion of month counts.
+ *  - IDP: DoD FMR Vol 7A Ch 10 — $275 for a full month (from 2026-10-01). HFP is $450.
  *  - CZTE: 26 U.S.C. §112 — Enlisted & WO: all basic pay excluded; Officers: capped at
- *    highest enlisted (E9) pay + IDP ($225).
- *  - FSA: DoD FMR Vol 7A Ch 27 — $300/month after 30 consecutive days of separation (FY2026 rate).
+ *    highest enlisted (E9) pay + danger pay.
+ *  - FSA: DoD FMR Vol 7A Ch 27 — $300/month once separation passes 30 days, with dependents.
  *  - HDP-L: DoD FMR Vol 7A Ch 17 — $50/$100/$150/month by location designation.
  *  - SDP: DoD FMR Vol 7A Ch 51 — 10% APR on deposits up to $10,000 while in combat zone.
  *  - BAH continues to a member's dependent household during deployment (DoD FMR Vol 7A Ch 26).
@@ -14,7 +14,7 @@
 import { BASIC_PAY_DATA_YEAR, getBasicPay } from '@/data/basic-pay-rates';
 import { BAS_DATA_YEAR, getBAS } from '@/data/bas-rates';
 import { PayGrade } from '@/data/bah-rates';
-import { ficaMonthly } from '@/data/federal-tax';
+import { estimateAnnualFedTax, ficaMonthly } from '@/data/federal-tax';
 import { IDP_MONTHLY } from '@/data/deployment-locations';
 
 export { BASIC_PAY_DATA_YEAR, BAS_DATA_YEAR, IDP_MONTHLY };
@@ -26,8 +26,6 @@ export type ZoneType =
 
 export type HdpLevel = 0 | 50 | 100 | 150;
 
-export type TaxBracket = 10 | 12 | 22 | 24 | 32 | 35 | 37;
-
 export interface DeploymentInputs {
   grade: PayGrade;
   yos: number;
@@ -37,7 +35,7 @@ export interface DeploymentInputs {
   hasBAH: boolean;
   monthlyBAH: number;
   hdpLevel: HdpLevel;
-  taxBracket: TaxBracket;
+  married: boolean;     // tax filing status
   sdpDeposit: number;   // amount deposited to SDP (0–10000)
 }
 
@@ -64,7 +62,7 @@ export interface DeploymentResult {
   dataYear: { pay: number; bas: number };
 }
 
-// CZTE officer cap = highest enlisted (E9) basic pay + $225 IDP (26 U.S.C. §112).
+// CZTE officer cap = highest enlisted (E9) basic pay + IDP (26 U.S.C. §112).
 // Derived from the canonical basic-pay-rates.ts table rather than duplicated
 // here, so it can't drift out of sync with the real E9 pay chart.
 const E9_MAX_PAY = getBasicPay('E9', 40);
@@ -100,7 +98,7 @@ export function calcDeployment(inputs: DeploymentInputs): DeploymentResult {
     hasBAH,
     monthlyBAH,
     hdpLevel,
-    taxBracket,
+    married,
     sdpDeposit,
   } = inputs;
 
@@ -110,28 +108,40 @@ export function calcDeployment(inputs: DeploymentInputs): DeploymentResult {
 
   const isOfficer = grade.startsWith('O');
   const idp = zoneType === 'czte' || zoneType === 'idp_only' ? IDP_MONTHLY : 0;
-  const fsa = hasDependents && (zoneType === 'czte' || zoneType === 'idp_only') ? FSA_MONTHLY : 0;
+  // Family separation allowance depends on being away more than 30 days, not on the zone.
+  const fsa = hasDependents && months > 1 ? FSA_MONTHLY : 0;
   const hdp = hdpLevel;
 
   const grossTotal = basicPay + bah + bas + idp + fsa + hdp;
 
-  // CZTE tax exclusion — only basic pay is taxable; BAH/BAS are always tax-free
-  const czteExcluded = zoneType === 'czte' ? calcCzteExcludedBasicPay(basicPay, isOfficer) : 0;
+  // Federal tax is estimated on a whole year of pay, not a flat bracket times
+  // monthly pay: the standard deduction and low brackets mean excluding some
+  // months saves far less than "bracket x basic pay". Allowances (BAH, BAS,
+  // FSA) are never taxable. In a combat zone danger and hardship pay are
+  // excluded along with basic pay (officers: basic pay exclusion is capped).
+  const specialPay = idp + hdp;
+  const annualBasic = basicPay * 12;
+  const annualTax = (income: number) => estimateAnnualFedTax(Math.max(0, income), married);
+  const normalAnnualTax = annualTax(annualBasic);
 
-  const taxablePayNormal = basicPay;
-  const taxablePayCzte = Math.max(0, basicPay - czteExcluded);
-  const rate = taxBracket / 100;
+  // Change in one tax year's bill when k months of that year are deployed.
+  const yearChange = (k: number) =>
+    zoneType === 'czte'
+      ? annualTax(annualBasic - k * calcCzteExcludedBasicPay(basicPay, isOfficer)) - normalAnnualTax
+      : annualTax(annualBasic + k * specialPay) - normalAnnualTax;
 
-  const federalTaxNormal = taxablePayNormal * rate;
-  const federalTaxCzte = taxablePayCzte * rate;
-  const czteSavings = federalTaxNormal - federalTaxCzte;
-  const fica = ficaMonthly(basicPay);
+  const taxChange = Math.floor(months / 12) * yearChange(12) + yearChange(months % 12);
+  const federalTaxNormal = normalAnnualTax / 12;
+  const federalTaxDeployed = Math.max(0, federalTaxNormal + taxChange / months);
+  const czteSavings = zoneType === 'czte' ? federalTaxNormal - federalTaxDeployed : 0;
 
-  const netTotal = grossTotal - federalTaxCzte - fica;
+  // FICA applies to basic and special pays even in a combat zone.
+  const fica = ficaMonthly(basicPay + specialPay);
+  const netTotal = grossTotal - federalTaxDeployed - fica;
 
   // Comparison: normal month at home (no deployment pays)
   const normalMonthGross = basicPay + bah + bas;
-  const normalMonthNet = normalMonthGross - federalTaxNormal - fica;
+  const normalMonthNet = normalMonthGross - federalTaxNormal - ficaMonthly(basicPay);
 
   // Extra per month vs home
   const extraPerMonth = netTotal - normalMonthNet;

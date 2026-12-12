@@ -115,8 +115,10 @@ export default function VALoanCalculatorScreen() {
   const [annualIns, setAnnualIns] = useState('1200');
 
   const result = useMemo(() => {
-    const price = parseFloat(homePrice) || 0;
-    const down = parseFloat(downPayment) || 0;
+    // "400,000" and "$400000" must not read as 400 or 0.
+    const num = (t: string) => parseFloat(t.replace(/[$,\s]/g, '')) || 0;
+    const price = num(homePrice);
+    const down = num(downPayment);
     const rate = parseFloat(interestRate) || 0;
     if (price <= 0 || rate <= 0) return null;
 
@@ -128,8 +130,8 @@ export default function VALoanCalculatorScreen() {
       usage,
       disabilityExempt: exempt === 'yes',
       financeFundingFee: financeFee === 'yes',
-      annualPropertyTax: parseFloat(annualTax) || 0,
-      annualInsurance: parseFloat(annualIns) || 0,
+      annualPropertyTax: num(annualTax),
+      annualInsurance: num(annualIns),
     };
     return calcVALoan(inputs);
   }, [homePrice, downPayment, interestRate, loanTerm, usage, exempt, financeFee, annualTax, annualIns]);
@@ -268,7 +270,7 @@ export default function VALoanCalculatorScreen() {
               <ResultRow label="TOTAL LOAN COST" value={fmtMoney(result.totalCost, true)} bold tc={tc} />
             </TacticalCard>
 
-            <SectionLabel text="VS. CONVENTIONAL (0% DOWN)" tc={tc} />
+            <SectionLabel text="VS. CONVENTIONAL (SAME DOWN PAYMENT)" tc={tc} />
 
             <TacticalCard accentColor={Brand.tactical} cornerSize={10} style={ss.resultCard}>
               <ResultRow label="CONV. P&I" value={fmtMoneyExact(result.conventionalMonthlyPI)} indent tc={tc} />
@@ -316,27 +318,27 @@ const ss = StyleSheet.create({
   back: { width: 40 },
   backChevron: { fontSize: 28, fontWeight: '300', lineHeight: 34 },
   headerCenter: { alignItems: 'center', gap: 2 },
-  headerSub: { fontSize: 9 },
+  headerSub: { fontSize: 11 },
   headerTitle: { fontSize: 20, fontWeight: '900', letterSpacing: 1.5 },
   content: { paddingHorizontal: Spacing.three, gap: Spacing.three, paddingTop: Spacing.three },
 
   // Section label
   labelRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   labelLine: { flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: Brand.border },
-  labelText: { fontSize: 9 },
+  labelText: { fontSize: 11 },
 
   // BLUF
   bluf: { borderRadius: 4, flexDirection: 'row', overflow: 'hidden' },
   blufBar: { width: 3, backgroundColor: Brand.accent },
   blufText: { flex: 1, padding: Spacing.three, gap: Spacing.one },
-  blufLabel: { fontSize: 9 },
+  blufLabel: { fontSize: 11 },
   blufBody: { fontSize: 12, lineHeight: 18 },
 
   // Inputs
   inputCard: { borderRadius: 4, padding: Spacing.three, gap: Spacing.three },
   inputGrid: { flexDirection: 'row', gap: Spacing.three },
   inputGroup: { flex: 1, gap: Spacing.one },
-  inputLabel: { fontSize: 8 },
+  inputLabel: { fontSize: 10 },
   inputWrap: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -367,9 +369,9 @@ const ss = StyleSheet.create({
     backgroundColor: 'rgba(26,58,92,0.2)',
   },
   chipActive: { backgroundColor: Brand.primary, borderColor: Brand.primaryLight },
-  chipText: { fontSize: 10, fontWeight: '700', letterSpacing: 0.5 },
+  chipText: { fontSize: 11, fontWeight: '700', letterSpacing: 0.5 },
   chipTextActive: { color: '#FFFFFF' },
-  exemptNote: { fontSize: 8, lineHeight: 12 },
+  exemptNote: { fontSize: 10, lineHeight: 12 },
 
   // Results
   resultCard: { borderRadius: 4, padding: Spacing.three, gap: 3 },
@@ -380,7 +382,7 @@ const ss = StyleSheet.create({
     marginBottom: Spacing.one,
   },
   resultHeaderDot: { width: 6, height: 6, backgroundColor: Brand.accent, borderRadius: 1 },
-  resultHeaderLabel: { fontSize: 8 },
+  resultHeaderLabel: { fontSize: 10 },
   heroRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 6, marginBottom: Spacing.two },
   heroAmount: {
     fontSize: 38,
@@ -393,12 +395,12 @@ const ss = StyleSheet.create({
   divider: { height: StyleSheet.hairlineWidth, backgroundColor: Brand.border, marginVertical: Spacing.one },
   row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 3, gap: 4 },
   rowIndent: { paddingLeft: Spacing.two },
-  rowLabel: { fontSize: 10, fontWeight: '600', letterSpacing: 0.5, minWidth: 130 },
+  rowLabel: { fontSize: 11, fontWeight: '600', letterSpacing: 0.5, minWidth: 130 },
   rowLabelBold: { fontWeight: '800', fontSize: 11 },
   dotLine: { flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: 'rgba(26,58,92,0.5)' },
   rowValue: { fontSize: 12, fontWeight: '700', fontFamily: Fonts.data, letterSpacing: 0.3 },
   rowValueBold: { fontSize: 13 },
-  warningNote: { fontSize: 8, lineHeight: 12, marginTop: Spacing.one },
+  warningNote: { fontSize: 10, lineHeight: 12, marginTop: Spacing.one },
   disclaimer: { borderRadius: 4, padding: Spacing.two + 4 },
   disclaimerText: { fontSize: 11, lineHeight: 16 },
 });

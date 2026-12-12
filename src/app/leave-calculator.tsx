@@ -3,6 +3,7 @@ import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { LinkedText } from '@/components/LinkedText';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { PayGrade } from '@/data/bah-rates';
@@ -16,6 +17,7 @@ import {
   MAX_PAYOUT_DAYS,
 } from '@/features/leave/utils/leaveCalc';
 import { BottomTabInset, Brand, Spacing } from '@/constants/theme';
+import { useUserStore } from '@/store/user.store';
 import { useThemeColors } from '@/hooks/use-theme';
 
 // ── Result row ────────────────────────────────────────────────────────────────
@@ -91,8 +93,8 @@ export default function LeaveCalculatorScreen() {
   const insets = useSafeAreaInsets();
   const tc = useThemeColors();
 
-  const [grade, setGrade] = useState<PayGrade>('E5');
-  const [yos, setYos] = useState(6);
+  const [grade, setGrade] = useState<PayGrade>(() => useUserStore.getState().payGrade ?? 'E4');
+  const [yos, setYos] = useState(() => useUserStore.getState().yos || 6);
   const [currentBalance, setCurrentBalance] = useState(30);
   const [monthsUntilEts, setMonthsUntilEts] = useState(12);
   const [plannedLeaveDays, setPlannedLeaveDays] = useState(10);
@@ -156,7 +158,7 @@ export default function LeaveCalculatorScreen() {
 
         {/* ── BLUF ───────────────────────────────────────────────────────────── */}
         <ThemedView type="backgroundElement" style={styles.blufBox}>
-          <ThemedText style={[styles.blufTitle, { color: tc.accent }]}>BLUF</ThemedText>
+          <ThemedText style={[styles.blufTitle, { color: tc.accent }]}>BOTTOM LINE</ThemedText>
           <ThemedText type="small" style={{ lineHeight: 18 }}>
             You earn 2.5 days of leave per month (30 days/year). Balances above{' '}
             {maxCarryover} days are forfeited at fiscal year end (Sep 30). At separation
@@ -399,9 +401,9 @@ export default function LeaveCalculatorScreen() {
                 <ThemedText style={styles.tipIcon}>{tip.icon}</ThemedText>
                 <View style={{ flex: 1 }}>
                   <ThemedText style={styles.tipTitle}>{tip.title}</ThemedText>
-                  <ThemedText type="small" themeColor="textSecondary" style={styles.tipBody}>
+                  <LinkedText type="small" themeColor="textSecondary" style={styles.tipBody}>
                     {tip.body}
-                  </ThemedText>
+                  </LinkedText>
                 </View>
               </View>
             ))}

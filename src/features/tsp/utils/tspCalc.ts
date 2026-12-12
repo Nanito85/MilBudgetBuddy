@@ -93,7 +93,7 @@ export const TSP_FUNDS: TspFund[] = [
     avgReturn: '5–8%',
     defaultRate: 0.065,
     description:
-      'Tracks the MSCI EAFE Index — large-cap stocks from Europe, Australasia, and the Far East. ' +
+      'Tracks the MSCI ACWI IMI ex USA ex China ex Hong Kong Index — large, mid and small companies in developed and emerging markets outside the U.S. ' +
       'Currency fluctuations affect returns. Provides international diversification ' +
       'and can outperform U.S. stocks during periods of a weak U.S. dollar.',
     bestFor: 'Geographic diversification. Reduces dependence on U.S. market performance. Consider 10–30% allocation.',
@@ -152,7 +152,7 @@ export const L_FUNDS: LFundInfo[] = [
   {
     id: 'L2060',
     targetDate: '2060',
-    description: 'Maximum growth. Youngest members with the longest horizon.',
+    description: 'Maximum growth for a long horizon. TSP also offers L 2065, 2070 and 2075 for later target dates.',
     allocations: [
       { fund: 'G', pct: 5 }, { fund: 'F', pct: 2 }, { fund: 'C', pct: 52 },
       { fund: 'S', pct: 15 }, { fund: 'I', pct: 26 },
@@ -170,6 +170,7 @@ export interface TspProjectionPoint {
   year: number;
   memberBalance: number;   // member contributions only
   totalBalance: number;    // member + govt match
+  govtBalance: number;     // government money only
 }
 
 export interface TspProjectionResult {
@@ -190,12 +191,17 @@ export function calcTspProjection(
   annualReturn: number,     // decimal e.g. 0.07
   yearsToGrow: number,
   age: number,
+  isBrs: boolean = true,
 ): TspProjectionResult {
   const monthlyPay = getBasicPay(grade, yos);
   const rate = contribPct / 100;
   const memberMonthly = monthlyPay * rate;
-  const govtRate = govtMatchRate(rate);
-  const govtMonthly = monthlyPay * govtRate;
+  // BRS: automatic 1% from about 60 days of service, matching only after 2
+  // years, and both stop at 26 years. High-3 members get neither.
+  const fullGovt = monthlyPay * govtMatchRate(rate);
+  const autoOnly = monthlyPay * 0.01;
+  const govtNow = !isBrs || yos >= 26 ? 0 : yos < 2 ? autoOnly : fullGovt;
+  const govtMonthly = govtNow;
 
   const limit = annualLimit(age);
   const annualContrib = memberMonthly * 12;
@@ -204,8 +210,9 @@ export function calcTspProjection(
   const cappedTotal = capMonthly + govtMonthly;
 
   // Match left on table: difference between max match (5%) and current match
+  const matchEligible = isBrs && yos >= 2 && yos < 26;
   const maxGovt = monthlyPay * govtMatchRate(0.05);
-  const matchLeftOnTable = Math.max(0, maxGovt - govtMonthly);
+  const matchLeftOnTable = matchEligible ? Math.max(0, maxGovt - govtMonthly) : 0;
 
   const points: TspProjectionPoint[] = [];
 
@@ -214,10 +221,14 @@ export function calcTspProjection(
     const memberBal = fvAnnuity(capMonthly, annualReturn, m);
     // Government contributions stop after 26 years of service; that balance
     // keeps compounding afterwards.
-    const govtMonths = Math.min(m, Math.max(0, 26 - yos) * 12);
-    const govtBal = fvAnnuity(govtMonthly, annualReturn, govtMonths) * Math.pow(1 + annualReturn / 12, m - govtMonths);
+    const govtEnd = isBrs ? Math.min(m, Math.max(0, 26 - yos) * 12) : 0;
+    const autoEnd = Math.min(govtEnd, Math.max(0, 2 - yos) * 12);
+    const grow = (months: number) => Math.pow(1 + annualReturn / 12, months);
+    const govtBal =
+      fvAnnuity(autoOnly, annualReturn, autoEnd) * grow(m - autoEnd)
+      + fvAnnuity(fullGovt, annualReturn, govtEnd - autoEnd) * grow(m - govtEnd);
     const totalBal = memberBal + govtBal;
-    points.push({ year: y, memberBalance: memberBal, totalBalance: totalBal });
+    points.push({ year: y, memberBalance: memberBal, totalBalance: totalBal, govtBalance: govtBal });
   }
 
   return {
