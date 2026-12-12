@@ -124,10 +124,10 @@ const SECTIONS: TaxSection[] = [
       '• BAS (both enlisted and officer rates)\n' +
       '• COLA (Cost of Living Allowance) — Alaska, Hawaii, OCONUS\n' +
       '• Clothing allowance\n' +
-      '• Family separation allowance (FSA)\n' +
-      '• Hostile Fire / Imminent Danger Pay\n\n' +
+      '• Family separation allowance (FSA)\n\n' +
       'WHAT IS TAXABLE:\n' +
       '• Basic pay\n' +
+      '• Hostile Fire / Imminent Danger Pay (tax-free only for combat zone months)\n' +
       '• Special pays (flight pay, sub pay, jump pay, ACIP, etc.)\n' +
       '• Reenlistment bonuses / SRB (unless earned in a CZ month)\n' +
       '• PPM/DITY incentive pay\n\n' +

@@ -61,12 +61,12 @@ const MILITARY_PROTECTIONS = [
   {
     icon: '🛡',
     title: 'SCRA — 6% Interest Cap',
-    body: 'The Servicemembers Civil Relief Act limits interest on debts you had BEFORE active duty — credit cards, car loans, mortgages — to 6% while you are on active duty. You must request it in writing with a copy of your orders.',
+    body: 'The Servicemembers Civil Relief Act limits interest on debts you had BEFORE active duty — credit cards, car loans, mortgages — to 6% while you are on active duty (mortgages for 1 more year). Request it in writing with a copy of your orders, no later than 180 days after service ends.',
   },
   {
     icon: '⚖️',
     title: 'MLA — 36% APR Cap',
-    body: 'The Military Lending Act caps interest on new loans (payday loans, title loans, tax refund loans) at 36% APR for active-duty members. Any lender charging more is breaking federal law.',
+    body: 'The Military Lending Act caps most consumer credit (credit cards, payday, title and many personal loans) at 36% APR for active-duty members and their dependents. It does not cover loans to buy a car or a home.',
   },
   {
     icon: '🔒',

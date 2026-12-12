@@ -73,8 +73,8 @@ interface PcsTip { icon: string; title: string; body: string; }
 const PCS_TIPS: PcsTip[] = [
   {
     icon: '✈️',
-    title: 'Book your own flight — and pocket what you save',
-    body: "If driving isn't mandatory, you don't have to fly on a government-booked ticket. You can buy your own commercial ticket and get reimbursed for what you actually paid, up to the government's contracted \"city-pair\" fare for that route. Check the city-pair rate with your transportation office (or the DTMO city-pair search) before booking — if your ticket comes in under that ceiling, you're reimbursed in full and never have to justify skipping the official booking.",
+    title: 'Check before you book your own flight',
+    body: "Book through your travel office or official travel system. If you buy your own ticket without approval, you may be paid back less than you spent, or not at all. Ask your transportation office first. You are never paid back more than you actually paid.",
   },
   {
     icon: '💵',

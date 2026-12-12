@@ -324,7 +324,7 @@ export default function CarLoanScreen() {
             'Get pre-approved at your base credit union BEFORE visiting a dealer.',
             'Negotiate price first, financing second. Never discuss monthly payment.',
             'Avoid add-ons: GAP insurance (get it from insurance co.), extended warranty, paint protection.',
-            'The Military Lending Act caps APR at 36% — know your rights.',
+            'The Military Lending Act 36% cap does NOT cover loans to buy a car. Compare rates.',
           ].map((tip, i) => (
             <View key={i} style={s.tipRow}>
               <ThemedText style={[s.tipBullet, { color: tc.accent }]}>›</ThemedText>

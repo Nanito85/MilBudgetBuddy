@@ -1,13 +1,12 @@
 ﻿import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Installation } from '@/data/installations';
 import {
-  DoDEASchool,
   getSchoolInfo,
   PCS_CHECKLIST,
   RIGHTS_DATA,
@@ -16,29 +15,22 @@ import { StationPicker } from '@/features/pcs/components/StationPicker';
 import { BottomTabInset, Brand, Spacing } from '@/constants/theme';
 import { useThemeColors } from '@/hooks/use-theme';
 
-// ── Grade badge ───────────────────────────────────────────────────────────────
+const DODEA_FINDER = 'dodea.edu/schools';
+const SLO_FINDER = 'dodea.edu/Partnership/schoolliaison';
 
-const TYPE_COLORS: Record<DoDEASchool['type'], string> = {
-  Elementary: '#2E7D32',
-  Middle:     '#0277BD',
-  High:       '#6A1B9A',
-  'K-12':     '#B71C1C',
-};
+function openSite(url: string) {
+  Linking.openURL(`https://${url}`).catch(() => {});
+}
 
-function SchoolCard({ school }: { school: DoDEASchool }) {
-  const color = TYPE_COLORS[school.type];
+function LinkText({ url, label }: { url: string; label?: string }) {
+  const tc = useThemeColors();
   return (
-    <View style={styles.schoolCard}>
-      <View style={[styles.schoolTypeBadge, { backgroundColor: color + '22' }]}>
-        <ThemedText style={[styles.schoolTypeBadgeText, { color }]}>
-          {school.type.toUpperCase()}
-        </ThemedText>
-      </View>
-      <View style={styles.schoolCardBody}>
-        <ThemedText style={styles.schoolName}>{school.name}</ThemedText>
-        <ThemedText type="small" themeColor="textSecondary">Grades {school.grades}</ThemedText>
-      </View>
-    </View>
+    <Pressable accessibilityRole="link" hitSlop={8} onPress={() => openSite(url)}
+      style={({ pressed }) => pressed && styles.pressed}>
+      <ThemedText type="small" style={[styles.resourceUrl, { color: tc.primaryText }]}>
+        🌐 {label ?? url}
+      </ThemedText>
+    </Pressable>
   );
 }
 
@@ -141,9 +133,9 @@ export default function SchoolsFinderScreen() {
             <ThemedView type="backgroundElement" style={styles.blufBox}>
               <ThemedText style={[styles.blufTitle, { color: tc.accent }]}>BLUF</ThemedText>
               <ThemedText type="small" style={{ lineHeight: 18 }}>
-                Search any installation to see DoDEA on-post schools or the local public
-                school district. OCONUS installations use DoDEA exclusively. CONUS
-                installations generally feed into local districts funded by Impact Aid.
+                Pick an installation to see nearby public school districts where we have
+                them. Some installations also have on-post DoDEA schools. Always confirm
+                schools and zoning with the School Liaison Officer before choosing housing.
               </ThemedText>
             </ThemedView>
 
@@ -154,32 +146,23 @@ export default function SchoolsFinderScreen() {
             />
 
             {/* Results */}
-            {installation && schoolInfo && (
+            {installation && (
               <View style={styles.section}>
-                {/* DoDEA schools */}
-                {schoolInfo.hasDoDEA && schoolInfo.dodea.length > 0 && (
-                  <>
-                    <View style={styles.resultHeader}>
-                      <View style={[styles.dodeaBadge]}>
-                        <ThemedText style={[styles.dodeaBadgeText, { color: tc.primaryText }]}>DoDEA ON-POST</ThemedText>
-                      </View>
-                      <ThemedText type="small" themeColor="textSecondary">
-                        {installation.name}
-                      </ThemedText>
-                    </View>
-                    <ThemedView type="backgroundElement" style={[styles.card, styles.cardPadded]}>
-                      {schoolInfo.dodea.map((s, i) => (
-                        <React.Fragment key={s.name}>
-                          {i > 0 && <View style={styles.schoolDivider} />}
-                          <SchoolCard school={s} />
-                        </React.Fragment>
-                      ))}
-                    </ThemedView>
-                  </>
-                )}
+                {/* On-post schools: never listed here, always the official finder */}
+                <ThemedView type="backgroundElement" style={[styles.card, styles.cardPadded]}>
+                  <ThemedText style={styles.districtName}>On-post (DoDEA) schools</ThemedText>
+                  <ThemedText type="small" themeColor="textSecondary" style={{ lineHeight: 18 }}>
+                    {installation.oconus
+                      ? 'DoDEA runs schools at many overseas installations. Who can attend depends on command sponsorship and space.'
+                      : 'Only some U.S. installations have DoDEA schools.'}{' '}
+                    Check the official list for {installation.name}.
+                  </ThemedText>
+                  <LinkText url={DODEA_FINDER} label="Open the DoDEA school finder" />
+                  <LinkText url={SLO_FINDER} label="Find your School Liaison Officer" />
+                </ThemedView>
 
                 {/* Local district */}
-                {schoolInfo.localDistrict && (
+                {schoolInfo?.localDistrict && (
                   <>
                     <View style={styles.resultHeader}>
                       <View style={styles.localBadge}>
@@ -190,17 +173,13 @@ export default function SchoolsFinderScreen() {
                       <ThemedText style={styles.districtName}>
                         {schoolInfo.localDistrict}
                       </ThemedText>
-                      {schoolInfo.districtUrl && (
-                        <ThemedText type="small" themeColor="textSecondary">
-                          🌐 {schoolInfo.districtUrl}
-                        </ThemedText>
-                      )}
+                      {schoolInfo.districtUrl && <LinkText url={schoolInfo.districtUrl} />}
                     </ThemedView>
                   </>
                 )}
 
                 {/* SLO + notes */}
-                {(schoolInfo.sloNotes || schoolInfo.notes) && (
+                {(schoolInfo?.sloNotes || schoolInfo?.notes) && (
                   <ThemedView
                     type="backgroundElement"
                     style={[styles.card, styles.cardPadded, styles.notesCard]}>
@@ -213,24 +192,13 @@ export default function SchoolsFinderScreen() {
               </View>
             )}
 
-            {installation && !schoolInfo && (
-              <ThemedView type="backgroundElement" style={[styles.card, styles.cardPadded, styles.noDataCard]}>
-                <ThemedText style={styles.noDataIcon}>🔎</ThemedText>
-                <ThemedText style={styles.noDataTitle}>No Data for This Installation</ThemedText>
-                <ThemedText type="small" themeColor="textSecondary" style={{ textAlign: 'center', lineHeight: 18 }}>
-                  Contact the School Liaison Officer (SLO) at this installation for school
-                  information. Find SLO contacts at dodea.edu/Partnership/schoolliaison
-                </ThemedText>
-              </ThemedView>
-            )}
-
             {!installation && (
               <ThemedView type="backgroundElement" style={[styles.card, styles.cardPadded, styles.noDataCard]}>
                 <ThemedText style={styles.noDataIcon}>🏫</ThemedText>
                 <ThemedText style={styles.noDataTitle}>Select an Installation</ThemedText>
                 <ThemedText type="small" themeColor="textSecondary" style={{ textAlign: 'center', lineHeight: 18 }}>
-                  Search above to see on-post DoDEA schools or the local public
-                  school district for any installation.
+                  Search above to see school information and official links for your
+                  installation.
                 </ThemedText>
               </ThemedView>
             )}
@@ -246,7 +214,9 @@ export default function SchoolsFinderScreen() {
                 { icon: '🤝', name: 'MIC3 Compact',              url: 'mic3.net',                           desc: 'Military Interstate Children\'s Compact — all 50 states + DC' },
                 { icon: '📞', name: 'School Liaison Officers',   url: 'dodea.edu/Partnership/schoolliaison', desc: 'Find the SLO at your installation' },
               ].map((r) => (
-                <ThemedView key={r.name} type="backgroundElement" style={[styles.card, styles.resourceRow]}>
+                <Pressable key={r.name} accessibilityRole="link" onPress={() => openSite(r.url)}
+                  style={({ pressed }) => pressed && styles.pressed}>
+                <ThemedView type="backgroundElement" style={[styles.card, styles.resourceRow]}>
                   <ThemedText style={styles.resourceIcon}>{r.icon}</ThemedText>
                   <View style={{ flex: 1 }}>
                     <ThemedText style={styles.resourceName}>{r.name}</ThemedText>
@@ -254,6 +224,7 @@ export default function SchoolsFinderScreen() {
                     <ThemedText type="small" style={[styles.resourceUrl, { color: tc.primaryText }]}>{r.url}</ThemedText>
                   </View>
                 </ThemedView>
+                </Pressable>
               ))}
             </View>
           </>
@@ -310,9 +281,9 @@ export default function SchoolsFinderScreen() {
             <ThemedView type="backgroundElement" style={styles.blufBox}>
               <ThemedText style={[styles.blufTitle, { color: tc.accent }]}>KNOW YOUR RIGHTS</ThemedText>
               <ThemedText type="small" style={{ lineHeight: 18 }}>
-                Federal law and interstate compacts protect military children from losing
-                ground during PCS transitions. Schools that refuse these protections are
-                breaking the law — document everything and escalate to the SLO.
+                Federal law and an interstate compact help protect military children during
+                PCS moves. Which protections apply depends on your situation. If a school
+                refuses one, write down what happened and contact the SLO.
               </ThemedText>
             </ThemedView>
 
@@ -334,7 +305,7 @@ export default function SchoolsFinderScreen() {
                 { step: '1', text: 'Document the issue in writing — date, school, what was refused.' },
                 { step: '2', text: 'Contact your installation School Liaison Officer (SLO) immediately.' },
                 { step: '3', text: 'If unresolved, contact the MIC3 State Commissioner for the gaining state.' },
-                { step: '4', text: 'Contact your JAG office — McKinney-Vento violations are federal issues.' },
+                { step: '4', text: 'Contact your installation legal assistance office for advice.' },
                 { step: '5', text: 'File a complaint with the state Department of Education if necessary.' },
               ].map((s) => (
                 <ThemedView
@@ -403,19 +374,10 @@ const styles = StyleSheet.create({
 
   // Results
   resultHeader: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, paddingHorizontal: Spacing.one },
-  dodeaBadge: {
-    backgroundColor: Brand.primary + '22',
-    borderRadius: 99,
-    paddingHorizontal: Spacing.two,
-    paddingVertical: 4,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   // Explicit lineHeight on both badges so they scale with Settings > Text
   // Size — a bare fontSize alone doesn't, so at larger sizes the badge's
   // fixed padding stopped being enough room and its rounded border clipped
   // the letters.
-  dodeaBadgeText: { fontSize: 10, lineHeight: 13, fontWeight: '800', color: Brand.primary, letterSpacing: 0.6 },
   localBadge: {
     backgroundColor: '#2A9D8F22',
     borderRadius: 99,
@@ -425,19 +387,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   localBadgeText: { fontSize: 10, lineHeight: 13, fontWeight: '800', color: '#2A9D8F', letterSpacing: 0.6 },
-
-  schoolCard: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
-  schoolTypeBadge: {
-    borderRadius: Spacing.one,
-    paddingHorizontal: Spacing.one + 2,
-    paddingVertical: 3,
-    minWidth: 72,
-    alignItems: 'center',
-  },
-  schoolTypeBadgeText: { fontSize: 9, fontWeight: '800', letterSpacing: 0.5 },
-  schoolCardBody: { flex: 1, gap: 1 },
-  schoolName: { fontSize: 14, fontWeight: '600' },
-  schoolDivider: { height: StyleSheet.hairlineWidth, backgroundColor: 'rgba(128,128,128,0.15)', marginVertical: 4 },
 
   districtName: { fontSize: 15, fontWeight: '700' },
   notesCard: { backgroundColor: 'rgba(32,138,239,0.08)' },

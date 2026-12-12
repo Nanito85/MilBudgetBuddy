@@ -41,7 +41,7 @@ export const PCS_TRAVEL: ToolItem[] = [
   { id: 'dity',        icon: '📦', color: '#6A1B9A', title: 'Self-Move Pay (DITY/PPM)', description: 'How much the military pays you to move yourself — estimate your profit', route: '/dity-calculator',    available: true, tags: ['dity','ppm','move','truck'] },
   { id: 'tle',         icon: '🏨', color: '#00695C', title: 'TLA/TLE Reimbursement',   description: 'Hotel reimbursement during a PCS move — how many days and how much',     route: '/tle-calculator',     available: true, tags: ['tle','tla','lodging','hotel','pcs'] },
   { id: 'offbase',     icon: '🏠', color: '#1565C0', title: 'Off-Base vs Barracks',    description: 'BAH eligibility by grade — break-even rent and net savings analysis',    route: '/offbase-calculator', available: true, tags: ['barracks','off base','bah','housing','rent'] },
-  { id: 'schools',     icon: '🏫', color: '#5C3D11', title: 'Schools Finder',           description: 'Find and compare rated schools near military installations',              route: '/schools-finder',     available: true, tags: ['schools','education','pcs','kids','family'] },
+  { id: 'schools',     icon: '🏫', color: '#5C3D11', title: 'Schools Finder',           description: 'School districts near bases, moving checklist, and your rights',              route: '/schools-finder',     available: true, tags: ['schools','education','pcs','kids','family'] },
 ];
 
 export const BUDGET_WEALTH: ToolItem[] = [

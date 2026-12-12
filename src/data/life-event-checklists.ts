@@ -79,7 +79,7 @@ export const LIFE_EVENTS: Record<LifeEventType, LifeEventMeta> = {
       { id: 'dep_poa', label: 'Establish Power of Attorney for spouse / family', category: 'admin' },
       { id: 'dep_sgli', label: 'Verify SGLI beneficiaries are up to date', category: 'benefits' },
       { id: 'dep_sdp', label: 'Enroll in Savings Deposit Program (10% APR, up to $10k)', category: 'finance' },
-      { id: 'dep_scra', label: 'Notify lenders of deployment for SCRA 6% rate cap', category: 'finance' },
+      { id: 'dep_scra', label: 'Debts from before active duty? Ask lenders in writing for the SCRA 6% cap', category: 'finance' },
       { id: 'dep_bank', label: 'Notify bank of deployment to prevent fraud holds', category: 'finance' },
       { id: 'dep_autopay', label: 'Set up auto-pay for all recurring bills', category: 'finance' },
       { id: 'dep_czte', label: 'Verify Combat Zone Tax Exclusion is activated', category: 'finance' },
