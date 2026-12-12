@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Brand, Spacing } from '@/constants/theme';
-import { BAH_PARTIAL, getBahRate, hasBahData, PayGrade } from '@/data/bah-rates';
+import { getBahRate, getPartialBah, hasBahData, PayGrade } from '@/data/bah-rates';
 import { Installation, getInstallationByZip, searchInstallations } from '@/data/installations';
 import { useThemeColors } from '@/hooks/use-theme';
 import { useUserStore } from '@/store/user.store';
@@ -79,8 +79,8 @@ export default function OffbaseCalculatorScreen() {
   const offbaseMonthlyCost = rent + utils + commute;
   const offbaseNet = bah - offbaseMonthlyCost;
   // Barracks residents (no dependents, government single-type quarters) receive
-  // Partial BAH only — a flat $50.10/mo, not the full off-base rate — per JTR.
-  const barracksBah = BAH_PARTIAL;
+  // Partial BAH only (by grade), not the full off-base rate — per JTR.
+  const barracksBah = getPartialBah(grade);
   const breakEvenMonths = offbaseNet > 0 ? Math.ceil(setup / offbaseNet) : null;
 
   const isRequired = BARRACKS_REQUIRED.includes(grade);
@@ -316,7 +316,7 @@ export default function OffbaseCalculatorScreen() {
         <ThemedView type="backgroundElement" style={styles.card}>
           <ThemedText style={[styles.cardLabel, { color: tc.tactical }]}>HOUSING TIPS FOR SINGLE SMs</ThemedText>
           {[
-            `E1–E3 in the barracks receive Partial BAH only ($${BAH_PARTIAL.toFixed(2)}/mo flat) — not full BAH — unless you have dependents.`,
+            `E1–E3 in the barracks receive Partial BAH only ($${getPartialBah(grade).toFixed(2)}/mo) — not full BAH — unless you have dependents.`,
             'E4: Request a BAH waiver from your unit commander if housing is unavailable on-post.',
             'E5+: You are entitled to BAH without dependents. Move off-base to start building housing equity.',
             'Roommate strategy: Split a 2BR apartment with another SM — each gets full BAH, costs cut in half.',

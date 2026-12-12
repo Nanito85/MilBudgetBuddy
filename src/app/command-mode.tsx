@@ -220,11 +220,11 @@ export default function CommandModeScreen() {
   ${row('BAH (Housing Allowance)', fmt(breakdown.bah))}
   ${row('BAS (Subsistence Allowance)', fmt(breakdown.bas))}
   ${breakdown.colaTracked ? row('COLA (Cost-of-Living Allowance)', fmt(breakdown.cola)) : ''}
-  ${breakdown.isDeployed ? row('Imminent Danger Pay (IDP)', fmt(breakdown.idp)) : ''}
+  ${breakdown.isDeployed ? row('Danger Pay (IDP / HFP)', fmt(breakdown.idp)) : ''}
   ${breakdown.familySeparated ? row('Family BAH', fmt(breakdown.familyBah)) : ''}
   ${breakdown.familySeparated ? row('Family Separation Allowance (FSA)', fmt(breakdown.fsa)) : ''}
   ${breakdown.alsoGsCivilian ? row('GS Civilian Pay', fmt(breakdown.gsGrossMonthly)) : ''}
-  ${breakdown.specialPays > 0 ? specialPays.map((p) => row('· ' + (p.customLabel ?? SPECIAL_PAY_LABELS[p.type]), fmt(p.monthlyAmount))).join('') : ''}
+  ${breakdown.specialPays > 0 ? specialPays.filter((p) => !(breakdown.isDeployed && p.type === 'hostile_fire')).map((p) => row('· ' + (p.customLabel ?? SPECIAL_PAY_LABELS[p.type]), fmt(p.monthlyAmount))).join('') : ''}
   ${breakdown.extraIncomeItems.map((i) => row('· ' + i.label, fmt(i.amount))).join('')}
   ${breakdown.vaDisability > 0 ? row(`VA Disability Compensation (${vaDisabilityPercent}%, tax-free)`, fmt(breakdown.vaDisability)) : ''}
   ${spouseIncome > 0 ? row('Spouse / Household Income', fmt(spouseIncome)) : ''}
@@ -386,7 +386,7 @@ export default function CommandModeScreen() {
                 <Row label="COLA (Cost-of-Living Allowance)" value={fmt(breakdown.cola)} />
               )}
               {breakdown.isDeployed && (
-                <Row label="Imminent Danger Pay (IDP)" value={fmt(breakdown.idp)} />
+                <Row label="Danger Pay (IDP / HFP)" value={fmt(breakdown.idp)} />
               )}
               {breakdown.familySeparated && (
                 <>
@@ -401,7 +401,7 @@ export default function CommandModeScreen() {
               {breakdown.specialPays > 0 && (
                 <>
                   <Divider label="SPECIAL PAYS" />
-                  {specialPays.map((p) => (
+                  {specialPays.filter((p) => !(breakdown.isDeployed && p.type === 'hostile_fire')).map((p) => (
                     <Row
                       key={p.id}
                       label={(p.customLabel ?? SPECIAL_PAY_LABELS[p.type])}

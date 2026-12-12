@@ -7,11 +7,11 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Brand, Spacing } from '@/constants/theme';
 import { estimateAnnualFedTax, ficaMonthly } from '@/data/federal-tax';
+import { useProfileLES } from '@/features/home/hooks/useProfileLES';
 import { useThemeColors } from '@/hooks/use-theme';
 import { useUserStore } from '@/store/user.store';
+import { IDP_MONTHLY } from '@/data/deployment-locations';
 
-// FY2026 hostile fire / IDP
-const IDP_MONTHLY = 225;
 // Savings Deposit Program: 10% annual on deposits up to $10,000
 const SDP_RATE = 0.10;
 
@@ -63,14 +63,26 @@ export default function DeploymentSavingsScreen() {
   const [czte, setCzte]           = useState(true);
   const [idp,  setIdp]            = useState(true);
   const [months, setMonths]       = useState(9);
-  const [basePay, setBasePay]     = useState(2500);
+  const profileLES = useProfileLES();
+  const [basePay, setBasePay]     = useState(() => Math.round(profileLES?.basePay || 2500));
   const [homeCosts, setHomeCosts] = useState(1200);
   const [goal, setGoal]           = useState(10000);
 
-  const specialPaysTotal = useUserStore((s) => s.specialPays).reduce((s, p) => s + p.monthlyAmount, 0);
+  const specialPays = useUserStore((s) => s.specialPays);
+  const hasDependents = useUserStore((s) => s.hasSpouse || (s.numChildren ?? 0) > 0);
 
-  const idpMonthly  = idp ? IDP_MONTHLY : 0;
-  const deployIncome  = basePay + idpMonthly + specialPaysTotal;
+  // Hostile Fire Pay and IDP are one entitlement: with the toggle on, count the higher once.
+  const hostileFire = specialPays.filter((p) => p.type === 'hostile_fire').reduce((s, p) => s + p.monthlyAmount, 0);
+  const specialPaysTotal = specialPays.reduce((s, p) => s + p.monthlyAmount, 0) - (idp ? hostileFire : 0);
+  const idpMonthly  = idp ? Math.max(IDP_MONTHLY, hostileFire) : 0;
+
+  // Allowances keep coming while deployed, so they belong in income next to the
+  // home expenses they pay for. None of them are taxable.
+  const bah = Math.round(profileLES?.bah ?? 0);
+  const bas = Math.round(profileLES?.bas ?? 0);
+  const fsa = hasDependents && months > 1 ? 300 : 0;
+  const taxableIncome = basePay + idpMonthly + specialPaysTotal;
+  const deployIncome  = taxableIncome + bah + bas + fsa;
   const deployExpenses = homeCosts;
 
   // Take-home math, so deployment and home are compared on the same footing.
@@ -78,9 +90,9 @@ export default function DeploymentSavingsScreen() {
   // zone, basic pay and IDP are excluded from income tax (enlisted; officers have a cap this screen
   // does not model), FICA is still withheld.
   const monthlyFedTax = (gross: number) => estimateAnnualFedTax(gross * 12, false, 0) / 12;
-  const taxDeployed = czte ? 0 : monthlyFedTax(deployIncome);
-  const taxSavings  = czte ? monthlyFedTax(deployIncome) : 0; // tax avoided vs. paying on the same income
-  const fica = ficaMonthly(deployIncome);
+  const taxDeployed = czte ? 0 : monthlyFedTax(taxableIncome);
+  const taxSavings  = czte ? monthlyFedTax(taxableIncome) : 0; // tax avoided vs. paying on the same income
+  const fica = ficaMonthly(taxableIncome);
 
   const deployMonthlySavings = deployIncome - taxDeployed - fica - deployExpenses;
   const totalSavings = deployMonthlySavings * months;
@@ -142,7 +154,7 @@ export default function DeploymentSavingsScreen() {
             <View style={styles.toggleInfo}>
               <ThemedText style={[styles.toggleTitle, { color: tc.textPrimary }]}>Hostile Fire / IDP</ThemedText>
               <ThemedText style={[styles.toggleDesc, { color: tc.textHint }]}>
-                Imminent Danger Pay: $225/month for qualifying locations.
+                Imminent Danger Pay: up to $275/month for qualifying locations.
               </ThemedText>
             </View>
             <Switch
@@ -167,7 +179,10 @@ export default function DeploymentSavingsScreen() {
         <ThemedView type="backgroundElement" style={styles.card}>
           <ThemedText style={[styles.cardLabel, { color: tc.tactical }]}>MONTHLY INCOME BREAKDOWN</ThemedText>
           <Row label="Base pay" value={fmt(basePay)} />
-          {idp && <Row label="IDP / Hostile Fire Pay" value={fmt(IDP_MONTHLY)} color={Brand.success} />}
+          {idp && <Row label="IDP / Hostile Fire Pay" value={fmt(idpMonthly)} color={Brand.success} />}
+          {bah > 0 && <Row label="BAH (from profile)" value={fmt(bah)} />}
+          {bas > 0 && <Row label="BAS (from profile)" value={fmt(bas)} />}
+          {fsa > 0 && <Row label="Family Separation Allowance" value={fmt(fsa)} />}
           {specialPaysTotal > 0 && <Row label="Special pays (from profile)" value={fmt(specialPaysTotal)} />}
           {czte && <Row label="Federal tax avoided (CZTE)" value={fmt(taxSavings)} color={Brand.success} sub="estimated, already counted in your surplus" />}
           <View style={[styles.divider, { backgroundColor: tc.borderColor }]} />
@@ -250,7 +265,7 @@ export default function DeploymentSavingsScreen() {
           <ThemedText style={[styles.cardLabel, { color: tc.tactical }]}>CZTE MONEY MOVES</ThemedText>
           {[
             'Max your Roth IRA during deployment — CZTE pay does NOT count toward MAGI for Roth eligibility.',
-            'Increase TSP to the combat zone limit ($72K/yr) — all contributions while in CZ are tax-free.',
+            'Consider raising TSP. Roth stays capped at the yearly limit; only traditional tax-exempt combat pay can go above it. Earnings on those traditional dollars are taxed later.',
             'Pay down high-interest debt aggressively — you have zero expense friction.',
             'Build your 6-month emergency fund if you haven\'t already.',
           ].map((tip, i) => (
@@ -263,7 +278,7 @@ export default function DeploymentSavingsScreen() {
 
         <ThemedView type="backgroundElement" style={styles.disclaimer}>
           <ThemedText style={[styles.disclaimerText, { color: tc.textMuted }]}>
-            Estimates only. Tax savings depend on your actual bracket, filing status, and deployment orders. Verify SDP eligibility with your finance office. IDP rates per DoD FY2026.
+            Estimates only. Tax savings depend on your actual bracket, filing status, and deployment orders. Verify SDP eligibility with your finance office. Danger pay rates effective October 2026.
           </ThemedText>
         </ThemedView>
 

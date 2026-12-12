@@ -56,7 +56,17 @@ export const BAH_EFFECTIVE_DATE = '2026-01-01';
 // single-type quarters (barracks) and therefore aren't authorized full BAH.
 // Flat rate — does not vary by grade or location. Unchanged from 2025 to 2026.
 // Source: JTR Ch. 10, Table 10-2 / DoD FY2026 BAH release.
-export const BAH_PARTIAL = 50.10;
+// Partial BAH by pay grade (monthly). Unchanged from year to year.
+const PARTIAL_BAH_BY_GRADE: Record<string, number> = {
+  E1: 6.90, E2: 7.20, E3: 7.80, E4: 8.10, E5: 8.70, E6: 9.90, E7: 12.00, E8: 15.30, E9: 18.60,
+  W1: 13.80, W2: 15.90, W3: 20.70, W4: 25.20, W5: 25.20,
+  O1: 13.20, O1E: 13.20, O2: 17.70, O2E: 17.70, O3: 22.20, O3E: 22.20,
+  O4: 26.70, O5: 33.00, O6: 39.60, O7: 50.70, O8: 50.70, O9: 50.70, O10: 50.70,
+};
+
+export function getPartialBah(grade: PayGrade): number {
+  return PARTIAL_BAH_BY_GRADE[grade] ?? 0;
+}
 
 // [withDep, withoutDep] — 24 entries in GRADE_INDEX order
 const RAW: Record<string, Array<[number, number]>> = {

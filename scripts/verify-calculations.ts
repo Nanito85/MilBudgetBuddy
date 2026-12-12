@@ -602,13 +602,13 @@ console.log('\n[17] Reserve/Guard pay audit — drill pay, AT days, retirement H
   assertTrue(brsPointsExample > 0, 'Points-based reserve retirement estimate (points/360 × BRS 2.0% × High-3) computes a positive monthly amount');
 
   // CZTE (26 U.S.C. §112): enlisted/warrant get full basic pay excluded;
-  // commissioned officers are capped at E-9 max basic pay + $225 IDP. The
+  // commissioned officers are capped at E-9 max basic pay + $275 IDP. The
   // Reserve Hub's Mobilization tab previously excluded 100% of an officer's
   // basic pay too, overstating their shown combat-zone tax savings.
   const o6BasicPay = getBasicPay('O6', 22);
   const e9Max = getBasicPay('E9', 40);
   const o6Excluded = calcCzteExcludedBasicPay(o6BasicPay, true);
-  assertEqual(o6Excluded, Math.min(o6BasicPay, e9Max + 225), 'O6 CZTE-excluded basic pay is capped at E9 max + $225 IDP, not O6\'s full basic pay');
+  assertEqual(o6Excluded, Math.min(o6BasicPay, e9Max + 275), 'O6 CZTE-excluded basic pay is capped at E9 max + $275 IDP, not O6\'s full basic pay');
   assertTrue(o6Excluded < o6BasicPay, 'O6 (well above the E9+IDP cap) has LESS than their full basic pay excluded under CZTE — confirms the officer cap actually binds');
 
   const e5BasicPay = getBasicPay('E5', 6);

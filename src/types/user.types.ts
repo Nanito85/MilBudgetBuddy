@@ -150,7 +150,7 @@ export const GUARD_DUTY_STATUS_FIELD_HINT =
 
 // Where the member currently lives — determines their actual BAH entitlement.
 // 'off_base'              → full BAH (with or without dependents) based on rank/MHA
-// 'barracks'               → Partial BAH only (flat $50.10/mo); government single-type
+// 'barracks'               → Partial BAH only (by pay grade); government single-type
 //                            quarters, no dependents
 // 'on_base_family_housing' → no BAH; housing is provided in-kind
 export type HousingStatus = 'off_base' | 'barracks' | 'on_base_family_housing';
@@ -163,7 +163,7 @@ export const HOUSING_STATUS_LABELS: Record<HousingStatus, string> = {
 
 export const HOUSING_STATUS_DESCRIPTIONS: Record<HousingStatus, string> = {
   off_base: 'You receive full BAH based on your rank, dependency status, and duty station.',
-  barracks: 'You receive Partial BAH only — a flat $50.10/month, regardless of rank or location.',
+  barracks: 'You receive Partial BAH only: a small monthly amount set by pay grade ($6.90 to $50.70).',
   on_base_family_housing: 'You receive no BAH — housing is provided in place of the allowance.',
 };
 
@@ -266,7 +266,7 @@ export interface UserPreferences {
   dependentsMhaZip?: string; // BAH zip for where dependents actually live
   // Deployment / hazard pay — a member currently deployed to (or stationed
   // afloat/TDY in) a DoD-designated Imminent Danger Pay area draws IDP
-  // ($225/mo flat) regardless of location within that area; a subset of
+  // ($275/mo for a full month) regardless of location within that area; a subset of
   // those areas are also actual Combat Zones (26 U.S.C. §112), which
   // additionally excludes basic pay from federal income tax (enlisted/WO:
   // all of it; officers: capped at E-9 max + IDP). See
@@ -373,7 +373,7 @@ export const SPECIAL_PAY_RANGES: Record<SpecialPayType, string> = {
   sdap: '$75–$600/mo',
   hazardous_hdip: '$150–$250/mo',
   sea_pay: '$100–$805/mo',
-  hostile_fire: '$225/mo',
+  hostile_fire: '$275 IDP or $450 HFP/mo',
   nuclear: '$170–$1,000/mo',
   foreign_language_bonus: '$50–$1,000/mo',
   assignment_incentive: 'varies',

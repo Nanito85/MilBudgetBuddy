@@ -1,4 +1,4 @@
-import { BAH_PARTIAL, getBahRate, PayGrade } from '@/data/bah-rates';
+import { getBahRate, getPartialBah, PayGrade } from '@/data/bah-rates';
 import { getBAS } from '@/data/bas-rates';
 import { getBasicPay, getHigh3Average } from '@/data/basic-pay-rates';
 import { getConusCola } from '@/data/conus-cola';
@@ -134,7 +134,7 @@ export interface LESBreakdown {
   // Deployment / hazard pay — see data/deployment-locations.ts. isDeployed
   // reflects whether it actually applied (false for a retiree/civilian or
   // an unrecognized location, even if the member toggled the switch on).
-  // idp is the flat $225/mo Imminent Danger Pay; czteExcluded is the amount
+  // idp is the monthly danger pay (IDP, or HFP if that is higher); czteExcluded is the amount
   // of basePay excluded from federal (and state) income tax this month
   // because the location is an actual Combat Zone, not just IDP-only.
   isDeployed: boolean;
@@ -254,7 +254,7 @@ interface HousingResult {
 // OHA (government housing provided in-kind); OCONUS "barracks"/unaccompanied
 // government quarters get no OHA either — Partial OHA is a distinct, much
 // smaller stipend this app doesn't have data for, so 0 is shown rather than a
-// wrong number borrowed from the CONUS BAH_PARTIAL table.
+// wrong number borrowed from the CONUS Partial BAH table.
 function resolveHousing(
   mhaZip: string | undefined,
   dutyStationId: string | undefined,
@@ -265,7 +265,7 @@ function resolveHousing(
   if (housingStatus === 'on_base_family_housing') return { amount: 0, isOha: false, approximate: false, resolved: true };
 
   if (mhaZip) {
-    if (housingStatus === 'barracks') return { amount: BAH_PARTIAL, isOha: false, approximate: false, resolved: true };
+    if (housingStatus === 'barracks') return { amount: getPartialBah(payGrade as PayGrade), isOha: false, approximate: false, resolved: true };
     const rate = getBahRate(mhaZip, payGrade as PayGrade, hasDependents);
     return { amount: rate ?? 0, isOha: false, approximate: false, resolved: rate != null };
   }
@@ -479,7 +479,7 @@ export function calcLES(inputs: LESInputs): LESBreakdown {
     }
   }
 
-  // Deployment / hazard pay — flat $225/mo IDP for any DoD-designated
+  // Deployment / hazard pay — monthly IDP for any DoD-designated
   // Imminent Danger Pay area, plus (for the subset of those areas that are
   // actual Combat Zones under 26 U.S.C. §112) a federal — and, following
   // the same treatment, state — income tax exclusion on basic pay: all of
@@ -489,7 +489,8 @@ export function calcLES(inputs: LESInputs): LESBreakdown {
   // retiree or pure civilian, or to a location this app doesn't recognize.
   const deploymentActive = !isRetired && !isCivilianOnly && !!isDeployed;
   const deploymentLoc = deploymentActive ? getDeploymentLocation(deploymentLocationId) : undefined;
-  const idp = deploymentLoc ? IDP_MONTHLY : 0;
+  // A member who listed Hostile Fire Pay gets the higher of the two, not both.
+  const idp = deploymentLoc ? Math.max(IDP_MONTHLY, hostileFireTotal) : 0;
   const isCzte = deploymentLoc?.zoneType === 'czte';
   const czteExcluded = isCzte ? calcCzteExcludedBasicPay(basePay, payGrade.startsWith('O')) : 0;
 

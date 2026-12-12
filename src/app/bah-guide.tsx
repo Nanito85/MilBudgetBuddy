@@ -15,7 +15,7 @@ import { BranchRegNote } from '@/components/BranchRegNote';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Brand, Spacing } from '@/constants/theme';
-import { BAH_PARTIAL, getBahRate, hasBahData, PayGrade } from '@/data/bah-rates';
+import { getBahRate, getPartialBah, hasBahData, PayGrade } from '@/data/bah-rates';
 import { Installation, getInstallationByZip, searchInstallations } from '@/data/installations';
 import { OhaLocation, searchOhaLocations } from '@/data/oha-locations';
 import { getOhaLocationRates, getOhaRate, getOhaTotalCeiling, isOhaDataStale, OHA_DATA_QUARTER } from '@/data/oha-rates';
@@ -67,10 +67,10 @@ function getEligibility(grade: PayGrade, depStatus: DepStatus, tc: { success: st
     return {
       eligible: false,
       status:   'required_barracks',
-      summary:  `NOT ELIGIBLE FOR FULL BAH — E1–E3 without dependents must live in the barracks (Partial BAH only, $${BAH_PARTIAL.toFixed(2)}/mo).`,
+      summary:  `NOT ELIGIBLE FOR FULL BAH — E1–E3 without dependents must live in the barracks (Partial BAH only, $${getPartialBah(grade).toFixed(2)}/mo).`,
       details: [
         'Grades E1, E2, and E3 without dependents are required to live in barracks when adequate quarters are available.',
-        `You receive Partial BAH instead of full BAH — a flat $${BAH_PARTIAL.toFixed(2)}/month, the same for every grade and location. It is not meant to cover rent; it offsets incidental costs.`,
+        `You receive Partial BAH instead of full BAH — $${getPartialBah(grade).toFixed(2)}/month for your grade, the same at every location. It is not meant to cover rent; it offsets incidental costs.`,
         'Exception: If the barracks are full or not up to standard, you may receive full BAH — ask your housing office.',
         'Once you have dependents (spouse or child), you are entitled to full BAH regardless of rank.',
       ],

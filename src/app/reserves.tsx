@@ -602,7 +602,7 @@ export default function ReservesScreen() {
                 { item: 'BAS ($476.95 enlisted / $328.48 officer)', value: '2026' },
                 { item: 'TRICARE Prime / Select (no premium)', value: 'You + family' },
                 { item: 'Combat zone tax exclusion', value: 'If deployed to CZ' },
-                { item: 'Hostile Fire / Imminent Danger Pay', value: '+$225/mo in HFP zone' },
+                { item: 'Hostile Fire / Imminent Danger Pay', value: '+$275/mo IDP or $450/mo HFP' },
                 { item: 'Family Separation Allowance', value: '+$300/mo if separated from family' },
                 { item: 'TSP matching resumes (BRS members)', value: 'Up to 5% match' },
               ].map((item, i) => (

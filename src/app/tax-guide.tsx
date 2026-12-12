@@ -40,14 +40,18 @@ const SECTIONS: TaxSection[] = [
     body:
       'Enlisted members and warrant officers: 100% of basic pay earned in a CZ month is excluded. Officers: capped at the highest enlisted pay plus special pays (e.g., hostile fire pay).\n\n' +
       'A month counts if you serve even one day in the combat zone. Hospitalization from CZ wounds also qualifies.\n\n' +
-      'CURRENT DESIGNATED COMBAT ZONES (examples):\n' +
-      '• Arabian Peninsula (Afghanistan, Kuwait, Oman, Qatar, Bahrain, UAE, Jordan, Djibouti, Yemen)\n' +
+      'CURRENT COMBAT ZONES AND AREAS TREATED THE SAME (examples):\n' +
+      '• Arabian Peninsula area: Iraq, Kuwait, Saudi Arabia, Oman, Bahrain, Qatar, UAE and nearby waters\n' +
+      '• Direct support areas, including Jordan and Lebanon\n' +
+      '• Afghanistan area and its support areas, including Djibouti and Yemen\n' +
+      '• Kosovo area\n' +
       '• Sinai Peninsula\n' +
-      '• Kosovo area (Operation Joint Guard/Noble Eagle overlap)\n\n' +
+      '• Kenya, Mali, Burkina Faso and Chad (from July 2025)\n' +
+      'Check irs.gov for the current list.\n\n' +
       'TAX-FREE PAYS DURING CZ SERVICE:\n' +
       '• Basic pay (enlisted: 100% | officers: capped)\n' +
       '• SRB / reenlistment bonuses earned during CZ month\n' +
-      '• Imminent Danger / Hostile Fire Pay ($225/mo)\n' +
+      '• Imminent Danger Pay ($275/mo) or Hostile Fire Pay ($450/mo)\n' +
       '• TSP contributions: can contribute to Roth TSP from tax-free combat pay — powerful because the gains come out tax-free too',
     tip: 'If you contribute to Roth TSP from combat zone pay, those contributions AND their earnings are never taxed. Maximize Roth TSP contributions in CZ months.',
   },
