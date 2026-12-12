@@ -6,6 +6,7 @@ import { ThemedText } from '@/components/themed-text';
 import { Brand, Fonts, Spacing } from '@/constants/theme';
 import { BASIC_PAY_DATA_YEAR } from '@/data/basic-pay-rates';
 import { getStateTaxInfo, RETIREMENT_TAX_EXEMPT_STATES } from '@/data/state-tax';
+import { FontOverride } from '@/components/font-override';
 import { EditPayModal } from '@/features/home/components/EditPayModal';
 import { LESBreakdown, fmtPay } from '@/features/home/utils/lesCalc';
 import { useUserStore } from '@/store/user.store';
@@ -462,7 +463,9 @@ export function PaySummaryCard({ breakdown }: Props) {
         </View>
       )}
 
-      <EditPayModal visible={showEdit} onClose={() => setShowEdit(false)} />
+      <FontOverride.Provider value={null}>
+        <EditPayModal visible={showEdit} onClose={() => setShowEdit(false)} />
+      </FontOverride.Provider>
     </TacticalCard>
   );
 }

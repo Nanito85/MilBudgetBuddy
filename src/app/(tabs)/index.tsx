@@ -8,6 +8,8 @@ import { TutorialModal } from '@/components/TutorialModal';
 
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { FontOverride } from '@/components/font-override';
+import { useHomeFont } from '@/features/home/hooks/useHomeFont';
 import { BottomTabInset, Brand, Spacing } from '@/constants/theme';
 import { BudgetCard } from '@/features/home/components/BudgetCard';
 import { DashboardHeader } from '@/features/home/components/DashboardHeader';
@@ -244,338 +246,345 @@ export default function DashboardScreen() {
     return monthlyCompensation(vaDisabilityPercent, hasSpouse, numChildren);
   }, [vaDisabilityPercent, hasSpouse, numChildren]);
 
+  const homeFont = useHomeFont();
+
   return (
-    <ThemedView style={styles.container}>
-      <TutorialModal
-        visible={showTutorial}
-        onDismiss={() => {
-          setShowTutorial(false);
-          setHasSeenTutorial();
-        }}
-      />
-      <DashboardHeader
-        branch={branch}
-        payGrade={payGrade}
-        rankVariant={rankVariant}
-        lastName={lastName}
-        nickname={nickname}
-        greetingStyle={greetingStyle}
-      />
-
-      <ScrollView
-        contentContainerStyle={[styles.content, { paddingBottom: BottomTabInset + Spacing.five }]}
-        showsVerticalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
-        keyboardDismissMode="on-drag">
-
-        {/* ── PERSONNEL PROFILE CARD ───────────────────────────────── */}
-        {payGrade ? (
-          <Pressable accessibilityRole="button"
-            onPress={() => router.push('/profile' as any)}
-            style={({ pressed }) => [styles.personnelCard, { backgroundColor: tc.surface, borderColor: tc.borderColor }, pressed && { opacity: 0.85 }]}>
-            <View style={styles.personnelLeft}>
-              <ThemedText style={[styles.personnelRank, { color: tc.accent }]}>{rankAbbrev || payGrade}</ThemedText>
-              <ThemedText style={[styles.personnelName, { color: tc.textPrimary }]}>{lastName?.toUpperCase() || nickname?.toUpperCase() || 'SERVICEMEMBER'}</ThemedText>
-              <ThemedText style={[styles.personnelBranch, { color: tc.textHint }]}>
-                {branch ? BRANCH_LABELS[branch] : '—'}{serviceStatus ? ` · ${serviceStatus.toUpperCase()}` : ''}
-              </ThemedText>
-            </View>
-            <View style={styles.personnelRight}>
-              <View style={styles.personnelStat}>
-                <ThemedText style={[styles.personnelStatVal, { color: tc.textPrimary }]}>{yos}</ThemedText>
-                <ThemedText style={[styles.personnelStatLabel, { color: tc.textMuted }]}>YOS</ThemedText>
-              </View>
-              {numChildren > 0 && (
-                <View style={styles.personnelStat}>
-                  <ThemedText style={[styles.personnelStatVal, { color: tc.textPrimary }]}>{numChildren}</ThemedText>
-                  <ThemedText style={[styles.personnelStatLabel, { color: tc.textMuted }]}>DEPS</ThemedText>
-                </View>
-              )}
-              <View style={styles.personnelEditBtn}>
-                <ThemedText style={[styles.personnelEditText, { color: tc.tactical }]}>EDIT ›</ThemedText>
-              </View>
-            </View>
-            {installationName ? (
-              <View style={styles.personnelStation}>
-                <ThemedText style={[styles.personnelStationText, { color: tc.textMuted }]}>📍 {installationName}</ThemedText>
-              </View>
-            ) : null}
-          </Pressable>
-        ) : (
-          !editProfileDismissed && serviceStatus !== 'civilian' && (
-            <View style={styles.editProfileRow}>
-              <Pressable accessibilityRole="button"
-                onPress={() => router.push('/profile' as any)}
-                style={({ pressed }) => [styles.editProfileChip, { backgroundColor: tc.surfaceInner, borderColor: tc.borderColor }, pressed && { opacity: 0.75 }]}>
-                <ThemedText style={[styles.editProfileText, { color: tc.textSecondary }]}>✏️  Set Up Profile</ThemedText>
-              </Pressable>
-              <Pressable accessibilityRole="button" accessibilityLabel="Dismiss" onPress={() => setEditProfileDismissed(true)} hitSlop={10} style={styles.editProfileClose}>
-                <ThemedText style={[styles.editProfileCloseText, { color: tc.textMuted }]}>✕</ThemedText>
-              </Pressable>
-            </View>
-          )
-        )}
-
-        {/* ── PAY STATEMENT ─────────────────────────────────────────── */}
-        <View style={styles.section}>
-          <SectionHeader
-            label={breakdown?.isRetiredPay ? 'RETIRED PAY' : breakdown?.isDrillPay ? 'DRILL PAY STATEMENT' : 'PAY STATEMENT'}
-            accentColor={Brand.accent}
-            route="/pay-chart"
-            routeLabel="PAY CHART"
+    <FontOverride.Provider value={homeFont}>
+      <ThemedView style={styles.container}>
+        {/* Popups keep the system font. */}
+        <FontOverride.Provider value={null}>
+          <TutorialModal
+            visible={showTutorial}
+            onDismiss={() => {
+              setShowTutorial(false);
+              setHasSeenTutorial();
+            }}
           />
-          {breakdown ? (
-            <>
-              <PaySummaryCard breakdown={breakdown} />
-              {/* Drill pay posts a few days after each drill weekend, not on
-                  the 1st/15th schedule, so the countdown doesn't apply. */}
-              {!breakdown.isDrillPay && (
-                <PayDayCountdown netPay={breakdown.netPay} isRetired={breakdown.isRetiredPay} />
-              )}
-            </>
-          ) : (
+        </FontOverride.Provider>
+        <DashboardHeader
+          branch={branch}
+          payGrade={payGrade}
+          rankVariant={rankVariant}
+          lastName={lastName}
+          nickname={nickname}
+          greetingStyle={greetingStyle}
+        />
+
+        <ScrollView
+          contentContainerStyle={[styles.content, { paddingBottom: BottomTabInset + Spacing.five }]}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag">
+
+          {/* ── PERSONNEL PROFILE CARD ───────────────────────────────── */}
+          {payGrade ? (
             <Pressable accessibilityRole="button"
               onPress={() => router.push('/profile' as any)}
-              style={({ pressed }) => [styles.setupPrompt, { backgroundColor: tc.surface }, pressed && { opacity: 0.8 }]}>
-              <View style={styles.setupLeft}>
-                <ThemedText style={styles.setupIcon}>🪖</ThemedText>
-              </View>
-              <View style={styles.setupRight}>
-                <ThemedText type="label" style={[styles.setupTitle, { color: tc.accent }]}>SET UP YOUR PROFILE</ThemedText>
-                <ThemedText type="small" style={[styles.setupBody, { color: tc.textSecondary }]}>
-                  Enter your rank and duty station to see your personalized pay breakdown.
+              style={({ pressed }) => [styles.personnelCard, { backgroundColor: tc.surface, borderColor: tc.borderColor }, pressed && { opacity: 0.85 }]}>
+              <View style={styles.personnelLeft}>
+                <ThemedText style={[styles.personnelRank, { color: tc.accent }]}>{rankAbbrev || payGrade}</ThemedText>
+                <ThemedText style={[styles.personnelName, { color: tc.textPrimary }]}>{lastName?.toUpperCase() || nickname?.toUpperCase() || 'SERVICEMEMBER'}</ThemedText>
+                <ThemedText style={[styles.personnelBranch, { color: tc.textHint }]}>
+                  {branch ? BRANCH_LABELS[branch] : '—'}{serviceStatus ? ` · ${serviceStatus.toUpperCase()}` : ''}
                 </ThemedText>
-                <View style={styles.setupCta}>
-                  <ThemedText style={styles.setupCtaText}>COMPLETE PROFILE →</ThemedText>
+              </View>
+              <View style={styles.personnelRight}>
+                <View style={styles.personnelStat}>
+                  <ThemedText style={[styles.personnelStatVal, { color: tc.textPrimary }]}>{yos}</ThemedText>
+                  <ThemedText style={[styles.personnelStatLabel, { color: tc.textMuted }]}>YOS</ThemedText>
                 </View>
+                {numChildren > 0 && (
+                  <View style={styles.personnelStat}>
+                    <ThemedText style={[styles.personnelStatVal, { color: tc.textPrimary }]}>{numChildren}</ThemedText>
+                    <ThemedText style={[styles.personnelStatLabel, { color: tc.textMuted }]}>DEPS</ThemedText>
+                  </View>
+                )}
+                <View style={styles.personnelEditBtn}>
+                  <ThemedText style={[styles.personnelEditText, { color: tc.tactical }]}>EDIT ›</ThemedText>
+                </View>
+              </View>
+              {installationName ? (
+                <View style={styles.personnelStation}>
+                  <ThemedText style={[styles.personnelStationText, { color: tc.textMuted }]}>📍 {installationName}</ThemedText>
+                </View>
+              ) : null}
+            </Pressable>
+          ) : (
+            !editProfileDismissed && serviceStatus !== 'civilian' && (
+              <View style={styles.editProfileRow}>
+                <Pressable accessibilityRole="button"
+                  onPress={() => router.push('/profile' as any)}
+                  style={({ pressed }) => [styles.editProfileChip, { backgroundColor: tc.surfaceInner, borderColor: tc.borderColor }, pressed && { opacity: 0.75 }]}>
+                  <ThemedText style={[styles.editProfileText, { color: tc.textSecondary }]}>✏️  Set Up Profile</ThemedText>
+                </Pressable>
+                <Pressable accessibilityRole="button" accessibilityLabel="Dismiss" onPress={() => setEditProfileDismissed(true)} hitSlop={10} style={styles.editProfileClose}>
+                  <ThemedText style={[styles.editProfileCloseText, { color: tc.textMuted }]}>✕</ThemedText>
+                </Pressable>
+              </View>
+            )
+          )}
+
+          {/* ── PAY STATEMENT ─────────────────────────────────────────── */}
+          <View style={styles.section}>
+            <SectionHeader
+              label={breakdown?.isRetiredPay ? 'RETIRED PAY' : breakdown?.isDrillPay ? 'DRILL PAY STATEMENT' : 'PAY STATEMENT'}
+              accentColor={Brand.accent}
+              route="/pay-chart"
+              routeLabel="PAY CHART"
+            />
+            {breakdown ? (
+              <>
+                <PaySummaryCard breakdown={breakdown} />
+                {/* Drill pay posts a few days after each drill weekend, not on
+                    the 1st/15th schedule, so the countdown doesn't apply. */}
+                {!breakdown.isDrillPay && (
+                  <PayDayCountdown netPay={breakdown.netPay} isRetired={breakdown.isRetiredPay} />
+                )}
+              </>
+            ) : (
+              <Pressable accessibilityRole="button"
+                onPress={() => router.push('/profile' as any)}
+                style={({ pressed }) => [styles.setupPrompt, { backgroundColor: tc.surface }, pressed && { opacity: 0.8 }]}>
+                <View style={styles.setupLeft}>
+                  <ThemedText style={styles.setupIcon}>🪖</ThemedText>
+                </View>
+                <View style={styles.setupRight}>
+                  <ThemedText type="label" style={[styles.setupTitle, { color: tc.accent }]}>SET UP YOUR PROFILE</ThemedText>
+                  <ThemedText type="small" style={[styles.setupBody, { color: tc.textSecondary }]}>
+                    Enter your rank and duty station to see your personalized pay breakdown.
+                  </ThemedText>
+                  <View style={styles.setupCta}>
+                    <ThemedText style={styles.setupCtaText}>COMPLETE PROFILE →</ThemedText>
+                  </View>
+                </View>
+              </Pressable>
+            )}
+          </View>
+
+          {/* ── RESERVE/GUARD PAY MODE ─────────────────────────────────── */}
+          {/* The pay statement above already IS the drill pay (or the full
+              active-duty pay when on orders) — this only says which one, and
+              where to switch it. It used to be a second, separate drill-pay
+              card shown under a full-time paycheck. */}
+          {serviceStatus === 'reserve' && breakdown && (
+            <Pressable
+              onPress={() => router.push('/profile' as any)}
+              accessibilityRole="button"
+              style={({ pressed }) => [styles.statusPayCard, { backgroundColor: tc.surface, borderColor: tc.borderColor }, pressed && { opacity: 0.85 }]}>
+              <View style={{ flex: 1 }}>
+                <ThemedText type="label" style={[styles.statusPayLabel, { color: tc.textMuted }]}>
+                  {breakdown.isDrillPay ? 'SHOWING DRILL PAY ONLY' : 'SHOWING FULL-TIME PAY (ON ORDERS)'}
+                </ThemedText>
+                <ThemedText type="small" themeColor="textSecondary" style={styles.statusPayNote}>
+                  {breakdown.isDrillPay
+                    ? `${drillsPerMonth ?? 4} drills/mo at your grade & YOS. On orders, ADOS or AGR? Turn on "On active orders" in Profile to see full-time pay. ›`
+                    : 'Back to drilling only? Turn off "On active orders" in Profile. ›'}
+                </ThemedText>
               </View>
             </Pressable>
           )}
-        </View>
 
-        {/* ── RESERVE/GUARD PAY MODE ─────────────────────────────────── */}
-        {/* The pay statement above already IS the drill pay (or the full
-            active-duty pay when on orders) — this only says which one, and
-            where to switch it. It used to be a second, separate drill-pay
-            card shown under a full-time paycheck. */}
-        {serviceStatus === 'reserve' && breakdown && (
-          <Pressable
-            onPress={() => router.push('/profile' as any)}
-            accessibilityRole="button"
-            style={({ pressed }) => [styles.statusPayCard, { backgroundColor: tc.surface, borderColor: tc.borderColor }, pressed && { opacity: 0.85 }]}>
-            <View style={{ flex: 1 }}>
-              <ThemedText type="label" style={[styles.statusPayLabel, { color: tc.textMuted }]}>
-                {breakdown.isDrillPay ? 'SHOWING DRILL PAY ONLY' : 'SHOWING FULL-TIME PAY (ON ORDERS)'}
-              </ThemedText>
-              <ThemedText type="small" themeColor="textSecondary" style={styles.statusPayNote}>
-                {breakdown.isDrillPay
-                  ? `${drillsPerMonth ?? 4} drills/mo at your grade & YOS. On orders, ADOS or AGR? Turn on "On active orders" in Profile to see full-time pay. ›`
-                  : 'Back to drilling only? Turn off "On active orders" in Profile. ›'}
-              </ThemedText>
-            </View>
-          </Pressable>
-        )}
-
-        {/* ── VA DISABILITY (any service status with a rating set) ──── */}
-        {vaMonthly !== null && (
-          <View style={styles.section}>
-            <SectionHeader label="VA DISABILITY" accentColor={Brand.tactical} />
-            <View style={[styles.statusPayCard, { backgroundColor: tc.surface, borderColor: tc.borderColor }]}>
-              <View style={{ flex: 1 }}>
-                <ThemedText type="label" style={[styles.statusPayLabel, { color: tc.textMuted }]}>
-                  EST. MONTHLY VA COMPENSATION ({vaDisabilityPercent}%)
-                </ThemedText>
-                <ThemedText style={[styles.statusPayValue, { color: tc.tactical }]}>{fmtPay(vaMonthly)}</ThemedText>
-                <ThemedText type="small" themeColor="textSecondary" style={styles.statusPayNote}>
-                  Estimate only — verify current rates at va.gov.{' '}
-                  {serviceStatus === 'retired'
-                    // CRDP (Concurrent Retirement and Disability Pay) only
-                    // applies to someone actually drawing retired pay. A VA
-                    // rating of 50%+ gets this fully in addition to retired
-                    // pay above, no offset. Below 50%, VA law requires
-                    // waiving an equal amount of retired pay to receive this
-                    // — it's not simply additive to the RETIRED PAY card
-                    // above, even though the two cards sit right next to
-                    // each other on this screen. Same rule the Retirement
-                    // Calculator's CRDP section already explains in more
-                    // depth — this just makes sure nobody adds the two
-                    // card totals together and gets a number too high.
-                    ? ((vaDisabilityPercent ?? 0) >= 50 && yos >= 20
-                        ? 'You qualify for CRDP — this is included in your estimated net pay above, in addition to your retired pay.'
-                        : 'Below the 50% / 20-year CRDP threshold, this amount is deducted from your retired pay (VA waiver) — your estimated net above reflects both.')
-                    : serviceStatus === 'active'
-                      ? 'VA compensation is not paid while on active duty, so it is not counted in your pay above.'
-                      : 'This is tax-free income and is included in your estimated net pay above.'}
-                </ThemedText>
+          {/* ── VA DISABILITY (any service status with a rating set) ──── */}
+          {vaMonthly !== null && (
+            <View style={styles.section}>
+              <SectionHeader label="VA DISABILITY" accentColor={Brand.tactical} />
+              <View style={[styles.statusPayCard, { backgroundColor: tc.surface, borderColor: tc.borderColor }]}>
+                <View style={{ flex: 1 }}>
+                  <ThemedText type="label" style={[styles.statusPayLabel, { color: tc.textMuted }]}>
+                    EST. MONTHLY VA COMPENSATION ({vaDisabilityPercent}%)
+                  </ThemedText>
+                  <ThemedText style={[styles.statusPayValue, { color: tc.tactical }]}>{fmtPay(vaMonthly)}</ThemedText>
+                  <ThemedText type="small" themeColor="textSecondary" style={styles.statusPayNote}>
+                    Estimate only — verify current rates at va.gov.{' '}
+                    {serviceStatus === 'retired'
+                      // CRDP (Concurrent Retirement and Disability Pay) only
+                      // applies to someone actually drawing retired pay. A VA
+                      // rating of 50%+ gets this fully in addition to retired
+                      // pay above, no offset. Below 50%, VA law requires
+                      // waiving an equal amount of retired pay to receive this
+                      // — it's not simply additive to the RETIRED PAY card
+                      // above, even though the two cards sit right next to
+                      // each other on this screen. Same rule the Retirement
+                      // Calculator's CRDP section already explains in more
+                      // depth — this just makes sure nobody adds the two
+                      // card totals together and gets a number too high.
+                      ? ((vaDisabilityPercent ?? 0) >= 50 && yos >= 20
+                          ? 'You qualify for CRDP — this is included in your estimated net pay above, in addition to your retired pay.'
+                          : 'Below the 50% / 20-year CRDP threshold, this amount is deducted from your retired pay (VA waiver) — your estimated net above reflects both.')
+                      : serviceStatus === 'active'
+                        ? 'VA compensation is not paid while on active duty, so it is not counted in your pay above.'
+                        : 'This is tax-free income and is included in your estimated net pay above.'}
+                  </ThemedText>
+                </View>
               </View>
             </View>
-          </View>
-        )}
+          )}
 
-        {/* ── BUDGET OPS ────────────────────────────────────────────── */}
-        {breakdown && (
+          {/* ── BUDGET OPS ────────────────────────────────────────────── */}
+          {breakdown && (
+            <View style={styles.section}>
+              <SectionHeader
+                label="BUDGET OPS"
+                accentColor={Brand.tactical}
+                route="/budget"
+                routeLabel="MANAGE"
+              />
+              <BudgetCard netPay={breakdown.netPay} />
+              {budgetTop3.length > 0 && (
+                <Pressable accessibilityRole="button"
+                  onPress={() => router.push('/budget' as any)}
+                  style={[styles.budgetSnapshot, { backgroundColor: tc.surface, borderColor: tc.borderColor }]}>
+                  <View style={styles.budgetBars}>
+                    {budgetTop3.map((cat) => (
+                      <BudgetSnapshotBar
+                        key={cat.id}
+                        name={cat.name}
+                        emoji={cat.emoji}
+                        amount={cat.monthlyBudget}
+                        total={budgetTotal}
+                      />
+                    ))}
+                  </View>
+                  <ThemedText type="label" style={[styles.budgetTapHint, { color: tc.tactical }]}>
+                    TAP TO LOG EXPENSES ›
+                  </ThemedText>
+                </Pressable>
+              )}
+            </View>
+          )}
+
+          {/* ── DEBT PAYOFF ──────────────────────────────────────────── */}
           <View style={styles.section}>
             <SectionHeader
-              label="BUDGET OPS"
-              accentColor={Brand.tactical}
-              route="/budget"
-              routeLabel="MANAGE"
+              label="DEBT PAYOFF"
+              accentColor="#E74C3C"
+              route="/debt-payoff"
+              routeLabel="PLAN"
             />
-            <BudgetCard netPay={breakdown.netPay} />
-            {budgetTop3.length > 0 && (
-              <Pressable accessibilityRole="button"
-                onPress={() => router.push('/budget' as any)}
-                style={[styles.budgetSnapshot, { backgroundColor: tc.surface, borderColor: tc.borderColor }]}>
-                <View style={styles.budgetBars}>
-                  {budgetTop3.map((cat) => (
-                    <BudgetSnapshotBar
-                      key={cat.id}
-                      name={cat.name}
-                      emoji={cat.emoji}
-                      amount={cat.monthlyBudget}
-                      total={budgetTotal}
-                    />
+            <Pressable accessibilityRole="button"
+              onPress={() => router.push('/debt-payoff' as any)}
+              style={({ pressed }) => [styles.statusPayCard, { backgroundColor: tc.surface, borderColor: tc.borderColor }, pressed && { opacity: 0.85 }]}>
+              {debtEntries.length === 0 ? (
+                <View style={{ flex: 1 }}>
+                  <ThemedText type="label" style={[styles.statusPayLabel, { color: tc.textMuted }]}>NO DEBTS TRACKED</ThemedText>
+                  <ThemedText type="small" themeColor="textSecondary" style={styles.statusPayNote}>
+                    Tap to add your debts and build a payoff plan.
+                  </ThemedText>
+                </View>
+              ) : (
+                <View style={{ flex: 1 }}>
+                  <ThemedText type="label" style={[styles.statusPayLabel, { color: tc.textMuted }]}>TOTAL DEBT BALANCE</ThemedText>
+                  <ThemedText style={[styles.statusPayValue, { color: '#E74C3C' }]}>${Math.round(totalDebt).toLocaleString()}</ThemedText>
+                  {debtPayoff && (
+                    <ThemedText type="small" themeColor="textSecondary" style={styles.statusPayNote}>
+                      Debt-free in {fmtMonths(debtPayoff.totalMonths)} (by {fmtPayoffDate(debtPayoff.payoffDate)}) at ${Math.round(debtPayoff.monthlyCost).toLocaleString()}/mo
+                    </ThemedText>
+                  )}
+                </View>
+              )}
+            </Pressable>
+          </View>
+
+          {/* ── NET WORTH ────────────────────────────────────────────── */}
+          <View style={styles.section}>
+            <SectionHeader
+              label="NET WORTH"
+              accentColor={Brand.success}
+              route="/net-worth"
+              routeLabel="TRACK"
+            />
+            <Pressable accessibilityRole="button"
+              onPress={() => router.push('/net-worth' as any)}
+              style={({ pressed }) => [styles.statusPayCard, { backgroundColor: tc.surface, borderColor: tc.borderColor }, pressed && { opacity: 0.85 }]}>
+              {!nwHasData ? (
+                <View style={{ flex: 1 }}>
+                  <ThemedText type="label" style={[styles.statusPayLabel, { color: tc.textMuted }]}>NOT TRACKED YET</ThemedText>
+                  <ThemedText type="small" themeColor="textSecondary" style={styles.statusPayNote}>
+                    Tap to log your assets and debts and see your net worth.
+                  </ThemedText>
+                </View>
+              ) : (
+                <View style={{ flex: 1 }}>
+                  <ThemedText type="label" style={[styles.statusPayLabel, { color: tc.textMuted }]}>NET WORTH</ThemedText>
+                  <ThemedText style={[styles.statusPayValue, { color: netWorthValue >= 0 ? Brand.success : '#E74C3C' }]}>
+                    {netWorthValue < 0 ? '-' : ''}${Math.abs(Math.round(netWorthValue)).toLocaleString()}
+                  </ThemedText>
+                  <ThemedText type="small" themeColor="textSecondary" style={styles.statusPayNote}>
+                    Assets ${Math.round(totalAssets).toLocaleString()} · Liabilities ${Math.round(totalLiabilities).toLocaleString()}
+                  </ThemedText>
+                </View>
+              )}
+            </Pressable>
+          </View>
+
+          {/* ── QUICK ACCESS ─────────────────────────────────────────── */}
+          <View style={styles.section}>
+            <SectionHeader
+              label="QUICK ACCESS"
+              accentColor="#208AEF"
+              route="/tools"
+              routeLabel="ALL TOOLS"
+            />
+            <QuickActionsGrid />
+          </View>
+
+          {/* ── INTEL BRIEF ──────────────────────────────────────────── */}
+          <View style={styles.section}>
+            <SectionHeader
+              label="INTEL BRIEF"
+              accentColor={Brand.success}
+              route="/tip-library"
+              routeLabel="ALL TIPS"
+            />
+            <ThemedText type="small" themeColor="textMuted" style={styles.intelCaption}>
+              A new tip every week — tap to read more or browse the full library.
+            </ThemedText>
+            <Pressable accessibilityRole="button" onPress={() => router.push(`/tip/${tip.id}` as any)}>
+              <TipCard tip={tip} />
+            </Pressable>
+          </View>
+
+          {/* ── MISSION READINESS SCORE ──────────────────────────────── */}
+          {readinessScore !== null && readinessLabel && (
+            <View style={[styles.readinessCard, { backgroundColor: tc.surface, borderColor: readinessLabel.color + '40' }]}>
+              {/* Score + bar */}
+              <View style={styles.readinessTop}>
+                <View style={styles.readinessLeft}>
+                  <ThemedText style={[styles.readinessEyebrow, { color: tc.textMuted }]}>{'// FINANCIAL READINESS'}</ThemedText>
+                  <View style={styles.readinessScoreRow}>
+                    <ThemedText style={[styles.readinessScore, { color: readinessLabel.color }]}>{readinessScore}</ThemedText>
+                    <ThemedText style={[styles.readinessScoreMax, { color: tc.textMuted }]}>/100</ThemedText>
+                  </View>
+                  <ThemedText style={[styles.readinessLabel, { color: readinessLabel.color }]}>{readinessLabel.text}</ThemedText>
+                </View>
+                <View style={styles.readinessBarWrap}>
+                  <View style={[styles.readinessTrack, { backgroundColor: tc.surfaceInner }]}>
+                    <View style={[styles.readinessFill, { height: `${readinessScore}%` as any, backgroundColor: readinessLabel.color }]} />
+                  </View>
+                </View>
+              </View>
+              {/* Steps to 100 — show uncompleted items */}
+              {readinessScore < 100 && (
+                <View style={[styles.readinessSteps, { borderTopColor: tc.borderColor }]}>
+                  <ThemedText style={[styles.readinessStepsTitle, { color: tc.textMuted }]}>STEPS TO REACH 100</ThemedText>
+                  {readinessChecks.filter((c) => !c.done).map((c) => (
+                    <Pressable accessibilityRole="button"
+                      key={c.label}
+                      onPress={() => router.push('/profile' as any)}
+                      style={styles.readinessStep}>
+                      <ThemedText style={[styles.readinessStepIcon, { color: tc.textMuted }]}>○</ThemedText>
+                      <ThemedText style={[styles.readinessStepLabel, { color: tc.textSecondary }]}>{c.label}</ThemedText>
+                      <ThemedText style={[styles.readinessStepPts, { color: tc.accent }]}>+{c.pts}</ThemedText>
+                    </Pressable>
                   ))}
                 </View>
-                <ThemedText type="label" style={[styles.budgetTapHint, { color: tc.tactical }]}>
-                  TAP TO LOG EXPENSES ›
-                </ThemedText>
-              </Pressable>
-            )}
-          </View>
-        )}
-
-        {/* ── DEBT PAYOFF ──────────────────────────────────────────── */}
-        <View style={styles.section}>
-          <SectionHeader
-            label="DEBT PAYOFF"
-            accentColor="#E74C3C"
-            route="/debt-payoff"
-            routeLabel="PLAN"
-          />
-          <Pressable accessibilityRole="button"
-            onPress={() => router.push('/debt-payoff' as any)}
-            style={({ pressed }) => [styles.statusPayCard, { backgroundColor: tc.surface, borderColor: tc.borderColor }, pressed && { opacity: 0.85 }]}>
-            {debtEntries.length === 0 ? (
-              <View style={{ flex: 1 }}>
-                <ThemedText type="label" style={[styles.statusPayLabel, { color: tc.textMuted }]}>NO DEBTS TRACKED</ThemedText>
-                <ThemedText type="small" themeColor="textSecondary" style={styles.statusPayNote}>
-                  Tap to add your debts and build a payoff plan.
-                </ThemedText>
-              </View>
-            ) : (
-              <View style={{ flex: 1 }}>
-                <ThemedText type="label" style={[styles.statusPayLabel, { color: tc.textMuted }]}>TOTAL DEBT BALANCE</ThemedText>
-                <ThemedText style={[styles.statusPayValue, { color: '#E74C3C' }]}>${Math.round(totalDebt).toLocaleString()}</ThemedText>
-                {debtPayoff && (
-                  <ThemedText type="small" themeColor="textSecondary" style={styles.statusPayNote}>
-                    Debt-free in {fmtMonths(debtPayoff.totalMonths)} (by {fmtPayoffDate(debtPayoff.payoffDate)}) at ${Math.round(debtPayoff.monthlyCost).toLocaleString()}/mo
-                  </ThemedText>
-                )}
-              </View>
-            )}
-          </Pressable>
-        </View>
-
-        {/* ── NET WORTH ────────────────────────────────────────────── */}
-        <View style={styles.section}>
-          <SectionHeader
-            label="NET WORTH"
-            accentColor={Brand.success}
-            route="/net-worth"
-            routeLabel="TRACK"
-          />
-          <Pressable accessibilityRole="button"
-            onPress={() => router.push('/net-worth' as any)}
-            style={({ pressed }) => [styles.statusPayCard, { backgroundColor: tc.surface, borderColor: tc.borderColor }, pressed && { opacity: 0.85 }]}>
-            {!nwHasData ? (
-              <View style={{ flex: 1 }}>
-                <ThemedText type="label" style={[styles.statusPayLabel, { color: tc.textMuted }]}>NOT TRACKED YET</ThemedText>
-                <ThemedText type="small" themeColor="textSecondary" style={styles.statusPayNote}>
-                  Tap to log your assets and debts and see your net worth.
-                </ThemedText>
-              </View>
-            ) : (
-              <View style={{ flex: 1 }}>
-                <ThemedText type="label" style={[styles.statusPayLabel, { color: tc.textMuted }]}>NET WORTH</ThemedText>
-                <ThemedText style={[styles.statusPayValue, { color: netWorthValue >= 0 ? Brand.success : '#E74C3C' }]}>
-                  {netWorthValue < 0 ? '-' : ''}${Math.abs(Math.round(netWorthValue)).toLocaleString()}
-                </ThemedText>
-                <ThemedText type="small" themeColor="textSecondary" style={styles.statusPayNote}>
-                  Assets ${Math.round(totalAssets).toLocaleString()} · Liabilities ${Math.round(totalLiabilities).toLocaleString()}
-                </ThemedText>
-              </View>
-            )}
-          </Pressable>
-        </View>
-
-        {/* ── QUICK ACCESS ─────────────────────────────────────────── */}
-        <View style={styles.section}>
-          <SectionHeader
-            label="QUICK ACCESS"
-            accentColor="#208AEF"
-            route="/tools"
-            routeLabel="ALL TOOLS"
-          />
-          <QuickActionsGrid />
-        </View>
-
-        {/* ── INTEL BRIEF ──────────────────────────────────────────── */}
-        <View style={styles.section}>
-          <SectionHeader
-            label="INTEL BRIEF"
-            accentColor={Brand.success}
-            route="/tip-library"
-            routeLabel="ALL TIPS"
-          />
-          <ThemedText type="small" themeColor="textMuted" style={styles.intelCaption}>
-            A new tip every week — tap to read more or browse the full library.
-          </ThemedText>
-          <Pressable accessibilityRole="button" onPress={() => router.push(`/tip/${tip.id}` as any)}>
-            <TipCard tip={tip} />
-          </Pressable>
-        </View>
-
-        {/* ── MISSION READINESS SCORE ──────────────────────────────── */}
-        {readinessScore !== null && readinessLabel && (
-          <View style={[styles.readinessCard, { backgroundColor: tc.surface, borderColor: readinessLabel.color + '40' }]}>
-            {/* Score + bar */}
-            <View style={styles.readinessTop}>
-              <View style={styles.readinessLeft}>
-                <ThemedText style={[styles.readinessEyebrow, { color: tc.textMuted }]}>{'// FINANCIAL READINESS'}</ThemedText>
-                <View style={styles.readinessScoreRow}>
-                  <ThemedText style={[styles.readinessScore, { color: readinessLabel.color }]}>{readinessScore}</ThemedText>
-                  <ThemedText style={[styles.readinessScoreMax, { color: tc.textMuted }]}>/100</ThemedText>
-                </View>
-                <ThemedText style={[styles.readinessLabel, { color: readinessLabel.color }]}>{readinessLabel.text}</ThemedText>
-              </View>
-              <View style={styles.readinessBarWrap}>
-                <View style={[styles.readinessTrack, { backgroundColor: tc.surfaceInner }]}>
-                  <View style={[styles.readinessFill, { height: `${readinessScore}%` as any, backgroundColor: readinessLabel.color }]} />
-                </View>
-              </View>
+              )}
             </View>
-            {/* Steps to 100 — show uncompleted items */}
-            {readinessScore < 100 && (
-              <View style={[styles.readinessSteps, { borderTopColor: tc.borderColor }]}>
-                <ThemedText style={[styles.readinessStepsTitle, { color: tc.textMuted }]}>STEPS TO REACH 100</ThemedText>
-                {readinessChecks.filter((c) => !c.done).map((c) => (
-                  <Pressable accessibilityRole="button"
-                    key={c.label}
-                    onPress={() => router.push('/profile' as any)}
-                    style={styles.readinessStep}>
-                    <ThemedText style={[styles.readinessStepIcon, { color: tc.textMuted }]}>○</ThemedText>
-                    <ThemedText style={[styles.readinessStepLabel, { color: tc.textSecondary }]}>{c.label}</ThemedText>
-                    <ThemedText style={[styles.readinessStepPts, { color: tc.accent }]}>+{c.pts}</ThemedText>
-                  </Pressable>
-                ))}
-              </View>
-            )}
-          </View>
-        )}
+          )}
 
-      </ScrollView>
-    </ThemedView>
+        </ScrollView>
+      </ThemedView>
+    </FontOverride.Provider>
   );
 }
 
