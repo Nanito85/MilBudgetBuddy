@@ -16,6 +16,7 @@ import { GradePicker } from '@/features/pcs/components/GradePicker';
 import { StationPicker } from '@/features/pcs/components/StationPicker';
 import { NumberStepper } from '@/features/retirement/components/NumberStepper';
 import { BottomTabInset, Brand, Spacing } from '@/constants/theme';
+import { parseAmount } from '@/utils/parseAmount';
 import { useThemeColors } from '@/hooks/use-theme';
 
 export default function DITYCalculatorScreen() {
@@ -33,7 +34,7 @@ export default function DITYCalculatorScreen() {
   const [proGearWeight, setProGearWeight] = useState(0);
   const [spouseProGearWeight, setSpouseProGearWeight] = useState(0);
   const [expensesText, setExpensesText] = useState('');
-  const allowableExpenses = parseFloat(expensesText) || 0;
+  const allowableExpenses = parseAmount(expensesText) || 0;
 
   // Always start at the authorized weight for this grade/dep combo
   const baseResult = calcDITY({
@@ -61,11 +62,15 @@ export default function DITYCalculatorScreen() {
   // When both stations are set, compute estimated distance
   useEffect(() => {
     if (fromStation && toStation) {
-      const est = estimateDrivingMiles(fromStation.id, toStation.id);
+      // No road estimate across an ocean or to and from Alaska.
+      const overWater = [fromStation, toStation].some((s) => s.oconus || s.nonForeignOconus);
+      const est = overWater ? null : estimateDrivingMiles(fromStation.id, toStation.id);
       if (est != null) {
         setDistanceMiles(est);
         setDistanceFromStations(true);
       } else {
+        // Do not keep pricing the previous pair's distance.
+        setDistanceMiles(500);
         setDistanceFromStations(false);
       }
     } else {

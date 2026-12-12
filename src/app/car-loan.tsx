@@ -92,10 +92,12 @@ export default function CarLoanScreen() {
   // TSP equivalent: if they invested the payment at 7% for 20 years
   const tspMonths  = 240;
   const tspRate    = 7 / 100 / 12;
-  const tspVal     = payment * ((Math.pow(1 + tspRate, tspMonths) - 1) / tspRate);
+  // Invest the payment only for as long as the loan runs, then leave it growing to year 20.
+  const tspVal     = payment * ((Math.pow(1 + tspRate, term) - 1) / tspRate) * Math.pow(1 + tspRate, tspMonths - term);
 
-  const riskColor  = pct > DANGER_PCT ? Brand.danger : pct > WARN_PCT ? Brand.warning : Brand.tactical;
-  const riskLabel  = pct > DANGER_PCT ? 'DANGER ZONE' : pct > WARN_PCT ? 'STRETCHED' : 'MANAGEABLE';
+  const noPay      = takeHome <= 0;
+  const riskColor  = noPay ? Brand.warning : pct > DANGER_PCT ? Brand.danger : pct > WARN_PCT ? Brand.warning : Brand.tactical;
+  const riskLabel  = noPay ? 'SET UP YOUR PAY PROFILE' : pct > DANGER_PCT ? 'DANGER ZONE' : pct > WARN_PCT ? 'STRETCHED' : 'MANAGEABLE';
 
   // Same grade + YOS basis as the take-home estimate above, so this stays
   // consistent with the rest of the screen when the user previews a grade.
@@ -176,7 +178,7 @@ export default function CarLoanScreen() {
           <View style={s.inlineRow}>
             <ThemedText style={[s.inlineLabel, { color: tc.textPrimary }]}>Vehicle Price</ThemedText>
             <View style={s.stepCtrl}>
-              <Pressable accessibilityLabel="Decrease" accessibilityRole="button" onPress={() => setPrice(Math.max(1000, price - 1000))} style={s.stepBtn}>
+              <Pressable accessibilityLabel="Decrease" accessibilityRole="button" onPress={() => { const next = Math.max(1000, price - 1000); setPrice(next); setDownPmt(Math.min(downPmt, next)); }} style={s.stepBtn}>
                 <ThemedText style={s.stepTxt}>−</ThemedText>
               </Pressable>
               <ThemedText style={[s.stepVal, { color: tc.textPrimary }]}>{fmt(price)}</ThemedText>
@@ -258,7 +260,7 @@ export default function CarLoanScreen() {
               <ThemedText style={[s.bigSub, { color: tc.textMuted }]}>per month for {term} months</ThemedText>
             </View>
             <View style={[s.pctCircle, { backgroundColor: tc.surfaceInner, borderColor: tc.borderColor }]}>
-              <ThemedText style={[s.pctNum, { color: riskColor }]}>{Math.round(pct * 100)}%</ThemedText>
+              <ThemedText style={[s.pctNum, { color: riskColor }]}>{noPay ? '—' : `${Math.round(pct * 100)}%`}</ThemedText>
               <ThemedText style={[s.pctLabel, { color: tc.textMuted }]}>of take-home</ThemedText>
             </View>
           </View>
@@ -298,10 +300,10 @@ export default function CarLoanScreen() {
         <ThemedView type="backgroundElement" style={[s.card, { borderLeftWidth: 3, borderLeftColor: Brand.accent }]}>
           <ThemedText style={[s.cardLabel, { color: tc.textHint }]}>OPPORTUNITY COST</ThemedText>
           <ThemedText style={[s.cardHint, { color: tc.textMuted }]}>
-            If you invested that {fmt(payment)}/mo into TSP at 7% for 20 years instead:
+            If you invested {fmt(payment)}/mo for the {term} months of the loan instead, then left it until year 20 (assumes 7% a year, not guaranteed):
           </ThemedText>
           <ThemedText style={[s.bigNum, { color: tc.accent, marginTop: Spacing.one }]}>{fmt(tspVal)}</ThemedText>
-          <ThemedText style={[s.cardHint, { color: tc.textMuted }]}>That car loan could cost you {fmt(tspVal - totalCost)} in long-term wealth.</ThemedText>
+          <ThemedText style={[s.cardHint, { color: tc.textMuted }]}>A cheaper car frees up part of that money to invest.</ThemedText>
         </ThemedView>
 
         {/* Grade benchmark */}

@@ -8,6 +8,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Brand, Spacing } from '@/constants/theme';
+import { parseAmount } from '@/utils/parseAmount';
 import { useProfileLES } from '@/features/home/hooks/useProfileLES';
 import { calcPayoff, fmtDate as fmtPayoffDate, fmtMonths } from '@/features/debt/utils/debtCalc';
 import { useThemeColors } from '@/hooks/use-theme';
@@ -24,7 +25,7 @@ function fmt(n: number) {
 }
 
 function fmtSigned(n: number) {
-  return (n >= 0 ? '+' : '') + '$' + Math.round(Math.abs(n)).toLocaleString();
+  return (n >= 0 ? '+' : '-') + '$' + Math.round(Math.abs(n)).toLocaleString();
 }
 
 // ── Row components ─────────────────────────────────────────────────────────────
@@ -115,7 +116,7 @@ export default function CommandModeScreen() {
   const [addAmount, setAddAmount]   = useState('');
 
   const commitAdd = () => {
-    const amount = parseFloat(addAmount);
+    const amount = parseAmount(addAmount);
     if (!addLabel.trim() || isNaN(amount) || amount <= 0) return;
     const item = { id: `${Date.now()}`, label: addLabel.trim(), amount };
     if (addingType === 'income') {
@@ -209,7 +210,7 @@ export default function CommandModeScreen() {
   <h1>COMMAND FINANCIAL READINESS WORKSHEET</h1>
   <div class="member">${rankAbbrev} ${lastName?.toUpperCase() ?? displayName}</div>
   <div class="meta">
-    ${branchLabel.toUpperCase()} · ${payGrade ?? '—'} · ${yos} YRS SERVICE · ${hasSpouse ? 'MARRIED' : 'SINGLE'} · ${numChildren} DEPENDENT(S)<br/>
+    ${branchLabel.toUpperCase()} · ${payGrade ?? '—'} · ${yos} YRS SERVICE · ${hasSpouse ? 'MARRIED' : 'SINGLE'} · ${numChildren} CHILD(REN)<br/>
     Date: ${today}
   </div>
 </div>
@@ -262,7 +263,7 @@ export default function CommandModeScreen() {
 
 <table>
   <tr class="final-row">
-    <td>NET AFTER ALL EXPENSES</td>
+    <td>NET AFTER BUDGETED EXPENSES</td>
     <td style="text-align:right;font-family:monospace;color:${(netAfterExpenses ?? 0) >= 0 ? '#2E7D32' : '#B71C1C'};">
       ${netAfterExpenses !== null ? ((netAfterExpenses >= 0 ? '+' : '') + fmt(netAfterExpenses)) : '—'}/mo
     </td>
@@ -358,7 +359,7 @@ export default function CommandModeScreen() {
         </View>
 
         <View style={styles.idMeta}>
-          <ThemedText style={[styles.idMetaText, { color: tc.textMuted }]}>YOS: {yos} · {hasSpouse ? 'MARRIED' : 'SINGLE'} · {numChildren} DEP{numChildren !== 1 ? 'S' : ''}</ThemedText>
+          <ThemedText style={[styles.idMetaText, { color: tc.textMuted }]}>YOS: {yos} · {hasSpouse ? 'MARRIED' : 'SINGLE'} · {numChildren} {numChildren === 1 ? 'CHILD' : 'CHILDREN'}</ThemedText>
         </View>
 
         {!breakdown && (
@@ -553,7 +554,7 @@ export default function CommandModeScreen() {
                   ? Brand.success + '60'
                   : '#E74C3C60' }]}>
               <SectionHeader
-                label="NET AFTER ALL EXPENSES"
+                label="NET AFTER BUDGETED EXPENSES"
                 color={netAfterExpenses !== null && netAfterExpenses >= 0 ? Brand.success : '#E74C3C'}
               />
               <Row

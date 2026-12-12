@@ -10,6 +10,8 @@
  * Run: npx tsx scripts/verify-calculations.ts
  * Exits non-zero (and prints which assertion failed) if anything regresses.
  */
+import { parseAmount } from '@/utils/parseAmount';
+import { getGSPay, GS_PAY_CAP } from '@/data/gs-pay-rates';
 import { adjustedPayDay, getPayDayInfo } from '@/features/home/utils/payScheduleCalc';
 import { calcLES, fersContributionRate, getDrillPay, retiredPayMultiplier } from '@/features/home/utils/lesCalc';
 import { calcRetirement } from '@/features/retirement/utils/retirementCalc';
@@ -890,6 +892,21 @@ assertEqual(getBasicPay('O8', 22), 18999, 'O-8 over 22 years is the $18,999 cap'
   const before = getRetiredPayHistory('E7', 20, '2020-01-01', new Date(2026, 10, 30))!.colaFactor;
   const after = getRetiredPayHistory('E7', 20, '2020-01-01', new Date(2026, 11, 2))!.colaFactor;
   assertEqual(Math.round((after / before) * 1000) / 1000, 1.036, 'Retiree COLA: 3.6% added on Dec 1 2026');
+}
+
+// ── Tools review batch 2 ──
+{
+  assertEqual(parseAmount('5,000'), 5000, 'Typed amounts: commas');
+  assertEqual(parseAmount('$1,250.50'), 1250.5, 'Typed amounts: dollar sign and cents');
+  assertTrue(Number.isNaN(parseAmount('12abc')), 'Typed amounts: rejects stray text');
+
+  assertEqual(calcTspProjection('E3', 1, 5, 0.07, 10, 20).govtMatchMonthly, getBasicPay('E3', 1) * 0.01, 'TSP: under 2 years gets automatic 1% only');
+  assertEqual(calcTspProjection('E7', 14, 5, 0.07, 10, 34, false).govtMatchMonthly, 0, 'TSP: High-3 gets no government money');
+
+  const leave = calcLeave({ grade: 'E5', yos: 6, currentBalance: 60, monthsUntilEts: 14, plannedLeaveDays: 0, terminalLeaveDays: 0, useOrLoseExempt: false });
+  assertTrue(leave.projectedBalance <= 90, 'Leave: Sep 30 carryover cap applies while projecting');
+
+  assertEqual(getGSPay(15, 10, 'SF'), GS_PAY_CAP, 'GS: locality pay capped at Executive Level IV');
 }
 
 // ── Summary ────────────────────────────────────────────────────────────────────

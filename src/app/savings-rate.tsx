@@ -14,11 +14,12 @@ const GROWTH_RATE = 0.07;
 
 // Years to FI: derived from savings rate using Trinity Study / FI math
 // FI number = 25x annual expenses (4% rule)
-function yearsToFi(savingsRate: number, annualExpenses: number, currentInvested: number): number | null {
-  if (savingsRate <= 0 || annualExpenses <= 0) return null;
-  const annualSavings = annualExpenses * (savingsRate / (1 - savingsRate));
+function yearsToFi(annualSavings: number, annualExpenses: number, currentInvested: number): number | null {
+  if (annualExpenses <= 0) return null;
   const fiNumber = annualExpenses * 25;
+  // Already there, or investments alone can grow to the target with no new savings.
   if (currentInvested >= fiNumber) return 0;
+  if (annualSavings <= 0 && currentInvested <= 0) return null;
 
   // Newton-ish approach: iterate years until portfolio reaches FI number
   let portfolio = currentInvested;
@@ -60,9 +61,9 @@ function Stepper({ label, value, step, min, max, onChange }: {
 const RATE_GRADES = [
   { min: 0,  max: 10,  label: 'CRITICAL',   colorKey: 'danger'   as const, color: Brand.danger,   desc: 'Below survival threshold. Cut expenses immediately.' },
   { min: 10, max: 20,  label: 'LOW',        colorKey: 'warning'  as const, color: Brand.warning,  desc: 'Getting started. Push toward 20%.' },
-  { min: 20, max: 35,  label: 'SOLID',      colorKey: 'accent'   as const, color: Brand.accent,   desc: 'On track. FI is achievable within career.' },
+  { min: 20, max: 35,  label: 'SOLID',      colorKey: 'accent'   as const, color: Brand.accent,   desc: 'On track. About 25 to 37 years to financial independence from zero.' },
   { min: 35, max: 50,  label: 'STRONG',     colorKey: 'tactical' as const, color: Brand.tactical, desc: 'Ahead of peers. Accelerate to 50%.' },
-  { min: 50, max: 100, label: 'FIRE MODE',  colorKey: 'success'  as const, color: Brand.success,  desc: 'Starting from zero invested, financial independence in about 17 years or less.' },
+  { min: 50, max: 100, label: 'FIRE MODE',  colorKey: 'success'  as const, color: Brand.success,  desc: 'Starting from zero invested, financial independence in about 15 years or less.' },
 ];
 
 // RATE_GRADES brackets are all exclusive on their upper bound, including
@@ -90,9 +91,11 @@ export default function SavingsRateScreen() {
   // pre-filled "monthly income" here always matches Home's take-home.
   const breakdown = useProfileLES();
 
-  const netPayFromStore = breakdown?.netPay ?? 0;
+  // TSP already left the paycheck but it is savings, so add it back to income.
+  // Budget categories in the "savings" group are savings too, not spending.
+  const netPayFromStore = breakdown ? Math.round(breakdown.netPay + breakdown.tsp) : 0;
   const budgetTotal = useMemo(
-    () => budgetCategories.reduce((sum, c) => sum + c.monthlyBudget, 0),
+    () => budgetCategories.filter((c) => c.group !== 'savings').reduce((sum, c) => sum + c.monthlyBudget, 0),
     [budgetCategories],
   );
 
@@ -114,7 +117,7 @@ export default function SavingsRateScreen() {
   const annualSavings  = Math.max(0, annualIncome - annualExpenses);
   const savingsRate    = annualIncome > 0 ? (annualSavings / annualIncome) * 100 : 0;
   const fiNumber       = annualExpenses * 25;
-  const ytfi           = yearsToFi(savingsRate / 100, annualExpenses, invested);
+  const ytfi           = yearsToFi(annualSavings, annualExpenses, invested);
   const grade          = getRateGrade(savingsRate);
   // Theme-safe TEXT color for this grade — grade.color itself stays the raw
   // brand hue for the badge fill/border and progress-bar fill below, which
@@ -252,9 +255,9 @@ export default function SavingsRateScreen() {
           <ThemedText style={[styles.cardLabel, { color: tc.tactical }]}>HOW TO RAISE YOUR RATE</ThemedText>
           {[
             'Live in barracks as long as possible — free housing is the biggest lever available to junior enlisted.',
-            'BAH arbitrage: move off-base at E5+ and find housing under your BAH rate.',
-            'Cook in the DFAC (free for some grades). Skip the $12 Chili\'s lunch.',
-            'Sell the car if you live on post. BAH + no car payment = massive savings rate boost.',
+            'If you are allowed to live off-base with BAH, renting below your rate keeps the difference.',
+            'If you already pay for a meal card or have meals deducted, eat in the DFAC instead of buying lunch out.',
+            'If you live on post and can do without a car, dropping the payment and insurance raises your savings rate.',
             'Deploy. CZTE pay + zero expenses + SDP = years of savings in months.',
             'Auto-invest: direct deposit into TSP + Roth IRA before you can spend it.',
           ].map((tip, i) => (

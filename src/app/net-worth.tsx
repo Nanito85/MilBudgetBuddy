@@ -15,6 +15,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Brand, Spacing } from '@/constants/theme';
+import { parseAmount } from '@/utils/parseAmount';
 import { useThemeColors } from '@/hooks/use-theme';
 import { NetWorthCategory, NetWorthEntry, useNetWorthStore } from '@/store/networth.store';
 import { NwSnapshot, useNwSnapshotsStore } from '@/store/networth-snapshots.store';
@@ -54,9 +55,10 @@ function EntryRow({ entry, isDefault }: EntryRowProps) {
   const accentColor = isAsset ? Brand.tactical : Brand.danger;
 
   const commitAmount = () => {
-    const n = parseFloat(val);
+    const n = val.trim() === '' ? 0 : parseAmount(val);
     // Whole cents only, never negative, and never Infinity ("1e400" parsed to Infinity and showed "$∞").
-    updateEntry(entry.id, Number.isFinite(n) ? Math.min(1e12, Math.round(Math.max(0, n) * 100) / 100) : 0);
+    // Unreadable input keeps the old amount.
+    if (Number.isFinite(n)) updateEntry(entry.id, Math.min(1e12, Math.round(n * 100) / 100));
     setEditing(false);
   };
 
@@ -277,6 +279,15 @@ export default function NetWorthScreen() {
             </ThemedText>
           </Pressable>
         </View>
+
+        {entries.some((e) => e.id === 'home_equity' && e.label === 'Home Equity' && e.amount > 0)
+          && entries.some((e) => e.id === 'mortgage' && e.amount > 0) && (
+          <ThemedView type="backgroundElement" style={styles.summaryCard}>
+            <ThemedText style={{ color: tc.warning, fontSize: 13, lineHeight: 18 }}>
+              ⚠ Your mortgage may be counted twice. If &quot;Home Equity&quot; is value minus loan, change it to the full home value (what it would sell for) and keep the mortgage balance.
+            </ThemedText>
+          </ThemedView>
+        )}
 
         {/* Summary */}
         <ThemedView type="backgroundElement" style={styles.summaryCard}>

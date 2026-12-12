@@ -306,7 +306,7 @@ export default function TricareEstimatorScreen() {
           <View style={[styles.inputCard, { backgroundColor: tc.surface, borderColor: tc.borderColor }]}>
             <ThemedText style={[styles.inputLabel, { color: tc.textMuted }]}>DENTAL COVERAGE (TDP)</ThemedText>
             <ThemedText style={[styles.inputHint, { color: tc.textMuted }]}>
-              TDP covers family members (sponsor&apos;s own dental is free at MTFs). Priced by sponsor pay grade.
+              TDP covers family members (sponsor&apos;s own dental is free at MTFs). Priced by sponsor pay grade. Guard and Reserve premiums differ and are not estimated here; see tricare.mil.
             </ThemedText>
             <ChipRow<DentalPlan>
               options={[
@@ -337,7 +337,7 @@ export default function TricareEstimatorScreen() {
         {/* ── Plan Comparison ── */}
         <SectionLabel text="PLAN COMPARISON" />
 
-        {result.winnerTag !== 'same' && (
+        {result.winnerTag !== 'same' && status !== 'reserve' && (
           <View style={[
             styles.savingsBanner,
             { borderColor: result.winnerTag === 'prime' ? '#1565C0' : '#00695C' },
@@ -358,9 +358,11 @@ export default function TricareEstimatorScreen() {
         )}
 
         <View style={styles.cardsRow}>
-          <View style={{ flex: 1 }}>
-            <PlanCard plan={result.prime} isWinner={result.winnerTag === 'prime'} />
-          </View>
+          {status !== 'reserve' && (
+            <View style={{ flex: 1 }}>
+              <PlanCard plan={result.prime} isWinner={result.winnerTag === 'prime'} />
+            </View>
+          )}
           <View style={{ flex: 1 }}>
             <PlanCard plan={result.alt} isWinner={result.winnerTag === 'alt'} />
           </View>

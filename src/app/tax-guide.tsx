@@ -83,8 +83,8 @@ const SECTIONS: TaxSection[] = [
       'MilTax is provided by Military OneSource and uses H&R Block tax software at no cost.\n\n' +
       'WHO CAN USE IT:\n' +
       '• Active duty service members\n' +
-      '• National Guard and Reserve members called to active duty\n' +
-      '• Retired military (within 365 days of separation)\n' +
+      '• National Guard and Reserve members (any activation status)\n' +
+      '• Retired or honorably discharged members within 365 days of their end date\n' +
       '• Eligible family members\n\n' +
       'WHAT IT COVERS:\n' +
       '• Federal returns: all major forms (1040, Schedule A, D, etc.)\n' +
@@ -110,11 +110,10 @@ const SECTIONS: TaxSection[] = [
       'TAX BREAK FOR CIVILIAN SPOUSES:\n' +
       'Under the Military Spouses Residency Relief Act (MSRRA), a military spouse can maintain their state of domicile even when accompanying the service member to a new duty station. This means no state income tax in the new state if they maintain their original state domicile.\n\n' +
       'DITY/PPM MOVE TAX TREATMENT:\n' +
-      '• PPM incentive pay (the government payment for a personally procured move) IS taxable income.\n' +
-      '• However, actual moving costs that exceed the incentive are deductible on Form 3903.\n' +
-      '• Keep all receipts: fuel, rental trucks, packing materials.\n\n' +
+      '• The PPM incentive payment is taxable only to the extent it is more than your allowable moving expenses.\n' +
+      '• Turn in receipts (rental truck, fuel, packing materials, tolls) with your PPM claim so less of the payment is taxed.\n\n' +
       'FORM 3903:\n' +
-      'Armed Forces members can still deduct unreimbursed qualified moving expenses on Form 3903. This is an above-the-line deduction (reduces AGI).',
+      'Active-duty members moving on PCS orders can still deduct qualified moving expenses that were not reimbursed. Meals and house-hunting do not count. Do not deduct the same expense twice.',
     tip: 'Track all out-of-pocket PCS expenses with receipts. Anything not reimbursed by the government may be deductible on Form 3903.',
   },
   {

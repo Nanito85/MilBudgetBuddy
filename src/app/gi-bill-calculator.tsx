@@ -1,6 +1,6 @@
 ﻿import { useRouter } from 'expo-router';
 import React, { useMemo, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Switch, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ThemedText } from '@/components/themed-text';
@@ -10,6 +10,7 @@ import { findBahRateApprox } from '@/data/bah-rates';
 import { NumberStepper } from '@/features/retirement/components/NumberStepper';
 import {
   calcGiBill,
+  MONTHS_PER_ACADEMIC_YEAR,
   ELIGIBILITY_TIERS,
   ENROLLMENT_LABELS,
   EnrollmentStatus,
@@ -19,6 +20,7 @@ import {
   SchoolType,
 } from '@/features/gi-bill/utils/giBillCalc';
 import { useThemeColors } from '@/hooks/use-theme';
+import { useUserStore } from '@/store/user.store';
 
 function fmtDollar(n: number): string {
   return '$' + Math.round(n).toLocaleString('en-US');
@@ -80,7 +82,8 @@ export default function GiBillCalculatorScreen() {
     return null;
   }, [zipInput]);
 
-  const effectiveBah = zipLookup !== null ? zipLookup.rate : (parseInt(manualBah, 10) || 0);
+  const effectiveBah = zipLookup !== null ? zipLookup.rate : (parseInt(manualBah.replace(/[^0-9.]/g, ''), 10) || 0);
+  const [onActiveDuty, setOnActiveDuty] = useState(() => useUserStore.getState().serviceStatus === 'active');
 
   const result = useMemo(
     () =>
@@ -91,8 +94,9 @@ export default function GiBillCalculatorScreen() {
         monthlyBahAtSchool: effectiveBah,
         tuitionPerYear,
         monthsUsed,
+        onActiveDuty,
       }),
-    [tierPct, schoolType, enrollment, effectiveBah, tuitionPerYear, monthsUsed],
+    [tierPct, schoolType, enrollment, effectiveBah, tuitionPerYear, monthsUsed, onActiveDuty],
   );
 
   const monthsRemaining = result.monthsRemaining;
@@ -224,6 +228,18 @@ export default function GiBillCalculatorScreen() {
           </ThemedView>
         )}
 
+        <ThemedView type="backgroundElement" style={styles.card}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.two }}>
+            <View style={{ flex: 1 }}>
+              <ThemedText style={[styles.cardLabel, { color: tc.textHint }]}>ON ACTIVE DUTY WHILE IN SCHOOL?</ThemedText>
+              <ThemedText style={[styles.cardHint, { color: tc.textMuted }]}>
+                No housing allowance is paid while you (or, for transferred benefits, a spouse of a serving member) are covered by active duty pay.
+              </ThemedText>
+            </View>
+            <Switch accessibilityLabel="On active duty" value={onActiveDuty} onValueChange={setOnActiveDuty} />
+          </View>
+        </ThemedView>
+
         {/* Results */}
         <SectionLabel text="YOUR MONTHLY BENEFITS" tc={tc} />
 
@@ -295,7 +311,7 @@ export default function GiBillCalculatorScreen() {
           </View>
           {monthsRemaining > 0 && (
             <ThemedText style={[styles.cardHint, { color: tc.textMuted }]}>
-              At current enrollment: ~{Math.ceil(monthsRemaining / (enrollment === 'full' ? 9 : enrollment === 'three_quarter' ? 12 : 18))} academic years of remaining benefit.
+              At current enrollment: about {(monthsRemaining / MONTHS_PER_ACADEMIC_YEAR[enrollment]).toFixed(1)} nine-month school years of benefit left.
             </ThemedText>
           )}
         </ThemedView>

@@ -16,6 +16,7 @@ import {
   MAX_PAYOUT_DAYS,
 } from '@/features/leave/utils/leaveCalc';
 import { BottomTabInset, Brand, Spacing } from '@/constants/theme';
+import { useUserStore } from '@/store/user.store';
 import { useThemeColors } from '@/hooks/use-theme';
 
 // ── Result row ────────────────────────────────────────────────────────────────
@@ -91,8 +92,8 @@ export default function LeaveCalculatorScreen() {
   const insets = useSafeAreaInsets();
   const tc = useThemeColors();
 
-  const [grade, setGrade] = useState<PayGrade>('E5');
-  const [yos, setYos] = useState(6);
+  const [grade, setGrade] = useState<PayGrade>(() => useUserStore.getState().payGrade ?? 'E4');
+  const [yos, setYos] = useState(() => useUserStore.getState().yos || 6);
   const [currentBalance, setCurrentBalance] = useState(30);
   const [monthsUntilEts, setMonthsUntilEts] = useState(12);
   const [plannedLeaveDays, setPlannedLeaveDays] = useState(10);

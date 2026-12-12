@@ -24,6 +24,15 @@ const TYPICAL_YOS: Partial<Record<PayGrade, string>> = {
   W2: '2 yrs', W3: '6 yrs', W4: '12 yrs', W5: '22 yrs',
 };
 
+// Next rank in the same track: E9 does not become W1, and O1 does not become O1E.
+function nextGrade(grade: PayGrade): PayGrade {
+  const priorEnlisted = grade.endsWith('E') && grade.startsWith('O');
+  const track = grade[0];
+  const n = parseInt(grade.slice(1), 10);
+  const candidate = `${track}${n + 1}${priorEnlisted && n + 1 <= 3 ? 'E' : ''}` as PayGrade;
+  return PAY_GRADES.includes(candidate) ? candidate : grade;
+}
+
 export default function PromotionCalculatorScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -34,8 +43,7 @@ export default function PromotionCalculatorScreen() {
 
   const [currentGrade, setCurrentGrade] = useState<PayGrade>(profileGrade ?? 'E4');
   const [targetGrade,  setTargetGrade]  = useState<PayGrade>(() => {
-    const idx = PAY_GRADES.indexOf(profileGrade ?? 'E4');
-    return (PAY_GRADES[idx + 1] ?? profileGrade ?? 'E5') as PayGrade;
+    return nextGrade(profileGrade ?? 'E4');
   });
   const [yos, setYos] = useState(profileYos ?? 6);
   const [projYos, setProjYos] = useState(Math.min(40, (profileYos ?? 6) + 2));
@@ -44,7 +52,11 @@ export default function PromotionCalculatorScreen() {
   const currentPay = useMemo(() => getBasicPay(currentGrade, yos),     [currentGrade, yos]);
   const targetPay  = useMemo(() => getBasicPay(targetGrade, projYos),  [targetGrade, projYos]);
 
-  const monthlyDiff = targetPay - currentPay;
+  // What the new rank adds at that point in service. The rest of the change is the
+  // longevity raise you would get anyway.
+  const stayPay = useMemo(() => getBasicPay(currentGrade, projYos), [currentGrade, projYos]);
+  const monthlyDiff = targetPay - stayPay;
+  const longevityRaise = stayPay - currentPay;
   const annualDiff  = monthlyDiff * 12;
 
   // Pension impact at a 20-yr retirement: extra monthly pension =
@@ -86,7 +98,7 @@ export default function PromotionCalculatorScreen() {
         {/* Current Grade */}
         <View style={[s.card, { backgroundColor: tc.surface, borderColor: tc.borderColor }]}>
           <ThemedText style={[s.sectionEyebrow, { color: tc.tactical }]}>{'// CURRENT RANK'}</ThemedText>
-          <GradePicker selected={currentGrade} onSelect={setCurrentGrade} />
+          <GradePicker selected={currentGrade} onSelect={(g) => { setCurrentGrade(g); setTargetGrade(nextGrade(g)); }} />
           <NumberStepper label="Current Years of Service" value={yos} min={0} max={40} onChange={setYos} unit="yrs" />
           <View style={s.payRow}>
             <ThemedText style={[s.payLabel, { color: tc.textSecondary }]}>Current Monthly Base Pay</ThemedText>
@@ -113,7 +125,9 @@ export default function PromotionCalculatorScreen() {
           <ThemedText style={[s.resultsTitle, { color: accent }]}>PROMOTION IMPACT</ThemedText>
 
           <View style={s.resultRow}>
-            <ThemedText style={[s.resultLabel, { color: tc.textSecondary }]}>Monthly Pay Increase</ThemedText>
+            <ThemedText style={[s.resultLabel, { color: tc.textSecondary }]}>
+              Added by the promotion{longevityRaise > 0 ? ` (plus ${fmt(longevityRaise)} from time in service)` : ''}
+            </ThemedText>
             <ThemedText style={[s.resultValue, { color: accent }]}>{fmtSign(monthlyDiff)}/mo</ThemedText>
           </View>
           <View style={[s.divider, { backgroundColor: tc.borderColor }]} />

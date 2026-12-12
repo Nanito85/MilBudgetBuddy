@@ -118,16 +118,20 @@ export const combineVaRatings = combineExact;
  * Computes combined VA disability rating, including the bilateral factor
  * (38 CFR §4.26) when applicable.
  *
- * Bilateral factor: when a veteran has disabilities of BOTH a left and a
- * right extremity (arm and/or leg, in any combination), those "bilateral"
- * disabilities are combined together first using the standard method, then
- * a further 10% of that combined value is added on top (the "bilateral
- * factor") before combining the result with every other, non-limb
- * disability. This is required by regulation — it is NOT optional and is
- * NOT the same as simply adding the ratings together. It never applies to
- * a single limb-only disability (there must be at least one left AND one
- * right rating) and never applies to non-limb conditions.
+ * Bilateral factor: applies when BOTH arms, or BOTH legs, are rated. An arm
+ * plus a leg does not qualify. The qualifying ratings (all four if both pairs
+ * qualify) are combined first, 10% of that value is added once, and the result
+ * is combined with everything else. 38 CFR 4.26(d): it is left out when that
+ * gives the veteran a higher combined value.
  */
+export function bilateralGroup(ratings: RatingInput[]): RatingInput[] {
+  const has = (limb: NonNullable<RatingInput['limb']>) => ratings.some((r) => r.limb === limb);
+  const arms = has('left_arm') && has('right_arm');
+  const legs = has('left_leg') && has('right_leg');
+  return ratings.filter((r) =>
+    (arms && (r.limb === 'left_arm' || r.limb === 'right_arm'))
+    || (legs && (r.limb === 'left_leg' || r.limb === 'right_leg')));
+}
 export function combinedRating(ratings: RatingInput[]): {
   exact: number;
   rounded: number;
@@ -138,24 +142,25 @@ export function combinedRating(ratings: RatingInput[]): {
 } {
   if (ratings.length === 0) return { exact: 0, rounded: 0, remaining: 100, bilateralApplied: false, bilateralBonus: 0 };
 
-  const limbRatings = ratings.filter((r) => r.limb);
-  const otherRatings = ratings.filter((r) => !r.limb);
-  const hasLeft = limbRatings.some((r) => r.limb === 'left_arm' || r.limb === 'left_leg');
-  const hasRight = limbRatings.some((r) => r.limb === 'right_arm' || r.limb === 'right_leg');
-  const bilateralApplied = hasLeft && hasRight;
+  const limbRatings = bilateralGroup(ratings);
+  const otherRatings = ratings.filter((r) => !limbRatings.includes(r));
+  const plain = combineExact(ratings.map((r) => r.pct));
 
-  let exact: number;
+  let exact = plain;
   let bilateralBonus = 0;
+  let bilateralApplied = false;
 
-  if (bilateralApplied) {
+  if (limbRatings.length > 0) {
     const bilateralSubtotal = combineExact(limbRatings.map((r) => r.pct));
     // 38 CFR 4.26: add 10% of the combined value, round to a whole number, and
     // treat the result as one disability (never above 100).
     const bilateralValue = Math.min(100, Math.round(bilateralSubtotal * 1.1));
-    bilateralBonus = bilateralValue - bilateralSubtotal;
-    exact = combineExact([...otherRatings.map((r) => r.pct), bilateralValue]);
-  } else {
-    exact = combineExact(ratings.map((r) => r.pct));
+    const withFactor = combineExact([...otherRatings.map((r) => r.pct), bilateralValue]);
+    if (withFactor >= plain) {
+      exact = withFactor;
+      bilateralApplied = true;
+      bilateralBonus = bilateralValue - bilateralSubtotal;
+    }
   }
 
   const remaining = Math.max(0, 100 - exact);

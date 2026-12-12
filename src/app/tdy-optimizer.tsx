@@ -72,8 +72,13 @@ export default function TdyOptimizerScreen() {
   const [kitchenette, setKitchenette]   = useState(false);
 
   // ZIP lookup — triggers on 5-digit entry
+  const outsideGsa = /^(00[6-9]|96[789]|99[5-9])/.test(zipInput) && zipInput.length === 5;
+
   const zipResult = useMemo(() => {
     if (zipInput.length === 5 && /^\d{5}$/.test(zipInput)) {
+      // Hawaii, Alaska, Guam, Puerto Rico and the Virgin Islands are not in the
+      // GSA table, so they must not fall through to the mainland standard rate.
+      if (outsideGsa || zipInput === '00000') return null;
       return lookupPerDiemByZip(zipInput);
     }
     return null;
@@ -169,7 +174,7 @@ export default function TdyOptimizerScreen() {
           <ThemedText style={[styles.heroEyebrow, { color: tc.accent }]}>TDY OPTIMIZER</ThemedText>
           <ThemedText style={[styles.heroTitle, { color: tc.textPrimary }]}>Per Diem Pocket Calculator</ThemedText>
           <ThemedText style={[styles.heroBody, { color: tc.textHint }]}>
-            M&IE is a flat rate — spend less on food and the difference is yours to keep. Lodging is reimbursed at your actual cost (up to the authorized max), so a cheaper hotel isn&apos;t extra pay, just a smaller reimbursement. Covers all 42,000+ US ZIP codes + 80+ overseas locations.
+            M&IE is a flat rate — spend less on food and the difference is yours to keep. Lodging is reimbursed at your actual cost (up to the authorized max), so a cheaper hotel isn&apos;t extra pay, just a smaller reimbursement. Lodging shown is the highest rate of the year, so your travel month may be lower. If government dining is directed or meals are provided, your M&IE is reduced.
           </ThemedText>
         </ThemedView>
 
@@ -209,6 +214,12 @@ export default function TdyOptimizerScreen() {
                   </Pressable>
                 )}
               </View>
+
+              {outsideGsa && (
+                <ThemedText style={[styles.zipPreviewRate, { color: tc.warning }]}>
+                  Hawaii, Alaska and U.S. territories use different rates. Open the OCONUS tab and search by name.
+                </ThemedText>
+              )}
 
               {zipResult && (
                 <View style={[styles.zipPreview, { backgroundColor: tc.background }]}>
@@ -399,7 +410,7 @@ export default function TdyOptimizerScreen() {
             'Cheaper lodging lowers your out-of-pocket cost, but doesn\'t pad your paycheck — you\'re reimbursed actual lodging expense (up to the authorized max), not a flat amount.',
             'Day 1 and last day of TDY: you receive 75% of M&IE on travel days.',
             'Government card: use it for lodging to avoid out-of-pocket float.',
-            'Look up any US ZIP code — this app covers all 42,000+ US ZIP codes.',
+            'Look up a mainland US ZIP code. Check gsa.gov for the exact rate in your travel month.',
             'DTMO site: verify exact OCONUS rates at defensetravel.dod.mil before travel.',
           ].map((tip, i) => (
             <View key={i} style={styles.tipRow}>
@@ -411,7 +422,7 @@ export default function TdyOptimizerScreen() {
 
         <ThemedView type="backgroundElement" style={styles.disclaimer}>
           <ThemedText style={[styles.disclaimerText, { color: tc.textMuted }]}>
-            CONUS rates: GSA FY{GSA_YEAR}. OCONUS rates: DoD DTMO JFTR FY2026. Always verify official rates before travel at gsa.gov or defensetravel.dod.mil.
+            CONUS rates: GSA FY{GSA_YEAR}. OCONUS and Hawaii/Alaska rates: DoD DTMO, October 2026. Always verify official rates before travel at gsa.gov or defensetravel.dod.mil.
           </ThemedText>
         </ThemedView>
 

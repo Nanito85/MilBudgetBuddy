@@ -53,10 +53,10 @@ const TOPICS: Topic[] = [
     id: 'etf',
     icon: '🗂️',
     title: 'ETF vs. Mutual Fund',
-    bluf: 'An ETF (Exchange-Traded Fund) is an index fund you buy like a stock — in real time throughout the day. A mutual fund only prices once per day. For most investors, the difference is minor. Both are excellent for long-term wealth building.',
+    bluf: 'An ETF (Exchange-Traded Fund) is a fund, often an index fund, that you buy like a stock — in real time throughout the day. A mutual fund only prices once per day. For most investors, the difference is minor. Both are excellent for long-term wealth building.',
     military: 'TSP uses mutual fund-style pricing (once per day). If you invest outside TSP in a brokerage account, you\'ll typically buy ETFs (like VTI or VOO) which are slightly more tax-efficient and flexible.',
     detail:
-      'ETFs and index mutual funds hold the same underlying assets (stocks/bonds) but trade differently:\n\nMutual funds: priced once at market close. You buy/sell at end-of-day price. No commission in most cases at major brokerages.\n\nETFs: priced and traded continuously during market hours like a stock. Typically slightly lower expense ratios. More tax-efficient in taxable accounts.\n\nFor a Roth IRA or 401(k)/TSP, the distinction barely matters — both compound tax-free. For a regular taxable brokerage account, ETFs are slightly more tax-efficient.\n\nPopular ETFs: VTI (total U.S. market), VOO (S&P 500), VXUS (international), BND (bonds).',
+      'ETFs and index mutual funds hold the same underlying assets (stocks/bonds) but trade differently:\n\nMutual funds: priced once at market close. You buy/sell at end-of-day price. No commission in most cases at major brokerages.\n\nETFs: priced and traded continuously during market hours like a stock. Typically slightly lower expense ratios. More tax-efficient in taxable accounts.\n\nFor a Roth IRA or 401(k)/TSP, the distinction barely matters — neither is taxed year to year (traditional money is taxed when you withdraw it). For a regular taxable brokerage account, ETFs are slightly more tax-efficient.\n\nPopular ETFs: VTI (total U.S. market), VOO (S&P 500), VXUS (international), BND (bonds).',
     actions: [
       'Inside TSP or Roth IRA: mutual fund vs ETF distinction does not matter.',
       'If opening a taxable brokerage account, prefer ETFs for tax efficiency.',
@@ -68,7 +68,7 @@ const TOPICS: Topic[] = [
     icon: '⚡',
     title: 'Compound Interest',
     bluf: 'Compound interest means earning returns on your previous returns. A dollar invested at 18 is worth dramatically more at retirement than a dollar invested at 28. Starting early — even with small amounts — is the single most powerful financial move available to a junior enlisted member.',
-    military: 'An E-2 who contributes just $100/month to TSP at age 18 will have ~$306,000 at age 60 (assuming 7% real return). The same $100/month starting at age 28 yields ~$144,000. The 10-year head start is worth over $160,000 — without contributing a single extra dollar.',
+    military: 'An E-2 who contributes just $100/month to TSP at age 18 will have ~$306,000 at age 60 (assuming 7% real return). The same $100/month starting at age 28 yields ~$144,000. The 10-year head start is worth over $160,000 — from only $12,000 of extra contributions.',
     detail:
       'Compound interest is interest on interest.\n\nSimple interest: $1,000 at 7% = $70/year, every year.\nCompound interest: Year 1: $1,070. Year 2: $1,070 × 7% = $74.90 gain. Year 3: $1,144.90 × 7% = $80.14 gain.\n\nThe gains grow every year because the base grows every year. Over decades this creates exponential — not linear — growth.\n\n$10,000 at 7% annual return:\n- 10 years: $19,672\n- 20 years: $38,697\n- 30 years: $76,123\n- 40 years: $149,745\n\nThe math does not require you to be rich. It requires time and consistency. Two rules:\n1. Start as early as possible (even $50/month matters at 18).\n2. Never interrupt it — every year you miss is permanently expensive.',
     actions: [
@@ -98,7 +98,7 @@ const TOPICS: Topic[] = [
     bluf: "You don't need much money to start building wealth. The order of operations matters more than the amount. Follow these steps in order and you will be ahead of 90% of Americans by the time you make E-5.",
     military: 'Military members have unique advantages: no state income tax in many states, tax-free deployment pay, the best retirement account in the country (TSP with fees around 0.03-0.06%), and TRICARE eliminating healthcare costs. These advantages compound just like investments.',
     detail:
-      'Order of Operations for a Junior Enlisted Member:\n\n1. Emergency fund: $1,000 minimum in a savings account. This prevents you from going into credit card debt when something breaks.\n\n2. TSP: Contribute at least 5% if in BRS to capture the full government match. This is an instant 100% return on that money.\n\n3. High-Interest Debt: Pay off any credit cards above 10% APR. This guaranteed return beats any investment.\n\n4. Roth IRA: Open one at Fidelity (no minimum). Contribute up to ' + usd(IRA_LIMIT) + '/year. Invest in FZROX (total market index, 0% expense ratio).\n\n5. Increase TSP: After maxing Roth IRA, increase TSP contributions. Max is ' + usd(TSP_ELECTIVE_LIMIT) + '/year for ' + LIMITS_YEAR + '.\n\n6. Taxable brokerage: After maxing both, open a taxable account and invest in index ETFs.\n\nOn E-3 pay (~' + usd(Math.round(getBasicPay('E3', 2) / 100) * 100) + '/month), a realistic goal is:\n- $50–100/month into TSP (gets $50–100 government match in BRS)\n- $50/month into Roth IRA\n- Total: ~$100–200/month invested\n\nAt 7% real return over 20 years: $150/month = ~$78,000. At 30 years: ~$184,000.',
+      'Order of Operations for a Junior Enlisted Member:\n\n1. Emergency fund: $1,000 minimum in a savings account. This prevents you from going into credit card debt when something breaks.\n\n2. TSP: Contribute at least 5% if in BRS to capture the full government match. This is an instant 100% return on that money.\n\n3. High-Interest Debt: Pay off any credit cards above 10% APR. This guaranteed return beats any investment.\n\n4. Roth IRA: Open one at Fidelity (no minimum). Contribute up to ' + usd(IRA_LIMIT) + '/year. Invest in FZROX (total market index, 0% expense ratio).\n\n5. Increase TSP: After maxing Roth IRA, increase TSP contributions. Max is ' + usd(TSP_ELECTIVE_LIMIT) + '/year for ' + LIMITS_YEAR + '.\n\n6. Taxable brokerage: After maxing both, open a taxable account and invest in index ETFs.\n\nOn E-3 pay (~' + usd(Math.round(getBasicPay('E3', 2) / 100) * 100) + '/month), a realistic goal is:\n- 5% of basic pay into TSP. After 2 years of service BRS adds about the same amount; before that it adds only 1%\n- $50/month into Roth IRA\n- Total: about $200/month of your own money\n\nAt 7% real return over 20 years: $150/month = ~$78,000. At 30 years: ~$184,000.',
     actions: [
       "If in BRS and contributing less than 5% to TSP, fix this first — the match is free money you're leaving behind.",
       'Open a Roth IRA at Fidelity (fidelity.com). No minimum, no fees, best zero-cost index funds.',
@@ -129,7 +129,7 @@ function TopicCard({ topic }: { topic: Topic }) {
       {/* BLUF — always visible */}
       <View style={styles.blufBlock}>
         <View style={styles.blufLabel}>
-          <ThemedText style={styles.blufTag}>BLUF</ThemedText>
+          <ThemedText style={styles.blufTag}>BOTTOM LINE</ThemedText>
         </View>
         <ThemedText type="small" style={styles.blufText}>
           {topic.bluf}
@@ -200,7 +200,7 @@ export default function Invest101Screen() {
         </ThemedText>
         <ThemedText style={styles.title}>Investment 101</ThemedText>
         <ThemedText type="small" themeColor="textSecondary" style={styles.subtitle}>
-          Each topic opens with a BLUF — then tap to expand the full explanation and action items.
+          Each topic opens with the bottom line — then tap to expand the full explanation and action items.
         </ThemedText>
 
         <View style={styles.list}>
@@ -210,7 +210,7 @@ export default function Invest101Screen() {
         </View>
 
         <ThemedText type="small" themeColor="textSecondary" style={styles.disclaimer}>
-          This content is for educational purposes only and does not constitute financial advice.
+          Fund names are examples, not recommendations. This content is for educational purposes only and does not constitute financial advice.
           Rates and limits reflect FY2026 figures. Consult a CFP for personalized guidance.
         </ThemedText>
       </ScrollView>

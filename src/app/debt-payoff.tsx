@@ -15,6 +15,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Brand, Spacing } from '@/constants/theme';
+import { parseAmount } from '@/utils/parseAmount';
 import {
   calcPayoff,
   fmtDate,
@@ -70,9 +71,9 @@ function DebtFormModal({
 
   const canSave =
     name.trim().length > 0 &&
-    parseFloat(balance) > 0 &&
-    parseFloat(apr) >= 0 &&
-    parseFloat(min) > 0;
+    parseAmount(balance) > 0 &&
+    parseAmount(apr) >= 0 &&
+    parseAmount(min) > 0;
 
   const tc = useThemeColors();
 
@@ -131,7 +132,7 @@ function DebtFormModal({
         <Pressable accessibilityRole="button"
           disabled={!canSave}
           onPress={() => {
-            onSave(name.trim(), parseFloat(balance), parseFloat(apr), parseFloat(min));
+            onSave(name.trim(), parseAmount(balance), parseAmount(apr), parseAmount(min));
             onClose();
           }}
           style={[styles.addBtn, !canSave && { opacity: 0.4 }]}>
@@ -225,8 +226,8 @@ export default function DebtPayoffScreen() {
   const showCompare = !!(avalanche && snowball && interestSaved > 0 && avalanche.stuck.length === 0 && snowball.stuck.length === 0);
 
   const commitExtra = () => {
-    const n = parseFloat(extraInput);
-    setExtraMonthly(isNaN(n) ? 0 : Math.max(0, n));
+    const n = extraInput.trim() === '' ? 0 : parseAmount(extraInput);
+    if (!isNaN(n)) setExtraMonthly(n);
   };
 
   const openAdd  = () => { setEditingDebt(null); setShowAddModal(true); };

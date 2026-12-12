@@ -10,6 +10,7 @@ import { useThemeColors } from '@/hooks/use-theme';
 import { useUserStore } from '@/store/user.store';
 import {
   combinedRating,
+  bilateralGroup,
   combineVaRatings,
   monthlyCompensation,
   monthlyCompensationDetailed,
@@ -189,7 +190,7 @@ export default function VaDisabilityScreen() {
                       extremity (arm or leg, any combination). Left unset,
                       this rating is treated as not limb-specific. */}
                   <View style={styles.limbRow}>
-                    <ThemedText style={[styles.limbLabel, { color: tc.textMuted }]}>LIMB (OPTIONAL — FOR BILATERAL FACTOR):</ThemedText>
+                    <ThemedText style={[styles.limbLabel, { color: tc.textMuted }]}>LIMB (OPTIONAL — BONUS NEEDS BOTH ARMS OR BOTH LEGS):</ThemedText>
                     <View style={styles.limbChips}>
                       <Pressable accessibilityRole="button"
                         onPress={() => updateLimb(r.id, undefined)}
@@ -261,7 +262,7 @@ export default function VaDisabilityScreen() {
                     ✓ Bilateral factor applied
                   </ThemedText>
                   <ThemedText type="small" style={{ color: tc.textSecondary, marginTop: 2 }}>
-                    You have ratings on both a left and a right limb. The VA combines those first, then adds a 10% bonus (+{combined.bilateralBonus}% here) before combining with your other ratings — it&apos;s required by regulation, not optional, and gives you a slightly higher combined rating than simply combining every rating in one pass.
+                    You have ratings on both arms or both legs. The VA combines those first, then adds a 10% bonus (+{combined.bilateralBonus}% here) before combining with your other ratings — it&apos;s required by regulation, not optional, and gives you a slightly higher combined rating than simply combining every rating in one pass.
                   </ThemedText>
                 </View>
               )}
@@ -290,8 +291,8 @@ export default function VaDisabilityScreen() {
                     return walkThrough(ratings, '100%');
                   }
 
-                  const limbRatings = ratings.filter((r) => r.limb);
-                  const otherRatings = ratings.filter((r) => !r.limb);
+                  const limbRatings = bilateralGroup(ratings);
+                  const otherRatings = ratings.filter((r) => !limbRatings.includes(r));
                   // Recompute the bilateral subtotal the same way combinedRating()
                   // did internally, purely so this walkthrough can show it.
                   const limbSubtotalExact = combineVaRatings(limbRatings.map((r) => r.pct));
@@ -300,7 +301,7 @@ export default function VaDisabilityScreen() {
                   return (
                     <>
                       <ThemedText style={[styles.breakdownStep, { color: tc.tactical, fontWeight: '700' }]}>
-                        Step 1 — combine your bilateral (left + right limb) ratings:
+                        Step 1 — combine your paired (both arms or both legs) ratings:
                       </ThemedText>
                       {walkThrough(limbRatings, '100%')}
                       <ThemedText style={[styles.breakdownStep, { color: tc.tactical }]}>

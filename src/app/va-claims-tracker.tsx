@@ -102,6 +102,12 @@ function ClaimCard({ claim, onPress }: { claim: VaClaim; onPress: () => void }) 
         </ThemedText>
       )}
 
+      {claim.stage === 'decision' && claim.claimType === 'appeal' && (
+        <ThemedText style={[styles.deadlineText, { color: tc.warning }]}>
+          Board decision? An appeal to the Veterans Court is due in 120 days, not 1 year.
+        </ThemedText>
+      )}
+
       {deadline && daysLeft != null && (
         <View style={[
           styles.deadlineBanner,
@@ -113,7 +119,7 @@ function ClaimCard({ claim, onPress }: { claim: VaClaim; onPress: () => void }) 
           ]}>
             {daysLeft >= 0
               ? `Appeal window: file by ${fmtDate(deadline)} (${daysLeft} days left)`
-              : `Appeal window closed ${fmtDate(deadline)}`}
+              : `1-year window closed ${fmtDate(deadline)}. You can still file a Supplemental Claim with new evidence.`}
           </ThemedText>
         </View>
       )}

@@ -115,8 +115,10 @@ export default function VALoanCalculatorScreen() {
   const [annualIns, setAnnualIns] = useState('1200');
 
   const result = useMemo(() => {
-    const price = parseFloat(homePrice) || 0;
-    const down = parseFloat(downPayment) || 0;
+    // "400,000" and "$400000" must not read as 400 or 0.
+    const num = (t: string) => parseFloat(t.replace(/[$,\s]/g, '')) || 0;
+    const price = num(homePrice);
+    const down = num(downPayment);
     const rate = parseFloat(interestRate) || 0;
     if (price <= 0 || rate <= 0) return null;
 
@@ -128,8 +130,8 @@ export default function VALoanCalculatorScreen() {
       usage,
       disabilityExempt: exempt === 'yes',
       financeFundingFee: financeFee === 'yes',
-      annualPropertyTax: parseFloat(annualTax) || 0,
-      annualInsurance: parseFloat(annualIns) || 0,
+      annualPropertyTax: num(annualTax),
+      annualInsurance: num(annualIns),
     };
     return calcVALoan(inputs);
   }, [homePrice, downPayment, interestRate, loanTerm, usage, exempt, financeFee, annualTax, annualIns]);
@@ -268,7 +270,7 @@ export default function VALoanCalculatorScreen() {
               <ResultRow label="TOTAL LOAN COST" value={fmtMoney(result.totalCost, true)} bold tc={tc} />
             </TacticalCard>
 
-            <SectionLabel text="VS. CONVENTIONAL (0% DOWN)" tc={tc} />
+            <SectionLabel text="VS. CONVENTIONAL (SAME DOWN PAYMENT)" tc={tc} />
 
             <TacticalCard accentColor={Brand.tactical} cornerSize={10} style={ss.resultCard}>
               <ResultRow label="CONV. P&I" value={fmtMoneyExact(result.conventionalMonthlyPI)} indent tc={tc} />

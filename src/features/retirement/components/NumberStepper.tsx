@@ -12,10 +12,11 @@ interface Props {
   max: number;
   step?: number;
   unit?: string;
+  display?: string;   // shown instead of value, e.g. when value is a list index
   onChange: (val: number) => void;
 }
 
-export function NumberStepper({ label, value, min, max, step = 1, unit, onChange }: Props) {
+export function NumberStepper({ label, value, min, max, step = 1, unit, display, onChange }: Props) {
   const decrement = () => onChange(Math.max(min, value - step));
   const increment = () => onChange(Math.min(max, value + step));
 
@@ -35,7 +36,7 @@ export function NumberStepper({ label, value, min, max, step = 1, unit, onChange
         </Pressable>
         <ThemedView type="backgroundElement" style={styles.valueBox}>
           <ThemedText style={styles.value}>
-            {value}
+            {display ?? value}
             {unit && <ThemedText themeColor="textSecondary" style={styles.unit}> {unit}</ThemedText>}
           </ThemedText>
         </ThemedView>

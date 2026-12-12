@@ -85,7 +85,7 @@ function getEligibility(grade: PayGrade, depStatus: DepStatus, tc: { success: st
       details: [
         'E4 without dependents: some installations require barracks; others allow off-post living.',
         'You may need a waiver from your unit commander or housing office.',
-        'Once you reach E5, you are automatically entitled to BAH without dependents — no waiver needed.',
+        'At E5, many installations let single members draw BAH, but this depends on service and local policy.',
         'Check with your unit S1 and installation housing office for your specific situation.',
       ],
       color: tc.warning,
@@ -94,10 +94,10 @@ function getEligibility(grade: PayGrade, depStatus: DepStatus, tc: { success: st
   return {
     eligible: true,
     status:   'eligible',
-    summary:  `ELIGIBLE — ${grade} without dependents is entitled to BAH.`,
+    summary:  grade === 'E5' ? 'USUALLY ELIGIBLE — depends on service and installation policy.' : `ELIGIBLE — ${grade} without dependents can generally draw BAH.`,
     details: [
-      'E5 and above are entitled to BAH without dependents as a matter of DoD policy.',
-      'You do not have to live in the barracks at this grade.',
+      'E6 and above can generally live off-post with BAH. For E5, check your installation and service policy.',
+      'Confirm with your housing office before signing a lease.',
       'BAH is paid based on your duty station MHA (Military Housing Area) ZIP code.',
       'Warrant Officers and Officers receive BAH without dependents at all grades.',
     ],
@@ -681,7 +681,7 @@ export default function BahGuideScreen() {
                     <ThemedText style={[styles.cardHint, { color: tc.textHint }]}>{selectedOha.label} · {grade}</ThemedText>
                     <View style={styles.rateHero}>
                       <ThemedText style={[styles.rateHeroValue, { color: tc.accent }]}>${totalCeiling?.toLocaleString()}</ThemedText>
-                      <ThemedText style={[styles.rateHeroSub, { color: tc.textHint }]}>total monthly ceiling (rent + utilities)</ThemedText>
+                      <ThemedText style={[styles.rateHeroSub, { color: tc.textHint }]}>with-dependents ceiling (rent + utilities); without dependents is lower</ThemedText>
                     </View>
                     <View style={[styles.dataRow, { marginTop: Spacing.two }]}>
                       <ThemedText style={[styles.dataLabel, { color: tc.textHint }]}>Rent ceiling</ThemedText>
