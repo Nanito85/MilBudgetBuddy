@@ -8,6 +8,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { LinkedText } from '@/components/LinkedText';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Brand, Fonts, Spacing } from '@/constants/theme';
@@ -484,7 +485,7 @@ export default function ReservesScreen() {
               ].map((item, i) => (
                 <View key={i} style={[styles.faqItem, i > 0 && styles.itemBorderTop, i > 0 && { borderTopColor: tc.borderColor }]}>
                   <ThemedText style={[styles.faqQ, { color: tc.textPrimary }]}>{item.title}</ThemedText>
-                  <ThemedText style={[styles.faqA, { color: tc.textSecondary }]}>{item.body}</ThemedText>
+                  <LinkedText style={[styles.faqA, { color: tc.textSecondary }]}>{item.body}</LinkedText>
                 </View>
               ))}
             </ThemedView>
@@ -652,7 +653,7 @@ const styles = StyleSheet.create({
   },
   back: { width: 40, justifyContent: 'center' },
   backChevron: { fontSize: 28, fontWeight: '300', color: Brand.primary, lineHeight: 34 },
-  eyebrow: { fontSize: 9, fontWeight: '800', letterSpacing: 1 },
+  eyebrow: { fontSize: 11, fontWeight: '800', letterSpacing: 1 },
   title: { fontSize: 20, fontWeight: '800' },
 
   tabBarScroll: { flexGrow: 0, flexShrink: 0 },
@@ -680,7 +681,7 @@ const styles = StyleSheet.create({
   sectionHeader: { flexDirection: 'row', gap: Spacing.two, alignItems: 'flex-start' },
   sectionAccent: { width: 3, borderRadius: 2, backgroundColor: Brand.accent, marginTop: 3, alignSelf: 'stretch' },
   sectionTitle: { fontSize: 15, fontWeight: '800' },
-  sectionSub: { fontSize: 10, marginTop: 2, lineHeight: 14 },
+  sectionSub: { fontSize: 11, marginTop: 2, lineHeight: 14 },
 
   card: { borderRadius: 4, padding: Spacing.three, gap: Spacing.two },
   heroCard: {},
@@ -690,13 +691,13 @@ const styles = StyleSheet.create({
   heroRow: { flexDirection: 'row', alignItems: 'center' },
   heroItem: { flex: 1, alignItems: 'center', gap: Spacing.one },
   heroDiv: { width: StyleSheet.hairlineWidth, height: 60 },
-  heroLabel: { fontSize: 8, fontWeight: '800', letterSpacing: 1 },
+  heroLabel: { fontSize: 10, fontWeight: '800', letterSpacing: 1 },
   heroValue: { fontSize: 22, fontWeight: '900', fontFamily: Fonts.data },
-  heroSub: { fontSize: 10 },
-  heroMethodNote: { fontSize: 10, textAlign: 'center', lineHeight: 14, marginTop: Spacing.two },
+  heroSub: { fontSize: 11 },
+  heroMethodNote: { fontSize: 11, textAlign: 'center', lineHeight: 14, marginTop: Spacing.two },
 
   gradeGroup: { gap: Spacing.one },
-  gradeGroupLabel: { fontSize: 8, fontWeight: '700', letterSpacing: 0.8 },
+  gradeGroupLabel: { fontSize: 10, fontWeight: '700', letterSpacing: 0.8 },
   gradeRow: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.one },
   gradeChip: { paddingHorizontal: Spacing.two, paddingVertical: 5, borderRadius: 4, borderWidth: 1 },
   gradeChipActive: { backgroundColor: Brand.accent, borderColor: Brand.accent },
@@ -711,7 +712,7 @@ const styles = StyleSheet.create({
 
   rowItem: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 4 },
   rowLabel: { fontSize: 12, flex: 1 },
-  rowNote: { fontSize: 10 },
+  rowNote: { fontSize: 11 },
   rowValue: { fontSize: 13, fontWeight: '700', fontFamily: Fonts.data, textAlign: 'right' },
   divider: { height: StyleSheet.hairlineWidth, marginVertical: 2 },
   itemBorderTop: { borderTopWidth: StyleSheet.hairlineWidth, marginTop: 4, paddingTop: 8 },

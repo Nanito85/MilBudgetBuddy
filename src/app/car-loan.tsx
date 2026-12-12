@@ -3,6 +3,7 @@ import React, { useMemo, useState } from 'react';
 import { Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { TypedValue } from '@/components/TypedValue';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Brand, Fonts, Spacing } from '@/constants/theme';
@@ -146,6 +147,7 @@ export default function CarLoanScreen() {
       </View>
 
       <ScrollView
+        automaticallyAdjustKeyboardInsets
         style={{ flex: 1 }}
         contentContainerStyle={[s.content, { paddingBottom: insets.bottom + Spacing.five }]} showsVerticalScrollIndicator={false}>
 
@@ -181,7 +183,7 @@ export default function CarLoanScreen() {
               <Pressable accessibilityLabel="Decrease" accessibilityRole="button" onPress={() => { const next = Math.max(1000, price - 1000); setPrice(next); setDownPmt(Math.min(downPmt, next)); }} style={s.stepBtn}>
                 <ThemedText style={s.stepTxt}>−</ThemedText>
               </Pressable>
-              <ThemedText style={[s.stepVal, { color: tc.textPrimary }]}>{fmt(price)}</ThemedText>
+              <TypedValue label="Car price" value={price} min={1000} max={150000} display={fmt(price)} onChange={(v) => { setPrice(v); setDownPmt((d) => Math.min(d, v)); }} style={[s.stepVal, { color: tc.textPrimary }]} />
               <Pressable accessibilityLabel="Increase" accessibilityRole="button" onPress={() => setPrice(Math.min(150000, price + 1000))} style={s.stepBtn}>
                 <ThemedText style={s.stepTxt}>+</ThemedText>
               </Pressable>
@@ -193,7 +195,7 @@ export default function CarLoanScreen() {
               <Pressable accessibilityLabel="Decrease" accessibilityRole="button" onPress={() => setDownPmt(Math.max(0, downPmt - 500))} style={s.stepBtn}>
                 <ThemedText style={s.stepTxt}>−</ThemedText>
               </Pressable>
-              <ThemedText style={[s.stepVal, { color: tc.textPrimary }]}>{fmt(downPmt)}</ThemedText>
+              <TypedValue label="Down payment" value={downPmt} min={0} max={price} display={fmt(downPmt)} onChange={setDownPmt} style={[s.stepVal, { color: tc.textPrimary }]} />
               <Pressable accessibilityLabel="Increase" accessibilityRole="button" onPress={() => setDownPmt(Math.min(price, downPmt + 500))} style={s.stepBtn}>
                 <ThemedText style={s.stepTxt}>+</ThemedText>
               </Pressable>
@@ -349,7 +351,7 @@ const s = StyleSheet.create({
 
   content: { paddingHorizontal: Spacing.three, gap: Spacing.two },
   card: { borderRadius: 4, padding: Spacing.three, gap: Spacing.two },
-  cardLabel: { fontSize: 9, fontWeight: '800', letterSpacing: 1 },
+  cardLabel: { fontSize: 11, fontWeight: '800', letterSpacing: 1 },
   cardHint: { fontSize: 11, lineHeight: 16 },
 
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.one },
@@ -357,7 +359,7 @@ const s = StyleSheet.create({
   chipTxt: { fontSize: 11, fontWeight: '700' },
 
   takeHomeRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', borderTopWidth: StyleSheet.hairlineWidth, paddingTop: Spacing.two },
-  takeHomeLabel: { fontSize: 9, fontWeight: '700', letterSpacing: 0.8 },
+  takeHomeLabel: { fontSize: 11, fontWeight: '700', letterSpacing: 0.8 },
   takeHomeVal: { fontSize: 16, fontWeight: '800', fontFamily: Fonts.data },
 
   presetRow: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.one },
@@ -376,19 +378,19 @@ const s = StyleSheet.create({
   resultCard: { borderRadius: 4, padding: Spacing.three, gap: Spacing.two, borderLeftWidth: 3 },
   riskBadge: { flexDirection: 'row', alignItems: 'center', gap: Spacing.one },
   riskDot: { width: 6, height: 6, borderRadius: 3 },
-  riskLabel: { fontSize: 9, fontWeight: '800', letterSpacing: 1 },
+  riskLabel: { fontSize: 11, fontWeight: '800', letterSpacing: 1 },
   bigRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' },
-  bigEyebrow: { fontSize: 8, fontWeight: '700', letterSpacing: 1, marginBottom: 2 },
+  bigEyebrow: { fontSize: 10, fontWeight: '700', letterSpacing: 1, marginBottom: 2 },
   bigNum: { fontSize: 26, fontWeight: '900', lineHeight: 30 },
-  bigSub: { fontSize: 10, marginTop: 2 },
+  bigSub: { fontSize: 11, marginTop: 2 },
   pctCircle: { alignItems: 'center', width: 72, height: 72, borderRadius: 36, borderWidth: 1.5, justifyContent: 'center' },
   pctNum: { fontSize: 22, fontWeight: '900', lineHeight: 26 },
-  pctLabel: { fontSize: 8, fontWeight: '600', textAlign: 'center' },
+  pctLabel: { fontSize: 10, fontWeight: '600', textAlign: 'center' },
   barTrack: { height: 8, borderRadius: 4, overflow: 'visible', position: 'relative' },
   barFill: { height: '100%', borderRadius: 4, position: 'absolute', top: 0, left: 0 },
   barMark: { position: 'absolute', top: -2, width: 1.5, height: 12, backgroundColor: 'rgba(255,255,255,0.2)' },
   barLabels: { flexDirection: 'row', justifyContent: 'space-between' },
-  barLabelTxt: { fontSize: 8 },
+  barLabelTxt: { fontSize: 10 },
 
   breakRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 4 },
   breakLabel: { fontSize: 12 },
@@ -396,7 +398,7 @@ const s = StyleSheet.create({
 
   benchRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   benchBadge: { borderRadius: 4, paddingHorizontal: Spacing.two, paddingVertical: 4, borderWidth: 1 },
-  benchLabel: { fontSize: 10, fontWeight: '800', letterSpacing: 0.5 },
+  benchLabel: { fontSize: 11, fontWeight: '800', letterSpacing: 0.5 },
   benchVal: { fontSize: 12 },
 
   customAprRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.two },
@@ -406,7 +408,7 @@ const s = StyleSheet.create({
   customAprUnit: { fontSize: 13, fontWeight: '700' },
 
   tipCard: { borderRadius: 4, padding: Spacing.three, gap: Spacing.one + 2 },
-  tipLabel: { fontSize: 9, fontWeight: '800', letterSpacing: 1, marginBottom: Spacing.one },
+  tipLabel: { fontSize: 11, fontWeight: '800', letterSpacing: 1, marginBottom: Spacing.one },
   tipRow: { flexDirection: 'row', gap: Spacing.two, alignItems: 'flex-start' },
   tipBullet: { fontSize: 13, fontWeight: '700', width: 12 },
   tipText: { flex: 1, fontSize: 12, lineHeight: 17 },

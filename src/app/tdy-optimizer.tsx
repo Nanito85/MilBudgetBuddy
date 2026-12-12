@@ -3,10 +3,14 @@ import React, { useMemo, useState } from 'react';
 import { Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { LinkedText } from '@/components/LinkedText';
+import { TypedValue } from '@/components/TypedValue';
 import { BranchRegNote } from '@/components/BranchRegNote';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Brand, Spacing } from '@/constants/theme';
+import { INSTALLATIONS } from '@/data/installations';
+import { parseAmount } from '@/utils/parseAmount';
 import { CONUS_DESTINATIONS, GSA_YEAR, lookupPerDiemByZip, PerDiemDestination, PerDiemResult, STANDARD_LODGING, STANDARD_MEALS, STANDARD_TOTAL } from '@/data/gsa-per-diem';
 import { OconusLocation, OCONUS_LOCATIONS } from '@/data/per-diem-rates';
 import { NON_FOREIGN_OCONUS_AREAS } from '@/data/nonforeign-oconus-rates';
@@ -69,7 +73,7 @@ export default function TdyOptimizerScreen() {
   const [selected, setSelected]         = useState<SelectedRate>({ label: 'Standard Rate', location: 'Federal standard CONUS rate', lodging: STANDARD_LODGING, meals: STANDARD_MEALS, total: STANDARD_TOTAL, isStandard: true });
   const [days, setDays]                 = useState(14);
   const [lodgingInput, setLodgingInput] = useState('');
-  const [kitchenette, setKitchenette]   = useState(false);
+  const [foodInput, setFoodInput]       = useState('');
 
   // ZIP lookup — triggers on 5-digit entry
   const outsideGsa = /^(00[6-9]|96[789]|99[5-9])/.test(zipInput) && zipInput.length === 5;
@@ -102,7 +106,12 @@ export default function TdyOptimizerScreen() {
     ).slice(0, 20);
   }, [citySearch]);
 
-  const KITCHENETTE_SAVINGS = 15;
+  // Mainland installations, priced by their ZIP, so a base name finds its rate.
+  const baseResults = useMemo(() => {
+    const q = citySearch.trim().toLowerCase();
+    if (q.length < 3) return [];
+    return INSTALLATIONS.filter((i) => !i.oconus && !i.nonForeignOconus && i.name.toLowerCase().includes(q)).slice(0, 8);
+  }, [citySearch]);
 
   const authorizedLodging = selected.lodging;
   const authorizedMie     = selected.meals;
@@ -122,16 +131,16 @@ export default function TdyOptimizerScreen() {
   // not the default this screen was applying to every trip length.)
   const enteredLodging  = parseFloat(lodgingInput) || 0;
   const effectiveLodging = enteredLodging > 0 ? enteredLodging : authorizedLodging;
-  const lodgingUnderspend = Math.max(0, authorizedLodging - effectiveLodging);
-  const mieSavings       = kitchenette ? KITCHENETTE_SAVINGS : 0;
-  const dailySavings     = mieSavings;
-  const totalSavings     = dailySavings * days;
   // Lodging is paid per NIGHT (days - 1), and M&IE is 75% on the first and last day of travel, so a
   // trip is not simply (daily total) x (days). Long-TDY reductions are not modeled.
   const nights           = Math.max(0, days - 1);
   const mieDayEquivalents = days <= 1 ? 0.75 : (days - 2) + 2 * 0.75;
-  const totalAuthorized  = authorizedLodging * nights + authorizedMie * mieDayEquivalents;
-  const pocketPct        = authorizedTotal > 0 ? (dailySavings / authorizedTotal) * 100 : 0;
+  const lodgingPaid      = Math.min(effectiveLodging, authorizedLodging) * nights;
+  const overCap          = Math.max(0, effectiveLodging - authorizedLodging) * nights;
+  const miePaid          = authorizedMie * mieDayEquivalents;
+  const reimbursement    = lodgingPaid + miePaid;
+  const foodPerDay       = parseAmount(foodInput);
+  const foodLeft         = Number.isFinite(foodPerDay) ? miePaid - foodPerDay * days : null;
 
   function Stepper({ value, step, min, max, onChange }: { value: number; step: number; min: number; max: number; onChange: (v: number) => void }) {
     return (
@@ -139,7 +148,7 @@ export default function TdyOptimizerScreen() {
         <Pressable accessibilityLabel="Decrease" accessibilityRole="button" hitSlop={8} style={[styles.stepBtn, { backgroundColor: tc.background, borderColor: tc.borderColor }]} onPress={() => onChange(Math.max(min, value - step))}>
           <ThemedText style={[styles.stepBtnText, { color: tc.tactical }]}>−</ThemedText>
         </Pressable>
-        <ThemedText style={[styles.stepperValue, { color: tc.textPrimary }]}>{value} days</ThemedText>
+        <TypedValue label="Trip length in days" value={value} min={min} max={max} display={`${value} days`} onChange={(v) => onChange(Math.round(v))} style={[styles.stepperValue, { color: tc.textPrimary }]} />
         <Pressable accessibilityLabel="Increase" accessibilityRole="button" hitSlop={8} style={[styles.stepBtn, { backgroundColor: tc.background, borderColor: tc.borderColor }]} onPress={() => onChange(Math.min(max, value + step))}>
           <ThemedText style={[styles.stepBtnText, { color: tc.tactical }]}>+</ThemedText>
         </Pressable>
@@ -164,6 +173,7 @@ export default function TdyOptimizerScreen() {
           fuller result set just overflowed past the bottom of the screen
           instead of being scrollable. */}
       <ScrollView
+        automaticallyAdjustKeyboardInsets
         style={styles.list}
         contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + Spacing.five }]}
         showsVerticalScrollIndicator={false}
@@ -172,7 +182,7 @@ export default function TdyOptimizerScreen() {
         {/* Hero */}
         <ThemedView type="backgroundElement" style={styles.heroBanner}>
           <ThemedText style={[styles.heroEyebrow, { color: tc.accent }]}>TDY OPTIMIZER</ThemedText>
-          <ThemedText style={[styles.heroTitle, { color: tc.textPrimary }]}>Per Diem Pocket Calculator</ThemedText>
+          <ThemedText style={[styles.heroTitle, { color: tc.textPrimary }]}>Temporary Duty (TDY) Per Diem</ThemedText>
           <ThemedText style={[styles.heroBody, { color: tc.textHint }]}>
             M&IE is a flat rate — spend less on food and the difference is yours to keep. Lodging is reimbursed at your actual cost (up to the authorized max), so a cheaper hotel isn&apos;t extra pay, just a smaller reimbursement. Lodging shown is the highest rate of the year, so your travel month may be lower. If government dining is directed or meals are provided, your M&IE is reduced.
           </ThemedText>
@@ -238,7 +248,7 @@ export default function TdyOptimizerScreen() {
                 style={[styles.searchInput, { backgroundColor: tc.inputBg, borderColor: tc.borderColor, color: tc.textPrimary }]}
                 value={citySearch}
                 onChangeText={setCitySearch}
-                placeholder="City, county, or state..."
+                placeholder="Base, city, county, or state..."
                 placeholderTextColor={tc.textMuted}
               />
               {/* flexGrow/flexShrink: 0 — same fix as reserves.tsx's Reserve
@@ -246,6 +256,18 @@ export default function TdyOptimizerScreen() {
                   screen without an explicit height constraint on the
                   ScrollView's own style (a style prop with only a margin,
                   like this one previously had, isn't enough on its own). */}
+              {baseResults.length > 0 && (
+                <View style={[styles.chipRow, { flexWrap: 'wrap' }]}>
+                  {baseResults.map((i) => (
+                    <Pressable accessibilityRole="button" key={i.id}
+                      onPress={() => { setSelected({ ...zipResultToRate(lookupPerDiemByZip(i.mhaZip), i.mhaZip), label: i.name }); setCitySearch(''); Keyboard.dismiss(); }}
+                      style={[styles.locChip, { backgroundColor: tc.background, borderColor: tc.tactical }]}>
+                      <ThemedText style={[styles.locChipText, { color: tc.textHint }]}>{i.name}</ThemedText>
+                    </Pressable>
+                  ))}
+                </View>
+              )}
+              <ThemedText style={[styles.cardNote, { color: tc.textMuted }]}>Showing up to 20 matches. Type more to narrow the list.</ThemedText>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -Spacing.three, flexGrow: 0, flexShrink: 0 }}>
                 <View style={[styles.chipRow, { paddingHorizontal: Spacing.three }]}>
                   {conusResults.map((d) => (
@@ -346,67 +368,63 @@ export default function TdyOptimizerScreen() {
             />
           </View>
 
-          <View style={[styles.actualRow, { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: tc.borderColor, paddingTop: Spacing.two }]}>
-            <View style={{ flex: 1, gap: 2 }}>
-              <ThemedText style={[styles.stepperLabel, { color: tc.textSecondary }]}>M&IE</ThemedText>
-              <ThemedText style={[styles.cardNote, { color: tc.textMuted }]}>Your authorized entitlement — unchanged</ThemedText>
-            </View>
-            <ThemedText style={[styles.stepperValue, { color: tc.accent }]}>{fmtDay(authorizedMie)}/day</ThemedText>
-          </View>
+          {overCap > 0 && (
+            <ThemedText style={[styles.cardNote, { color: tc.warning }]}>
+              Over the lodging limit: about {fmt(overCap)} would come out of your pocket unless a higher rate is approved in advance.
+            </ThemedText>
+          )}
 
           <View style={[styles.actualRow, { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: tc.borderColor, paddingTop: Spacing.two }]}>
             <View style={{ flex: 1, gap: 2 }}>
-              <ThemedText style={[styles.stepperLabel, { color: tc.textSecondary }]}>Kitchenette available?</ThemedText>
-              <ThemedText style={[styles.cardNote, { color: tc.textMuted }]}>Cooking saves ~{fmtDay(KITCHENETTE_SAVINGS)}/day on food spend</ThemedText>
+              <ThemedText style={[styles.stepperLabel, { color: tc.textSecondary }]}>Your food cost per day</ThemedText>
+              <ThemedText style={[styles.cardNote, { color: tc.textMuted }]}>Optional. Shows what is left of your meal money.</ThemedText>
             </View>
-            <View style={styles.kToggle}>
-              {([false, true] as const).map((val) => (
-                <Pressable accessibilityState={{ selected: kitchenette === val }} accessibilityRole="button" key={String(val)} onPress={() => setKitchenette(val)} style={[styles.kToggleBtn, kitchenette === val && styles.kToggleBtnActive]}>
-                  <ThemedText style={[styles.kToggleTxt, { color: tc.textHint }, kitchenette === val && styles.kToggleTxtActive]}>{val ? 'Yes' : 'No'}</ThemedText>
-                </Pressable>
-              ))}
-            </View>
+            <TextInput
+              accessibilityLabel="Your food cost per day"
+              style={[styles.lodgingInput, { backgroundColor: tc.inputBg, borderColor: tc.borderColor, color: tc.textPrimary }]}
+              value={foodInput}
+              onChangeText={(t) => setFoodInput(t.replace(/[^0-9.]/g, ''))}
+              keyboardType="decimal-pad"
+              placeholder="$"
+              placeholderTextColor={tc.textMuted}
+              returnKeyType="done"
+              onSubmitEditing={Keyboard.dismiss}
+            />
           </View>
         </ThemedView>
 
         {/* Results */}
         <ThemedView type="backgroundElement" style={styles.card}>
-          <ThemedText style={[styles.cardLabel, { color: tc.tactical }]}>POCKET SAVINGS — {days} DAYS</ThemedText>
+          <ThemedText style={[styles.cardLabel, { color: tc.tactical }]}>YOUR TRIP — {days} DAYS, {nights} NIGHTS</ThemedText>
 
           <View style={[styles.bigSavingsBox, { backgroundColor: tc.background }]}>
-            <ThemedText style={[styles.bigSavingsLabel, { color: tc.success }]}>YOU POCKET</ThemedText>
-            <ThemedText style={[styles.bigSavings, { color: totalSavings > 0 ? Brand.success : tc.textHint }]}>{fmt(totalSavings)}</ThemedText>
-            <ThemedText style={[styles.bigSavingsSub, { color: tc.textHint }]}>{pocketPct.toFixed(0)}% of authorized per diem stays in your pocket</ThemedText>
+            <ThemedText style={[styles.bigSavingsLabel, { color: tc.success }]}>ESTIMATED REIMBURSEMENT</ThemedText>
+            <ThemedText style={[styles.bigSavings, { color: tc.textPrimary }]}>{fmt(reimbursement)}</ThemedText>
+            <ThemedText style={[styles.bigSavingsSub, { color: tc.textHint }]}>Lodging and meals. Airfare, mileage, and lodging tax are separate.</ThemedText>
           </View>
 
           <View style={[styles.divider, { backgroundColor: tc.borderColor }]} />
           <View style={styles.dataRow}>
-            <ThemedText style={[styles.dataLabel, { color: tc.textHint }]}>Authorized per diem ({days} days)</ThemedText>
-            <ThemedText style={[styles.dataValue, { color: tc.textSecondary }]}>{fmt(totalAuthorized)}</ThemedText>
+            <ThemedText style={[styles.dataLabel, { color: tc.textHint }]}>Lodging ({nights} nights, actual cost up to limit)</ThemedText>
+            <ThemedText style={[styles.dataValue, { color: tc.textSecondary }]}>{fmt(lodgingPaid)}</ThemedText>
           </View>
-          {lodgingUnderspend > 0 && (
-            <View style={styles.dataRow}>
-              <ThemedText style={[styles.dataLabel, { color: tc.textHint }]}>Lodging under cap/day (reimbursed at actual cost — not pocketed)</ThemedText>
-              <ThemedText style={[styles.dataValue, { color: tc.textSecondary }]}>−{fmtDay(lodgingUnderspend)}/day reimbursement</ThemedText>
-            </View>
-          )}
-          {kitchenette && (
-            <View style={styles.dataRow}>
-              <ThemedText style={[styles.dataLabel, { color: tc.textHint }]}>Kitchenette savings/day</ThemedText>
-              <ThemedText style={[styles.dataValue, { color: tc.success }]}>+{fmtDay(KITCHENETTE_SAVINGS)}/day</ThemedText>
-            </View>
-          )}
           <View style={styles.dataRow}>
-            <ThemedText style={[styles.dataLabel, { color: tc.textHint }]}>Total pocket savings/day</ThemedText>
-            <ThemedText style={[styles.dataValue, { color: tc.success }]}>{fmtDay(dailySavings)}/day</ThemedText>
+            <ThemedText style={[styles.dataLabel, { color: tc.textHint }]}>Meals & incidentals (75% first and last day)</ThemedText>
+            <ThemedText style={[styles.dataValue, { color: tc.textSecondary }]}>{fmt(miePaid)}</ThemedText>
           </View>
+          {foodLeft !== null && (
+            <View style={styles.dataRow}>
+              <ThemedText style={[styles.dataLabel, { color: tc.textHint }]}>{foodLeft >= 0 ? 'Meal money left over' : 'Food costs above meal money'}</ThemedText>
+              <ThemedText style={[styles.dataValue, { color: foodLeft >= 0 ? tc.success : tc.warning }]}>{fmt(Math.abs(foodLeft))}</ThemedText>
+            </View>
+          )}
         </ThemedView>
 
         {/* Tips */}
         <ThemedView type="backgroundElement" style={styles.card}>
           <ThemedText style={[styles.cardLabel, { color: tc.tactical }]}>PER DIEM OPTIMIZATION TIPS</ThemedText>
           {[
-            'Cook in your room: hotel kitchenettes or grocery runs reduce M&IE by 40–60% — and M&IE is flat-rate, so that difference is genuinely yours to keep.',
+            'M&IE means meals and incidental expenses. It is a flat rate, so money you do not spend on food stays with you.',
             'Cheaper lodging lowers your out-of-pocket cost, but doesn\'t pad your paycheck — you\'re reimbursed actual lodging expense (up to the authorized max), not a flat amount.',
             'Day 1 and last day of TDY: you receive 75% of M&IE on travel days.',
             'Government card: use it for lodging to avoid out-of-pocket float.',
@@ -415,7 +433,7 @@ export default function TdyOptimizerScreen() {
           ].map((tip, i) => (
             <View key={i} style={styles.tipRow}>
               <ThemedText style={[styles.tipBullet, { color: tc.accent }]}>▸</ThemedText>
-              <ThemedText style={[styles.tipText, { color: tc.textHint }]}>{tip}</ThemedText>
+              <LinkedText style={[styles.tipText, { color: tc.textHint }]}>{tip}</LinkedText>
             </View>
           ))}
         </ThemedView>
@@ -443,7 +461,7 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: Spacing.three, gap: Spacing.two, paddingTop: Spacing.one },
 
   heroBanner: { borderRadius: 4, padding: Spacing.three, borderLeftWidth: 3, borderLeftColor: Brand.accent, gap: 4 },
-  heroEyebrow: { fontSize: 9, fontWeight: '800', letterSpacing: 1.5 },
+  heroEyebrow: { fontSize: 11, fontWeight: '800', letterSpacing: 1.5 },
   heroTitle: { fontSize: 20, fontWeight: '900' },
   heroBody: { fontSize: 12, lineHeight: 18, marginTop: 4 },
 
@@ -454,8 +472,8 @@ const styles = StyleSheet.create({
   tabTextActive: { color: '#000' },
 
   card: { borderRadius: 4, padding: Spacing.three, gap: Spacing.two },
-  cardLabel: { fontSize: 9, fontWeight: '800', letterSpacing: 1.2, marginBottom: 2 },
-  cardNote: { fontSize: 10, lineHeight: 15 },
+  cardLabel: { fontSize: 11, fontWeight: '800', letterSpacing: 1.2, marginBottom: 2 },
+  cardNote: { fontSize: 11, lineHeight: 15 },
 
   zipRow: { flexDirection: 'row', gap: Spacing.one, alignItems: 'center' },
   zipApplyBtn: { backgroundColor: Brand.tactical, paddingHorizontal: 12, paddingVertical: 9, borderRadius: 3 },
@@ -466,22 +484,22 @@ const styles = StyleSheet.create({
 
   dividerRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   dividerLine: { flex: 1, height: StyleSheet.hairlineWidth },
-  dividerText: { fontSize: 9, fontWeight: '800', letterSpacing: 1 },
+  dividerText: { fontSize: 11, fontWeight: '800', letterSpacing: 1 },
 
   searchInput: { borderWidth: 1, borderRadius: 3, paddingHorizontal: Spacing.two, paddingVertical: 8, fontSize: 13 },
 
   chipRow: { flexDirection: 'row', gap: 8 },
   locChip: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 3, borderWidth: 1, gap: 2 },
   locChipSelected: { borderColor: Brand.tactical, backgroundColor: Brand.tactical + '20' },
-  locChipText: { fontSize: 10, fontWeight: '700' },
+  locChipText: { fontSize: 11, fontWeight: '700' },
   locChipTextSelected: {},
-  locChipRate: { fontSize: 9 },
+  locChipRate: { fontSize: 11 },
 
   selectedInfo: { gap: 2 },
   selectedName: { fontSize: 13, fontWeight: '700' },
-  selectedArea: { fontSize: 10 },
-  standardBadge: { fontSize: 8, fontWeight: '800', letterSpacing: 1, marginTop: 2 },
-  oconusBadge: { fontSize: 8, fontWeight: '800', letterSpacing: 1, color: Brand.danger, marginTop: 2 },
+  selectedArea: { fontSize: 11 },
+  standardBadge: { fontSize: 10, fontWeight: '800', letterSpacing: 1, marginTop: 2 },
+  oconusBadge: { fontSize: 10, fontWeight: '800', letterSpacing: 1, color: Brand.danger, marginTop: 2 },
 
   daysRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   stepperLabel: { fontSize: 12, flex: 1 },
@@ -492,9 +510,9 @@ const styles = StyleSheet.create({
 
   rateGrid: { flexDirection: 'row', gap: Spacing.two },
   rateBox: { flex: 1, alignItems: 'center', gap: 4, borderRadius: 3, padding: Spacing.two },
-  rateBoxLabel: { fontSize: 8, fontWeight: '800', letterSpacing: 0.8 },
+  rateBoxLabel: { fontSize: 10, fontWeight: '800', letterSpacing: 0.8 },
   rateBoxValue: { fontSize: 16, fontWeight: '900', fontFamily: 'Courier New' },
-  rateNote: { fontSize: 9 },
+  rateNote: { fontSize: 11 },
 
   actualRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: Spacing.two },
   lodgingInput: { borderWidth: 1, borderRadius: 4, paddingHorizontal: Spacing.two, paddingVertical: 8, fontSize: 15, fontWeight: '700', width: 90, textAlign: 'right', fontFamily: 'Courier New' },
@@ -506,9 +524,9 @@ const styles = StyleSheet.create({
   kToggleTxtActive: { color: '#000' },
 
   bigSavingsBox: { alignItems: 'center', borderWidth: 1, borderColor: Brand.success + '40', borderRadius: 4, padding: Spacing.three, gap: 4 },
-  bigSavingsLabel: { fontSize: 9, fontWeight: '800', letterSpacing: 1.2 },
+  bigSavingsLabel: { fontSize: 11, fontWeight: '800', letterSpacing: 1.2 },
   bigSavings: { fontSize: 26, fontWeight: '900', fontFamily: 'Courier New' },
-  bigSavingsSub: { fontSize: 10, textAlign: 'center' },
+  bigSavingsSub: { fontSize: 11, textAlign: 'center' },
 
   divider: { height: StyleSheet.hairlineWidth },
   dataRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
@@ -516,7 +534,7 @@ const styles = StyleSheet.create({
   dataValue: { fontSize: 13, fontFamily: 'Courier New' },
 
   tipRow: { flexDirection: 'row', gap: 6, alignItems: 'flex-start' },
-  tipBullet: { fontSize: 10, marginTop: 2 },
+  tipBullet: { fontSize: 11, marginTop: 2 },
   tipText: { flex: 1, fontSize: 12, lineHeight: 18 },
 
   disclaimer: { borderRadius: 4, padding: Spacing.two },

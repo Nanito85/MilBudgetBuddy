@@ -296,11 +296,11 @@ const styles = StyleSheet.create({
 
   content: { paddingHorizontal: Spacing.three, gap: Spacing.two },
   card: { borderRadius: 4, padding: Spacing.three, gap: Spacing.two },
-  cardLabel: { fontSize: 9, fontWeight: '800', letterSpacing: 1 },
+  cardLabel: { fontSize: 11, fontWeight: '800', letterSpacing: 1 },
   bodyText: { fontSize: 13, lineHeight: 20 },
   hintText: { fontSize: 11, lineHeight: 16 },
 
-  fieldLabel: { fontSize: 9, fontWeight: '700', letterSpacing: 0.8 },
+  fieldLabel: { fontSize: 11, fontWeight: '700', letterSpacing: 0.8 },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.one },
   chip: {
     paddingHorizontal: Spacing.two, paddingVertical: 5, borderRadius: 4,
@@ -311,7 +311,7 @@ const styles = StyleSheet.create({
   chipTextActive: { color: '#000' },
 
   resultCard: { borderRadius: 4, padding: Spacing.three, gap: Spacing.one + 2, borderLeftWidth: 3 },
-  resultEyebrow: { fontSize: 9, fontWeight: '800', letterSpacing: 1.5 },
+  resultEyebrow: { fontSize: 11, fontWeight: '800', letterSpacing: 1.5 },
   resultRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 4 },
   resultRowHighlight: {
     backgroundColor: Brand.tactical + '12',
@@ -327,5 +327,5 @@ const styles = StyleSheet.create({
   bulletText: { flex: 1, fontSize: 12, lineHeight: 18 },
 
   noteCard: { borderRadius: 4, padding: Spacing.three },
-  noteText: { fontSize: 10, lineHeight: 16 },
+  noteText: { fontSize: 11, lineHeight: 16 },
 });

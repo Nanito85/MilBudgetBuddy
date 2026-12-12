@@ -339,12 +339,12 @@ const styles = StyleSheet.create({
 
   content: { paddingHorizontal: Spacing.three, gap: Spacing.two },
   card: { borderRadius: 4, padding: Spacing.three, gap: Spacing.two },
-  cardLabel: { fontSize: 9, fontWeight: '800', letterSpacing: 1 },
+  cardLabel: { fontSize: 11, fontWeight: '800', letterSpacing: 1 },
   cardHint: { fontSize: 11, lineHeight: 16 },
 
   sectionRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   sectionLine: { flex: 1, height: 1 },
-  sectionText: { fontSize: 8, fontWeight: '800', letterSpacing: 0.8 },
+  sectionText: { fontSize: 10, fontWeight: '800', letterSpacing: 0.8 },
 
   tierRow: { gap: Spacing.one },
   tierChip: {
@@ -354,7 +354,7 @@ const styles = StyleSheet.create({
   tierChipActive: { backgroundColor: Brand.tactical + '20', borderColor: Brand.tactical },
   tierPct: { fontSize: 14, fontWeight: '800' },
   tierPctActive: {},
-  tierDesc: { fontSize: 10 },
+  tierDesc: { fontSize: 11 },
 
   optionRow: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.one },
   optionChip: { paddingHorizontal: Spacing.two, paddingVertical: 6, borderRadius: 4, borderWidth: 1 },
@@ -367,7 +367,7 @@ const styles = StyleSheet.create({
   monthsFillGreen: { height: '100%', backgroundColor: Brand.tactical, borderRadius: 3 },
   monthsRemaining: { fontSize: 11, fontWeight: '700' },
   monthsLabelRow: { flexDirection: 'row', justifyContent: 'space-between' },
-  monthsLabel: { fontSize: 10 },
+  monthsLabel: { fontSize: 11 },
 
   zipRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   zipInput: {
@@ -383,7 +383,7 @@ const styles = StyleSheet.create({
   },
 
   resultCard: { borderRadius: 4, padding: Spacing.three, gap: Spacing.two, borderLeftWidth: 3 },
-  resultEyebrow: { fontSize: 8, fontWeight: '800', letterSpacing: 1.5 },
+  resultEyebrow: { fontSize: 10, fontWeight: '800', letterSpacing: 1.5 },
   resultBig: { fontSize: 26, lineHeight: 32, fontWeight: '900' },
 
   breakdown: { gap: Spacing.one + 2 },
@@ -396,12 +396,12 @@ const styles = StyleSheet.create({
   annualBox: {
     borderRadius: 4, padding: Spacing.two, gap: 6,
   },
-  annualLabel: { fontSize: 8, fontWeight: '800', letterSpacing: 0.8, marginBottom: 2 },
+  annualLabel: { fontSize: 10, fontWeight: '800', letterSpacing: 0.8, marginBottom: 2 },
   annualRow: { flexDirection: 'row', justifyContent: 'space-between' },
   annualKey: { fontSize: 11 },
   annualVal: { fontSize: 11, fontWeight: '700' },
-  tuitionNote: { fontSize: 10, lineHeight: 15 },
+  tuitionNote: { fontSize: 11, lineHeight: 15 },
 
   noteCard: { borderRadius: 4, padding: Spacing.three },
-  noteText: { fontSize: 10, lineHeight: 16 },
+  noteText: { fontSize: 11, lineHeight: 16 },
 });

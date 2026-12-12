@@ -431,7 +431,7 @@ const styles = StyleSheet.create({
 
   // Result card
   resultCard: { borderRadius: 6, padding: Spacing.three, gap: Spacing.two, borderLeftWidth: 3 },
-  resultEyebrow: { fontSize: 10, fontWeight: '800', letterSpacing: 1.5 },
+  resultEyebrow: { fontSize: 11, fontWeight: '800', letterSpacing: 1.5 },
   resultBig: { fontSize: 36, fontWeight: '900', lineHeight: 40 },
   resultDivider: { height: 1, marginVertical: Spacing.one },
   resultRows: { gap: Spacing.one + 2 },
@@ -461,11 +461,11 @@ const styles = StyleSheet.create({
   fundFullName: { fontSize: 12 },
   fundMeta: { flexDirection: 'row', gap: Spacing.two },
   fundMetaItem: { flex: 1, borderRadius: 4, borderWidth: 1, padding: Spacing.two, gap: 3 },
-  fundMetaLabel: { fontSize: 10, fontWeight: '700', letterSpacing: 0.8 },
+  fundMetaLabel: { fontSize: 11, fontWeight: '700', letterSpacing: 0.8 },
   fundMetaVal: { fontSize: 16, fontWeight: '800' },
   fundDesc: { fontSize: 13, lineHeight: 19 },
   fundBestFor: { borderRadius: 4, borderWidth: 1, padding: Spacing.two, gap: 4 },
-  fundBestForLabel: { fontSize: 10, fontWeight: '800', letterSpacing: 1 },
+  fundBestForLabel: { fontSize: 11, fontWeight: '800', letterSpacing: 1 },
   fundBestForText: { fontSize: 12, lineHeight: 17 },
 
   // L Fund cards
@@ -481,7 +481,7 @@ const styles = StyleSheet.create({
   lAllocBar: { width: '100%', borderRadius: 2 },
 
   // BRS match hero
-  heroEyebrow: { fontSize: 10, fontWeight: '800', letterSpacing: 1.5 },
+  heroEyebrow: { fontSize: 11, fontWeight: '800', letterSpacing: 1.5 },
   heroTitle: { fontSize: 20, fontWeight: '900' },
   heroBody: { fontSize: 13, lineHeight: 20 },
 

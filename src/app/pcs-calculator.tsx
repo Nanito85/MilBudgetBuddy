@@ -3,6 +3,8 @@ import React, { useEffect, useState } from 'react';
 import { Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { LinkedText } from '@/components/LinkedText';
+import { TypedValue } from '@/components/TypedValue';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { BAH_DATA_YEAR, PayGrade } from '@/data/bah-rates';
@@ -133,7 +135,7 @@ function Stepper({ label, value, min, max, onChange }: {
         <Pressable accessibilityLabel="Decrease" accessibilityRole="button" hitSlop={8} onPress={() => onChange(Math.max(min, value - 1))} style={styles.stepBtn}>
           <ThemedText style={styles.stepBtnTxt}>−</ThemedText>
         </Pressable>
-        <ThemedText style={styles.stepVal}>{value}</ThemedText>
+        <TypedValue label={label} value={value} min={min} max={max} onChange={(v) => onChange(Math.round(v))} style={styles.stepVal} />
         <Pressable accessibilityLabel="Increase" accessibilityRole="button" hitSlop={8} onPress={() => onChange(Math.min(max, value + 1))} style={styles.stepBtn}>
           <ThemedText style={styles.stepBtnTxt}>+</ThemedText>
         </Pressable>
@@ -300,6 +302,7 @@ export default function PCSCalculatorScreen() {
         // full tips list just overflowed past the bottom of the screen
         // instead of being scrollable.
         <ScrollView
+        automaticallyAdjustKeyboardInsets
           style={styles.list}
           contentContainerStyle={[styles.content, { paddingBottom: BottomTabInset + Spacing.five }]}
           showsVerticalScrollIndicator={false}>
@@ -316,7 +319,7 @@ export default function PCSCalculatorScreen() {
                   <ThemedText style={styles.tipTitle}>{tip.title}</ThemedText>
                 </View>
               </View>
-              <ThemedText type="small" themeColor="textSecondary" style={styles.tipBody}>{tip.body}</ThemedText>
+              <LinkedText type="small" themeColor="textSecondary" style={styles.tipBody}>{tip.body}</LinkedText>
             </ThemedView>
           ))}
           <ThemedText type="small" themeColor="textSecondary" style={styles.disclaimer}>
@@ -825,7 +828,7 @@ const styles = StyleSheet.create({
   tipCard: { borderRadius: Spacing.three, padding: Spacing.three, gap: Spacing.two },
   tipHeaderRow: { flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.two },
   tipIcon: { fontSize: 24, lineHeight: 28 },
-  tipNumber: { fontSize: 10, fontWeight: '700', letterSpacing: 0.8, marginBottom: 2 },
+  tipNumber: { fontSize: 11, fontWeight: '700', letterSpacing: 0.8, marginBottom: 2 },
   tipTitle: { fontSize: 15, fontWeight: '700', lineHeight: 20 },
   tipBody: { lineHeight: 19 },
 
@@ -837,7 +840,7 @@ const styles = StyleSheet.create({
   card: { borderRadius: Spacing.three, overflow: 'hidden' },
   cardPadded: { padding: Spacing.three, gap: Spacing.two },
   fieldLabel: { fontSize: 11, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 0.5 },
-  hint: { fontSize: 10, lineHeight: 14, marginTop: 2 },
+  hint: { fontSize: 11, lineHeight: 14, marginTop: 2 },
 
   divider: {
     height: StyleSheet.hairlineWidth,

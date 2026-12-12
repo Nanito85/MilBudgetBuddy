@@ -248,13 +248,13 @@ const styles = StyleSheet.create({
     borderLeftColor: Brand.tactical,
     gap: 4,
   },
-  heroEyebrow: { fontSize: 9, fontWeight: '800', letterSpacing: 1.5 },
+  heroEyebrow: { fontSize: 11, fontWeight: '800', letterSpacing: 1.5 },
   heroTitle: { fontSize: 20, fontWeight: '900' },
   heroBody: { fontSize: 12, lineHeight: 18, marginTop: 4 },
 
   progressCard: { borderRadius: 4, padding: Spacing.three, gap: Spacing.two },
   progressHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  progressLabel: { fontSize: 9, fontWeight: '800', letterSpacing: 1.2 },
+  progressLabel: { fontSize: 11, fontWeight: '800', letterSpacing: 1.2 },
   progressCount: { fontSize: 13, fontWeight: '700', fontFamily: 'Courier New' },
   progressTrack: { height: 6, backgroundColor: '#0D1E30', borderRadius: 3, overflow: 'hidden' },
   progressFill: { height: '100%', backgroundColor: Brand.success, borderRadius: 3 },
@@ -290,7 +290,7 @@ const styles = StyleSheet.create({
   stepMeta: { flex: 1, gap: 2 },
   stepTitle: { fontSize: 11, fontWeight: '800', letterSpacing: 0.5 },
   stepTitleDone: { textDecorationLine: 'line-through' },
-  stepTarget: { fontSize: 9 },
+  stepTarget: { fontSize: 11 },
   checkBox: {
     width: 26,
     height: 26,
@@ -305,7 +305,7 @@ const styles = StyleSheet.create({
   stepDetail: { gap: Spacing.two, marginTop: Spacing.one },
   detailDivider: { height: StyleSheet.hairlineWidth, backgroundColor: Brand.border },
   detailBlock: { gap: 4 },
-  detailLabel: { fontSize: 8, fontWeight: '800', letterSpacing: 1.2 },
+  detailLabel: { fontSize: 10, fontWeight: '800', letterSpacing: 1.2 },
   detailText: { fontSize: 12, lineHeight: 18 },
 
   disclaimer: {

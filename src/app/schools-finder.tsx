@@ -131,7 +131,7 @@ export default function SchoolsFinderScreen() {
         {activeTab === 'search' && (
           <>
             <ThemedView type="backgroundElement" style={styles.blufBox}>
-              <ThemedText style={[styles.blufTitle, { color: tc.accent }]}>BLUF</ThemedText>
+              <ThemedText style={[styles.blufTitle, { color: tc.accent }]}>BOTTOM LINE</ThemedText>
               <ThemedText type="small" style={{ lineHeight: 18 }}>
                 Pick an installation to see nearby public school districts where we have
                 them. Some installations also have on-post DoDEA schools. Always confirm
@@ -352,7 +352,7 @@ const styles = StyleSheet.create({
     borderBottomColor: 'rgba(128,128,128,0.2)',
   },
   tabItem: { flex: 1, alignItems: 'center', paddingVertical: Spacing.two, position: 'relative' },
-  tabLabel: { fontSize: 10, fontWeight: '700', letterSpacing: 0.6 },
+  tabLabel: { fontSize: 11, fontWeight: '700', letterSpacing: 0.6 },
   tabLabelActive: {},
   tabUnderline: {
     position: 'absolute',
@@ -386,7 +386,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  localBadgeText: { fontSize: 10, lineHeight: 13, fontWeight: '800', color: '#2A9D8F', letterSpacing: 0.6 },
+  localBadgeText: { fontSize: 11, lineHeight: 13, fontWeight: '800', color: '#2A9D8F', letterSpacing: 0.6 },
 
   districtName: { fontSize: 15, fontWeight: '700' },
   notesCard: { backgroundColor: 'rgba(32,138,239,0.08)' },
@@ -459,7 +459,7 @@ const styles = StyleSheet.create({
   expandHeader: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   expandIcon: { fontSize: 18, width: 26, textAlign: 'center' },
   expandTitle: { flex: 1, fontSize: 14, fontWeight: '700' },
-  expandChevron: { fontSize: 10 },
+  expandChevron: { fontSize: 11 },
   expandBody: { lineHeight: 18, paddingLeft: 26 + Spacing.two },
   itemDivider: { height: StyleSheet.hairlineWidth, backgroundColor: 'rgba(128,128,128,0.2)', marginHorizontal: Spacing.three },
 

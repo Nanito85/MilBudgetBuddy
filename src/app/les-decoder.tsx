@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { LinkedText } from '@/components/LinkedText';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import {
@@ -80,9 +81,9 @@ function FieldCard({ field }: { field: LESField }) {
         {/* Expanded detail */}
         {open && (
           <View style={styles.fieldDetail}>
-            <ThemedText type="small" style={styles.fieldDetailText}>
+            <LinkedText type="small" style={styles.fieldDetailText}>
               {field.detail}
-            </ThemedText>
+            </LinkedText>
             {field.formula && (
               <View style={styles.formulaBox}>
                 <ThemedText style={styles.formulaLabel}>FORMULA</ThemedText>
@@ -467,9 +468,9 @@ export default function LESDecoderScreen() {
                         <ThemedText style={[styles.severityText, { color: meta.text }]}>{severity}</ThemedText>
                       </View>
                     </View>
-                    <ThemedText type="small" style={[styles.flagBody, { color: meta.text + 'CC' }]}>
+                    <LinkedText type="small" style={[styles.flagBody, { color: meta.text + 'CC' }]}>
                       {flag.body}
-                    </ThemedText>
+                    </LinkedText>
                     <View style={styles.actionBox}>
                       <ThemedText style={[styles.actionLabel, { color: meta.text }]}>ACTION ›</ThemedText>
                       <ThemedText type="small" style={[styles.actionText, { color: meta.text }]}>

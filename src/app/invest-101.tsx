@@ -3,6 +3,7 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 
+import { LinkedText } from '@/components/LinkedText';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { IRA_LIMIT, LIMITS_YEAR, TSP_ELECTIVE_LIMIT, usd } from '@/data/annual-limits';
@@ -153,9 +154,9 @@ function TopicCard({ topic }: { topic: Topic }) {
           {/* Deep dive */}
           <View style={styles.detailBlock}>
             <ThemedText style={styles.sectionLabel}>Deep Dive</ThemedText>
-            <ThemedText type="small" themeColor="textSecondary" style={styles.bodyText}>
+            <LinkedText type="small" themeColor="textSecondary" style={styles.bodyText}>
               {topic.detail}
-            </ThemedText>
+            </LinkedText>
           </View>
 
           <View style={styles.divider} />
@@ -273,7 +274,7 @@ const styles = StyleSheet.create({
     paddingVertical: 1,
     flexShrink: 0,
   },
-  blufTag: { color: '#FFFFFF', fontSize: 9, fontWeight: '800', letterSpacing: 0.5 },
+  blufTag: { color: '#FFFFFF', fontSize: 11, fontWeight: '800', letterSpacing: 0.5 },
   blufText: { flex: 1, lineHeight: 20, fontWeight: '500' },
   divider: {
     height: StyleSheet.hairlineWidth,

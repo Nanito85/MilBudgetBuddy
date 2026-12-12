@@ -3,6 +3,7 @@ import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { TypedValue } from '@/components/TypedValue';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Brand, Spacing } from '@/constants/theme';
@@ -44,7 +45,7 @@ function Stepper({ label, value, step, min, max, onChange }: {
         <Pressable accessibilityLabel="Decrease" accessibilityRole="button" hitSlop={8} style={[styles.stepBtn, { borderColor: tc.borderColor, backgroundColor: tc.background }]} onPress={() => onChange(Math.max(min, value - step))}>
           <ThemedText style={[styles.stepBtnText, { color: tc.tactical }]}>−</ThemedText>
         </Pressable>
-        <ThemedText style={[styles.stepperValue, { color: tc.textPrimary }]}>{fmt(value)}</ThemedText>
+        <TypedValue label={label} value={value} min={min} max={max} display={fmt(value)} onChange={onChange} style={[styles.stepperValue, { color: tc.textPrimary }]} />
         <Pressable accessibilityLabel="Increase" accessibilityRole="button" hitSlop={8} style={[styles.stepBtn, { borderColor: tc.borderColor, backgroundColor: tc.background }]} onPress={() => onChange(Math.min(max, value + step))}>
           <ThemedText style={[styles.stepBtnText, { color: tc.tactical }]}>+</ThemedText>
         </Pressable>
@@ -139,6 +140,7 @@ export default function SavingsRateScreen() {
       </View>
 
       <ScrollView
+        automaticallyAdjustKeyboardInsets
         style={{ flex: 1 }}
         contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + Spacing.five }]}
         showsVerticalScrollIndicator={false}>
@@ -300,12 +302,12 @@ const styles = StyleSheet.create({
     borderLeftColor: Brand.accent,
     gap: 4,
   },
-  heroEyebrow: { fontSize: 9, fontWeight: '800', letterSpacing: 1.5 },
+  heroEyebrow: { fontSize: 11, fontWeight: '800', letterSpacing: 1.5 },
   heroTitle: { fontSize: 20, fontWeight: '900' },
   heroBody: { fontSize: 12, lineHeight: 18, marginTop: 4 },
 
   card: { borderRadius: 4, padding: Spacing.three, gap: Spacing.two },
-  cardLabel: { fontSize: 9, fontWeight: '800', letterSpacing: 1.2, marginBottom: 2 },
+  cardLabel: { fontSize: 11, fontWeight: '800', letterSpacing: 1.2, marginBottom: 2 },
 
   autoFillNote: {
     backgroundColor: Brand.tactical + '15',
@@ -314,7 +316,7 @@ const styles = StyleSheet.create({
     borderLeftWidth: 2,
     borderLeftColor: Brand.tactical,
   },
-  autoFillText: { fontSize: 10 },
+  autoFillText: { fontSize: 11 },
 
   stepperRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   stepperLabel: { fontSize: 12, flex: 1 },
@@ -333,32 +335,32 @@ const styles = StyleSheet.create({
   rateCenter: { alignItems: 'center', gap: Spacing.one },
   rateBig: { fontSize: 26, fontWeight: '900', fontFamily: 'Courier New' },
   gradeBadge: { borderWidth: 1, borderRadius: 3, paddingHorizontal: 10, paddingVertical: 3 },
-  gradeText: { fontSize: 10, fontWeight: '800', letterSpacing: 1 },
+  gradeText: { fontSize: 11, fontWeight: '800', letterSpacing: 1 },
   gradeDesc: { fontSize: 11, textAlign: 'center', lineHeight: 16 },
 
   rateTrack: { height: 8, borderRadius: 4, overflow: 'visible', marginTop: 4 },
   rateFill: { height: '100%', borderRadius: 4 },
   rateMarker: { position: 'absolute', width: 1, height: 12, top: -2 },
   rateMarkerLabels: { position: 'relative', height: 14 },
-  rateMarkerLabel: { position: 'absolute', fontSize: 8, transform: [{ translateX: -8 }] },
+  rateMarkerLabel: { position: 'absolute', fontSize: 10, transform: [{ translateX: -8 }] },
 
   fiRow: { flexDirection: 'row', gap: Spacing.two },
   fiBox: { flex: 1, alignItems: 'center', borderRadius: 4, padding: Spacing.two, gap: 4 },
-  fiBoxLabel: { fontSize: 8, fontWeight: '800', letterSpacing: 0.8 },
+  fiBoxLabel: { fontSize: 10, fontWeight: '800', letterSpacing: 0.8 },
   fiBoxValue: { fontSize: 14, fontWeight: '900', fontFamily: 'Courier New' },
   progressTrack: { height: 6, borderRadius: 3, overflow: 'hidden', marginTop: 4 },
   progressFill: { height: '100%', backgroundColor: Brand.success, borderRadius: 3 },
-  progressLabel: { fontSize: 10, textAlign: 'center' },
+  progressLabel: { fontSize: 11, textAlign: 'center' },
 
   benchRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   benchRate: { width: 40, fontSize: 11, fontWeight: '700', fontFamily: 'Courier New' },
   benchBarTrack: { flex: 1, height: 6, borderRadius: 3, overflow: 'hidden' },
   benchBarFill: { height: '100%', borderRadius: 3 },
-  benchYears: { width: 72, fontSize: 10, textAlign: 'right' },
-  benchNote: { fontSize: 9 },
+  benchYears: { width: 72, fontSize: 11, textAlign: 'right' },
+  benchNote: { fontSize: 11 },
 
   tipRow: { flexDirection: 'row', gap: 6, alignItems: 'flex-start' },
-  tipBullet: { fontSize: 10, marginTop: 2 },
+  tipBullet: { fontSize: 11, marginTop: 2 },
   tipText: { flex: 1, fontSize: 12, lineHeight: 18 },
 
   disclaimer: { borderRadius: 4, padding: Spacing.two },

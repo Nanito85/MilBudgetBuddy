@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { LinkedText } from '@/components/LinkedText';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { LIMITS_YEAR, TSP_CATCHUP_50, TSP_ELECTIVE_LIMIT, TSP_SUPER_CATCHUP_60_63, usd } from '@/data/annual-limits';
@@ -226,7 +227,7 @@ function SectionCard({ section }: { section: TaxSection }) {
       {expanded && (
         <View style={styles.cardBody}>
           <View style={[styles.divider, { backgroundColor: tc.borderColor }]} />
-          <ThemedText style={[styles.bodyText, { color: tc.textSecondary }]}>{section.body}</ThemedText>
+          <LinkedText style={[styles.bodyText, { color: tc.textSecondary }]}>{section.body}</LinkedText>
           {section.tip && (
             <View style={styles.tipBox}>
               <ThemedText style={[styles.tipLabel, { color: tc.accent }]}>⚡ PRO TIP</ThemedText>
@@ -283,10 +284,10 @@ export default function TaxGuideScreen() {
 
         <ThemedView type="backgroundElement" style={styles.resourceBox}>
           <ThemedText style={[styles.resourceTitle, { color: tc.textPrimary }]}>📞 Free Tax Help</ThemedText>
-          <ThemedText style={[styles.resourceItem, { color: tc.textHint }]}>• MilTax (H&R Block): militaryonesource.mil/miltax</ThemedText>
-          <ThemedText style={[styles.resourceItem, { color: tc.textHint }]}>• VITA on-base: search &quot;VITA site&quot; on IRS.gov</ThemedText>
+          <LinkedText style={[styles.resourceItem, { color: tc.textHint }]}>• MilTax (H&R Block): militaryonesource.mil/miltax</LinkedText>
+          <LinkedText style={[styles.resourceItem, { color: tc.textHint }]}>• VITA on-base: search &quot;VITA site&quot; on IRS.gov</LinkedText>
           <ThemedText style={[styles.resourceItem, { color: tc.textHint }]}>• JAG / Legal Assistance: installation legal office</ThemedText>
-          <ThemedText style={[styles.resourceItem, { color: tc.textHint }]}>• IRS military page: irs.gov/military</ThemedText>
+          <LinkedText style={[styles.resourceItem, { color: tc.textHint }]}>• IRS military page: irs.gov/military</LinkedText>
         </ThemedView>
 
         <ThemedView type="backgroundElement" style={styles.disclaimer}>
@@ -313,13 +314,13 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: Spacing.three, gap: Spacing.two, paddingTop: Spacing.one },
 
   heroBanner: { borderRadius: 4, padding: Spacing.three, borderLeftWidth: 3, borderLeftColor: Brand.accent, gap: 4 },
-  heroEyebrow: { fontSize: 9, fontWeight: '800', letterSpacing: 1.5 },
+  heroEyebrow: { fontSize: 11, fontWeight: '800', letterSpacing: 1.5 },
   heroTitle: { fontSize: 20, fontWeight: '900' },
   heroBody: { fontSize: 12, lineHeight: 18, marginTop: 4 },
 
   sectionRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   sectionLine: { flex: 1, height: 1 },
-  sectionLabel: { fontSize: 8, fontWeight: '700', letterSpacing: 0.8 },
+  sectionLabel: { fontSize: 10, fontWeight: '700', letterSpacing: 0.8 },
 
   card: { borderWidth: 1, borderRadius: 4 },
   cardHeader: { flexDirection: 'row', alignItems: 'center', padding: Spacing.three, gap: Spacing.two },
@@ -333,7 +334,7 @@ const styles = StyleSheet.create({
   divider: { height: 1 },
   bodyText: { fontSize: 12, lineHeight: 19 },
   tipBox: { backgroundColor: Brand.accent + '15', borderRadius: 4, padding: Spacing.two, gap: 4, borderLeftWidth: 2, borderLeftColor: Brand.accent },
-  tipLabel: { fontSize: 9, fontWeight: '800', letterSpacing: 1 },
+  tipLabel: { fontSize: 11, fontWeight: '800', letterSpacing: 1 },
   tipText: { fontSize: 12, lineHeight: 18 },
 
   resourceBox: { borderRadius: 4, padding: Spacing.three, gap: 6 },

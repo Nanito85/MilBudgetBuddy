@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { LinkedText } from '@/components/LinkedText';
 import { TacticalCard } from '@/components/TacticalCard';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -223,7 +224,7 @@ export default function CreditScoreScreen() {
                 {i > 0 && <View style={[ss.divider, { backgroundColor: tc.borderColor }]} />}
                 <View style={ss.actionRow}>
                   <ThemedText style={ss.actionIcon}>{item.icon}</ThemedText>
-                  <ThemedText type="small" themeColor="text" style={ss.actionText}>{item.text}</ThemedText>
+                  <LinkedText type="small" themeColor="text" style={ss.actionText}>{item.text}</LinkedText>
                   <View style={[ss.impactBadge,
                     item.impact === 'HIGH' ? ss.impactHigh :
                     item.impact === 'MED' ? ss.impactMed : [ss.impactLow, { backgroundColor: tc.borderColor }]]}>
@@ -246,7 +247,7 @@ export default function CreditScoreScreen() {
                   <ThemedText style={ss.protectIcon}>{p.icon}</ThemedText>
                   <ThemedText type="smallBold" style={[ss.protectTitle, { color: tc.textPrimary }]}>{p.title}</ThemedText>
                 </View>
-                <ThemedText type="small" themeColor="textSecondary" style={ss.protectBody}>{p.body}</ThemedText>
+                <LinkedText type="small" themeColor="textSecondary" style={ss.protectBody}>{p.body}</LinkedText>
               </TacticalCard>
             ))}
           </View>
@@ -293,7 +294,7 @@ const ss = StyleSheet.create({
   backText: { fontSize: 12, fontWeight: '800', letterSpacing: 1, lineHeight: 17 },
   classBar: { backgroundColor: '#1A0000', paddingHorizontal: Spacing.two, paddingVertical: 3, borderRadius: 2 },
   classText: { color: '#CC2020' },
-  eyebrow: { fontSize: 10 },
+  eyebrow: { fontSize: 11 },
   title: { fontSize: 30, lineHeight: 36, fontWeight: '900', letterSpacing: 1, marginTop: 4 },
   subtitle: { marginTop: 6, marginBottom: Spacing.one, lineHeight: 20 },
 
@@ -344,7 +345,7 @@ const ss = StyleSheet.create({
   impactHigh: { backgroundColor: '#00C8A825' },
   impactMed: { backgroundColor: '#C8A80025' },
   impactLow: {},
-  impactText: { fontSize: 10, fontWeight: '800', letterSpacing: 0.5 },
+  impactText: { fontSize: 11, fontWeight: '800', letterSpacing: 0.5 },
 
   protectionsGrid: { gap: Spacing.two },
   protectCard: { gap: Spacing.two },

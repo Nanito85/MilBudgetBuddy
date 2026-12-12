@@ -446,7 +446,7 @@ const styles = StyleSheet.create({
     borderWidth: 1, borderColor: Brand.border, alignItems: 'center',
   },
   modeBtnActive: { backgroundColor: Brand.accent, borderColor: Brand.accent },
-  modeBtnText: { fontSize: 9, fontWeight: '800', letterSpacing: 0.5 },
+  modeBtnText: { fontSize: 11, fontWeight: '800', letterSpacing: 0.5 },
   modeBtnTextActive: { color: '#000' },
 
   summaryCard: {
@@ -456,7 +456,7 @@ const styles = StyleSheet.create({
     gap: Spacing.one,
     marginBottom: Spacing.two,
   },
-  summaryEyebrow: { fontSize: 8, fontWeight: '800', letterSpacing: 1.5 },
+  summaryEyebrow: { fontSize: 10, fontWeight: '800', letterSpacing: 1.5 },
   summaryTotal: { fontSize: 26, fontWeight: '900', lineHeight: 32 },
   barRow: { marginTop: Spacing.two },
   barTrack: { height: 6, backgroundColor: Brand.danger + '40', borderRadius: 3, overflow: 'hidden' },
@@ -473,7 +473,7 @@ const styles = StyleSheet.create({
 
   sectionLabelRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   sectionLine: { flex: 1, height: 1, backgroundColor: Brand.border },
-  sectionLabel: { fontSize: 9, fontWeight: '800', letterSpacing: 1 },
+  sectionLabel: { fontSize: 11, fontWeight: '800', letterSpacing: 1 },
 
   entryRow: {
     flexDirection: 'row', alignItems: 'center', borderRadius: 4,
@@ -482,7 +482,7 @@ const styles = StyleSheet.create({
   rowAccent: { width: 3, alignSelf: 'stretch' },
   entryInfo: { flex: 1, paddingVertical: Spacing.two, gap: 2 },
   entryLabel: { fontSize: 13, fontWeight: '600' },
-  tapHint: { fontSize: 9 },
+  tapHint: { fontSize: 11 },
   labelInput: {
     fontSize: 13, fontWeight: '600', color: Brand.primary,
     borderBottomWidth: 1.5, borderBottomColor: Brand.primary, paddingVertical: 2,
@@ -514,10 +514,10 @@ const styles = StyleSheet.create({
     marginTop: Spacing.two,
   },
   snapshotBtnText: { fontSize: 14, fontWeight: '700' },
-  snapshotHint: { fontSize: 10, textAlign: 'center' },
+  snapshotHint: { fontSize: 11, textAlign: 'center' },
 
   // History mode
-  cardLabel: { fontSize: 9, fontWeight: '800', letterSpacing: 1 },
+  cardLabel: { fontSize: 11, fontWeight: '800', letterSpacing: 1 },
   changeCard: { borderRadius: 4, padding: Spacing.three, gap: Spacing.one },
   changeValue: { fontSize: 26, fontWeight: '900', lineHeight: 32 },
 
@@ -525,8 +525,8 @@ const styles = StyleSheet.create({
   chartWrap: { flexDirection: 'row', alignItems: 'flex-end', gap: Spacing.two, paddingVertical: Spacing.one },
   chartCol: { alignItems: 'center', minWidth: 44 },
   chartBar: { width: 28, borderRadius: 3 },
-  chartLabel: { fontSize: 9, marginTop: Spacing.one, textAlign: 'center' },
-  chartValue: { fontSize: 9, fontWeight: '700', textAlign: 'center', marginTop: 2 },
+  chartLabel: { fontSize: 11, marginTop: Spacing.one, textAlign: 'center' },
+  chartValue: { fontSize: 11, fontWeight: '700', textAlign: 'center', marginTop: 2 },
 
   tableCard: { borderRadius: 4, padding: Spacing.three, gap: Spacing.one + 2 },
   snapRow: {
@@ -538,7 +538,7 @@ const styles = StyleSheet.create({
   snapDate: { fontSize: 12 },
   snapRight: { alignItems: 'flex-end', gap: 2 },
   snapNw: { fontSize: 14, fontWeight: '700' },
-  snapSub: { fontSize: 10 },
+  snapSub: { fontSize: 11 },
 
   clearBtn: {
     alignItems: 'center',

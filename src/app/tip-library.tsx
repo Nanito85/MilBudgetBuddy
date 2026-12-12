@@ -194,7 +194,7 @@ const styles = StyleSheet.create({
   tipRow: { borderWidth: 1, borderRadius: 10, padding: Spacing.three, gap: Spacing.one + 2 },
   tipRowTop: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   featuredBadge: { backgroundColor: Brand.accent + '20', borderRadius: 4, paddingHorizontal: 6, paddingVertical: 2 },
-  featuredBadgeText: { fontSize: 9, fontWeight: '900', letterSpacing: 0.5 },
+  featuredBadgeText: { fontSize: 11, fontWeight: '900', letterSpacing: 0.5 },
   heartBtn: { marginLeft: 'auto', padding: 2 },
   heart: { fontSize: 18 },
   tipTitle: { fontSize: 15, fontWeight: '700', lineHeight: 20 },

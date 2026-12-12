@@ -203,14 +203,14 @@ const s = StyleSheet.create({
     backgroundColor: Brand.success + '10', borderWidth: 1,
     borderColor: Brand.success + '30', borderRadius: 6, padding: Spacing.two,
   },
-  sourceText: { fontSize: 10, fontWeight: '700' },
+  sourceText: { fontSize: 11, fontWeight: '700' },
 
   card: {
     borderWidth: StyleSheet.hairlineWidth, borderRadius: 8,
     padding: Spacing.three, gap: Spacing.three,
   },
-  sectionEyebrow: { fontSize: 9, fontWeight: '800', letterSpacing: 1 },
-  hint: { fontSize: 10, marginTop: -Spacing.one },
+  sectionEyebrow: { fontSize: 11, fontWeight: '800', letterSpacing: 1 },
+  hint: { fontSize: 11, marginTop: -Spacing.one },
   payRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   payLabel: { fontSize: 12 },
   payValue: { fontSize: 15, fontWeight: '900', fontFamily: 'Courier New' },
@@ -230,13 +230,13 @@ const s = StyleSheet.create({
     flex: 1, borderWidth: 1, borderRadius: 6,
     paddingVertical: Spacing.one, alignItems: 'center',
   },
-  retirementToggleText: { fontSize: 10, fontWeight: '700' },
+  retirementToggleText: { fontSize: 11, fontWeight: '700' },
 
   heroCard: {
     borderWidth: 1, borderColor: Brand.accent + '30',
     borderRadius: 8, padding: Spacing.four, alignItems: 'center', gap: Spacing.one,
   },
-  heroEyebrow: { fontSize: 9, fontWeight: '800', letterSpacing: 1 },
+  heroEyebrow: { fontSize: 11, fontWeight: '800', letterSpacing: 1 },
   heroValue: { fontSize: 34, fontWeight: '900', fontFamily: 'Courier New' },
   heroSub: { fontSize: 11, textAlign: 'center', lineHeight: 16, marginTop: 4 },
 

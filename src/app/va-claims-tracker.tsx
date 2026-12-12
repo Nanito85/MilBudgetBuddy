@@ -462,7 +462,7 @@ const styles = StyleSheet.create({
   cardTopRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   cardLabel: { flex: 1, fontSize: 14, fontWeight: '700' },
   typeBadge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 },
-  typeBadgeText: { fontSize: 9, fontWeight: '800', letterSpacing: 0.3 },
+  typeBadgeText: { fontSize: 11, fontWeight: '800', letterSpacing: 0.3 },
 
   progressTrack: { height: 4, backgroundColor: Brand.border, borderRadius: 2, overflow: 'hidden', marginTop: 2 },
   progressFill: { height: '100%', backgroundColor: Brand.accent, borderRadius: 2 },
@@ -491,7 +491,7 @@ const styles = StyleSheet.create({
     marginBottom: Spacing.two,
   },
   modalTitle: { fontSize: 14, fontWeight: '800', letterSpacing: 0.5, marginBottom: 4 },
-  fieldLabel: { fontSize: 10, fontWeight: '800', letterSpacing: 0.5, marginTop: 8 },
+  fieldLabel: { fontSize: 11, fontWeight: '800', letterSpacing: 0.5, marginTop: 8 },
   fieldHint: { fontSize: 11, fontWeight: '600', marginTop: 2 },
   input: {
     borderWidth: 1,

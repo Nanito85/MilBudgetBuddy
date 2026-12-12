@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { TypedValue } from '@/components/TypedValue';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Brand, Spacing } from '@/constants/theme';
@@ -29,7 +30,7 @@ function Stepper({ label, value, step, min, max, onChange, unit }: {
         <Pressable accessibilityLabel="Decrease" accessibilityRole="button" hitSlop={8} style={[styles.stepBtn, { borderColor: tc.borderColor, backgroundColor: tc.background }]} onPress={() => onChange(Math.max(min, value - step))}>
           <ThemedText style={[styles.stepBtnText, { color: tc.tactical }]}>−</ThemedText>
         </Pressable>
-        <ThemedText style={[styles.stepperValue, { color: tc.textPrimary }]}>{unit === 'mo' ? `${value} mo` : fmt(value)}</ThemedText>
+        <TypedValue label={label} value={value} min={min} max={max} display={unit === 'mo' ? `${value} mo` : fmt(value)} onChange={onChange} style={[styles.stepperValue, { color: tc.textPrimary }]} />
         <Pressable accessibilityLabel="Increase" accessibilityRole="button" hitSlop={8} style={[styles.stepBtn, { borderColor: tc.borderColor, backgroundColor: tc.background }]} onPress={() => onChange(Math.min(max, value + step))}>
           <ThemedText style={[styles.stepBtnText, { color: tc.tactical }]}>+</ThemedText>
         </Pressable>
@@ -120,6 +121,7 @@ export default function DeploymentSavingsScreen() {
       </View>
 
       <ScrollView
+        automaticallyAdjustKeyboardInsets
         style={{ flex: 1 }}
         contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + Spacing.five }]}
         showsVerticalScrollIndicator={false}>
@@ -308,17 +310,17 @@ const styles = StyleSheet.create({
     borderLeftColor: '#2E7D32',
     gap: 4,
   },
-  heroEyebrow: { fontSize: 9, fontWeight: '800', letterSpacing: 1.5, color: '#4CAF50' },
+  heroEyebrow: { fontSize: 11, fontWeight: '800', letterSpacing: 1.5, color: '#4CAF50' },
   heroTitle: { fontSize: 20, fontWeight: '900' },
   heroBody: { fontSize: 12, lineHeight: 18, marginTop: 4 },
 
   card: { borderRadius: 4, padding: Spacing.three, gap: Spacing.two },
-  cardLabel: { fontSize: 9, fontWeight: '800', letterSpacing: 1.2, marginBottom: 2 },
+  cardLabel: { fontSize: 11, fontWeight: '800', letterSpacing: 1.2, marginBottom: 2 },
 
   toggleRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: Spacing.two },
   toggleInfo: { flex: 1 },
   toggleTitle: { fontSize: 13, fontWeight: '700' },
-  toggleDesc: { fontSize: 10, lineHeight: 15 },
+  toggleDesc: { fontSize: 11, lineHeight: 15 },
 
   stepperRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   stepperLabel: { fontSize: 12, flex: 1 },
@@ -338,7 +340,7 @@ const styles = StyleSheet.create({
 
   dataRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
   dataLabel: { fontSize: 12 },
-  dataSub: { fontSize: 9 },
+  dataSub: { fontSize: 11 },
   dataValue: { fontSize: 13, fontFamily: 'Courier New' },
 
   bigNumCard: {
@@ -349,7 +351,7 @@ const styles = StyleSheet.create({
     padding: Spacing.three,
     gap: 4,
   },
-  bigNumLabel: { fontSize: 9, fontWeight: '800', letterSpacing: 1.2 },
+  bigNumLabel: { fontSize: 11, fontWeight: '800', letterSpacing: 1.2 },
   bigNum: { fontSize: 26, lineHeight: 32, fontWeight: '900', fontFamily: 'Courier New' },
 
   goalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
@@ -361,7 +363,7 @@ const styles = StyleSheet.create({
   goalGap: { fontSize: 11 },
 
   tipRow: { flexDirection: 'row', gap: 6, alignItems: 'flex-start' },
-  tipBullet: { fontSize: 10, marginTop: 2 },
+  tipBullet: { fontSize: 11, marginTop: 2 },
   tipText: { flex: 1, fontSize: 12, lineHeight: 18 },
 
   disclaimer: { borderRadius: 4, padding: Spacing.two },

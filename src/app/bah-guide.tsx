@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { LinkedText } from '@/components/LinkedText';
 import { BranchRegNote } from '@/components/BranchRegNote';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -614,7 +615,7 @@ export default function BahGuideScreen() {
                 ].map((tip, i) => (
                   <View key={i} style={styles.tipRow}>
                     <ThemedText style={[styles.tipBullet, { color: tc.accent }]}>▸</ThemedText>
-                    <ThemedText style={[styles.tipText, { color: tc.textHint }]}>{tip}</ThemedText>
+                    <LinkedText style={[styles.tipText, { color: tc.textHint }]}>{tip}</LinkedText>
                   </View>
                 ))}
               </ThemedView>
@@ -801,14 +802,14 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: Spacing.three, gap: Spacing.two, paddingTop: Spacing.two },
 
   heroBanner: { borderRadius: 4, padding: Spacing.three, borderLeftWidth: 3, borderLeftColor: Brand.primary, gap: 4 },
-  heroEyebrow: { fontSize: 9, fontWeight: '800', letterSpacing: 1.5, color: Brand.primary },
+  heroEyebrow: { fontSize: 11, fontWeight: '800', letterSpacing: 1.5, color: Brand.primary },
   heroTitle:   { fontSize: 20, fontWeight: '900' },
   heroBody:    { fontSize: 12, lineHeight: 18, marginTop: 4 },
 
   card:      { borderRadius: 4, padding: Spacing.three, gap: Spacing.two },
-  cardLabel: { fontSize: 9, fontWeight: '800', letterSpacing: 1.2, marginBottom: 2 },
+  cardLabel: { fontSize: 11, fontWeight: '800', letterSpacing: 1.2, marginBottom: 2 },
   cardHint:  { fontSize: 11, lineHeight: 16 },
-  groupLabel:{ fontSize: 8, fontWeight: '700', letterSpacing: 0.8 },
+  groupLabel:{ fontSize: 10, fontWeight: '700', letterSpacing: 0.8 },
 
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   chip: {
@@ -825,7 +826,7 @@ const styles = StyleSheet.create({
   },
   eligStatus:    { fontSize: 12, fontWeight: '800', lineHeight: 18 },
   eligDetailRow: { flexDirection: 'row', gap: 6, alignItems: 'flex-start', marginTop: 4 },
-  eligBullet:    { fontSize: 10, marginTop: 2 },
+  eligBullet:    { fontSize: 11, marginTop: 2 },
   eligDetail:    { flex: 1, fontSize: 11, lineHeight: 17 },
 
   // Search
@@ -850,9 +851,9 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
   resultLabel:  { fontSize: 12, fontWeight: '600' },
-  resultSub:    { fontSize: 10, fontFamily: 'monospace', marginTop: 1 },
+  resultSub:    { fontSize: 11, fontFamily: 'monospace', marginTop: 1 },
   resultsEmpty: { fontSize: 12, textAlign: 'center', padding: Spacing.three },
-  resultsMore:  { fontSize: 10, textAlign: 'center', padding: Spacing.two },
+  resultsMore:  { fontSize: 11, textAlign: 'center', padding: Spacing.two },
 
   // Selected card
   selectedCard: {
@@ -860,15 +861,15 @@ const styles = StyleSheet.create({
     borderRadius: 4, padding: Spacing.two, backgroundColor: Brand.tactical + '08', gap: Spacing.one,
   },
   selectedCardTop:  { flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.one },
-  selectedCardLabel: { fontSize: 8, fontWeight: '800', letterSpacing: 1 },
+  selectedCardLabel: { fontSize: 10, fontWeight: '800', letterSpacing: 1 },
   selectedCardName: { fontSize: 13, fontWeight: '700', marginTop: 2 },
-  selectedCardSub:  { fontSize: 10, fontFamily: 'monospace', marginTop: 1 },
+  selectedCardSub:  { fontSize: 11, fontFamily: 'monospace', marginTop: 1 },
 
   changeBtn:     { alignSelf: 'flex-start', paddingVertical: 4, paddingHorizontal: 10, borderRadius: 3, borderWidth: 1 },
-  changeBtnText: { fontSize: 10, fontWeight: '700' },
+  changeBtnText: { fontSize: 11, fontWeight: '700' },
 
   branchBadge:     { backgroundColor: '#005C9920', borderWidth: 1, borderColor: '#005C99', borderRadius: 3, paddingHorizontal: 5, paddingVertical: 2 },
-  branchBadgeText: { fontSize: 8, fontWeight: '800', color: '#00A0D0', letterSpacing: 0.5 },
+  branchBadgeText: { fontSize: 10, fontWeight: '800', color: '#00A0D0', letterSpacing: 0.5 },
 
   // Empty state
   emptyPrompt:     { alignItems: 'center', paddingVertical: Spacing.three, gap: 8 },
@@ -884,9 +885,9 @@ const styles = StyleSheet.create({
   // Full rate table
   rateTable:       { gap: 2 },
   rateTableHeader: { flexDirection: 'row', borderBottomWidth: 1, paddingBottom: 5, marginBottom: 2 },
-  rateTableCol:    { flex: 1, fontSize: 8, fontWeight: '800', letterSpacing: 0.5 },
+  rateTableCol:    { flex: 1, fontSize: 10, fontWeight: '800', letterSpacing: 0.5 },
   rateGroupRow:    { paddingVertical: 3, paddingHorizontal: 2, marginTop: 6, marginBottom: 2, borderRadius: 2 },
-  rateGroupLabel:  { fontSize: 8, fontWeight: '800', letterSpacing: 1 },
+  rateGroupLabel:  { fontSize: 10, fontWeight: '800', letterSpacing: 1 },
   rateTableRow:    { flexDirection: 'row', paddingVertical: 4, borderBottomWidth: StyleSheet.hairlineWidth },
   rateTableGrade:  { flex: 1, fontSize: 11, fontWeight: '700' },
   rateTableValue:  { flex: 1, fontSize: 12, fontWeight: '700', fontFamily: 'Courier New' },
@@ -898,7 +899,7 @@ const styles = StyleSheet.create({
 
   // Tips
   tipRow:    { flexDirection: 'row', gap: 6, alignItems: 'flex-start' },
-  tipBullet: { fontSize: 10, marginTop: 2 },
+  tipBullet: { fontSize: 11, marginTop: 2 },
   tipText:   { flex: 1, fontSize: 12, lineHeight: 18 },
 
   // Shared data rows
@@ -916,7 +917,7 @@ const styles = StyleSheet.create({
 
   tierRow:      { flexDirection: 'row', gap: Spacing.two, alignItems: 'flex-start', paddingVertical: Spacing.one },
   tierGradeBox: { backgroundColor: Brand.tactical + '20', borderRadius: 3, paddingHorizontal: 8, paddingVertical: 3, minWidth: 60, alignItems: 'center' },
-  tierGrade: { fontSize: 10, fontWeight: '800', letterSpacing: 0.5 },
+  tierGrade: { fontSize: 11, fontWeight: '800', letterSpacing: 0.5 },
   tierInfo:     { flex: 1, fontSize: 11, lineHeight: 17 },
 
   disclaimer:     { borderRadius: 4, padding: Spacing.two },

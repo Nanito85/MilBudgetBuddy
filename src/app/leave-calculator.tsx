@@ -3,6 +3,7 @@ import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { LinkedText } from '@/components/LinkedText';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { PayGrade } from '@/data/bah-rates';
@@ -157,7 +158,7 @@ export default function LeaveCalculatorScreen() {
 
         {/* ── BLUF ───────────────────────────────────────────────────────────── */}
         <ThemedView type="backgroundElement" style={styles.blufBox}>
-          <ThemedText style={[styles.blufTitle, { color: tc.accent }]}>BLUF</ThemedText>
+          <ThemedText style={[styles.blufTitle, { color: tc.accent }]}>BOTTOM LINE</ThemedText>
           <ThemedText type="small" style={{ lineHeight: 18 }}>
             You earn 2.5 days of leave per month (30 days/year). Balances above{' '}
             {maxCarryover} days are forfeited at fiscal year end (Sep 30). At separation
@@ -400,9 +401,9 @@ export default function LeaveCalculatorScreen() {
                 <ThemedText style={styles.tipIcon}>{tip.icon}</ThemedText>
                 <View style={{ flex: 1 }}>
                   <ThemedText style={styles.tipTitle}>{tip.title}</ThemedText>
-                  <ThemedText type="small" themeColor="textSecondary" style={styles.tipBody}>
+                  <LinkedText type="small" themeColor="textSecondary" style={styles.tipBody}>
                     {tip.body}
-                  </ThemedText>
+                  </LinkedText>
                 </View>
               </View>
             ))}

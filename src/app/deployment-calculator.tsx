@@ -189,7 +189,7 @@ export default function DeploymentCalculatorScreen() {
 
         {/* ── BLUF ───────────────────────────────────────────────────────────── */}
         <ThemedView type="backgroundElement" style={styles.blufBox}>
-          <ThemedText style={[styles.blufTitle, { color: tc.accent }]}>BLUF</ThemedText>
+          <ThemedText style={[styles.blufTitle, { color: tc.accent }]}>BOTTOM LINE</ThemedText>
           <ThemedText type="small" style={{ lineHeight: 18 }}>
             Combat zones mean extra pay and zero federal tax on your basic pay. This tool estimates
             your total deployment earnings, tax savings, and how much more you&apos;ll take home vs a

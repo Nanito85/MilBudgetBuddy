@@ -97,7 +97,7 @@ export default function TLECalculatorScreen() {
 
         {/* ── BLUF ───────────────────────────────────────────────────────────── */}
         <ThemedView type="backgroundElement" style={styles.blufBox}>
-          <ThemedText style={[styles.blufLabel, { color: tc.accent }]}>BLUF</ThemedText>
+          <ThemedText style={[styles.blufLabel, { color: tc.accent }]}>BOTTOM LINE</ThemedText>
           <ThemedText type="small" style={{ lineHeight: 18 }}>
             TLE (CONUS) and TLA (OCONUS) are separate allowances under different JTR rules — they
             both reimburse lodging and meals when you cannot move directly into permanent housing,

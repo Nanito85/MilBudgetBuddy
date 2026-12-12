@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { LinkedText } from '@/components/LinkedText';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Brand, Spacing } from '@/constants/theme';
@@ -365,7 +366,7 @@ export default function EtsChecklistScreen() {
                       </ThemedText>
                       <ThemedText style={[styles.itemTimeframe, { color: tc.textMuted }]}>{item.timeframe}</ThemedText>
                       {open && (
-                        <ThemedText style={[styles.itemDetail, { color: tc.textSecondary }]}>{item.detail}</ThemedText>
+                        <LinkedText style={[styles.itemDetail, { color: tc.textSecondary }]}>{item.detail}</LinkedText>
                       )}
                     </View>
                     <ThemedText style={[styles.expandChevron, { color: tc.textMuted }]}>{open ? '∧' : '∨'}</ThemedText>
@@ -428,7 +429,7 @@ const styles = StyleSheet.create({
     borderRadius: 2,
   },
   progressLabel: {
-    fontSize: 9,
+    fontSize: 11,
     fontWeight: '800',
     letterSpacing: 1,
     textAlign: 'right',
@@ -453,8 +454,8 @@ const styles = StyleSheet.create({
     marginBottom: Spacing.one,
   },
   sectionAccent: { width: 3, height: 14, borderRadius: 2 },
-  sectionTitle: { flex: 1, fontSize: 10, fontWeight: '800', letterSpacing: 1 },
-  sectionCount: { fontSize: 10, fontWeight: '700' },
+  sectionTitle: { flex: 1, fontSize: 11, fontWeight: '800', letterSpacing: 1 },
+  sectionCount: { fontSize: 11, fontWeight: '700' },
 
   itemCard: {
     backgroundColor: '#080E1C',
@@ -487,7 +488,7 @@ const styles = StyleSheet.create({
   itemBody: { flex: 1, gap: 3 },
   itemLabel: { fontSize: 13, fontWeight: '600', lineHeight: 18 },
   itemLabelDone: { textDecorationLine: 'line-through' },
-  itemTimeframe: { fontSize: 9, fontWeight: '700', letterSpacing: 0.5 },
+  itemTimeframe: { fontSize: 11, fontWeight: '700', letterSpacing: 0.5 },
   itemDetail: { fontSize: 12, lineHeight: 18, marginTop: 4 },
   expandChevron: { fontSize: 12, paddingTop: 2 },
 

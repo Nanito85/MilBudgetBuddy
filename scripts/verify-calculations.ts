@@ -10,6 +10,7 @@
  * Run: npx tsx scripts/verify-calculations.ts
  * Exits non-zero (and prints which assertion failed) if anything regresses.
  */
+import { linkify } from '@/utils/linkify';
 import { parseAmount } from '@/utils/parseAmount';
 import { getGSPay, GS_PAY_CAP } from '@/data/gs-pay-rates';
 import { adjustedPayDay, getPayDayInfo } from '@/features/home/utils/payScheduleCalc';
@@ -907,6 +908,14 @@ assertEqual(getBasicPay('O8', 22), 18999, 'O-8 over 22 years is the $18,999 cap'
   assertTrue(leave.projectedBalance <= 90, 'Leave: Sep 30 carryover cap applies while projecting');
 
   assertEqual(getGSPay(15, 10, 'SF'), GS_PAY_CAP, 'GS: locality pay capped at Executive Level IV');
+}
+
+// ── Tappable links ──
+{
+  const urls = (t: string) => linkify(t).filter((p) => p.url).map((p) => p.url).join(' ');
+  assertEqual(urls('Visit va.gov/health-care/apply, or call 800-827-1000.'), 'https://va.gov/health-care/apply tel:8008271000', 'Links: address and phone, punctuation left out');
+  assertEqual(urls('Mail name@army.mil e.g. 10-30 days'), '', 'Links: ignores email and plain numbers');
+  assertEqual(linkify('See tsp.gov.').map((p) => p.text).join(''), 'See tsp.gov.', 'Links: text is unchanged');
 }
 
 // ── Summary ────────────────────────────────────────────────────────────────────

@@ -3,6 +3,7 @@ import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { TypedValue } from '@/components/TypedValue';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { IRA_CATCHUP_50, IRA_LIMIT, LIMITS_YEAR, usd } from '@/data/annual-limits';
@@ -43,7 +44,7 @@ function Stepper({ label, value, step, min, max, onChange, plain }: {
         <Pressable accessibilityLabel="Decrease" accessibilityRole="button" hitSlop={8} style={[styles.stepBtn, { borderColor: tc.borderColor, backgroundColor: tc.background }]} onPress={() => onChange(Math.max(min, value - step))}>
           <ThemedText style={[styles.stepBtnText, { color: tc.tactical }]}>−</ThemedText>
         </Pressable>
-        <ThemedText style={[styles.stepperValue, { color: tc.textPrimary }]}>{plain ? String(value) : fmt(value)}</ThemedText>
+        <TypedValue label={label} value={value} min={min} max={max} display={plain ? String(value) : fmt(value)} onChange={onChange} style={[styles.stepperValue, { color: tc.textPrimary }]} />
         <Pressable accessibilityLabel="Increase" accessibilityRole="button" hitSlop={8} style={[styles.stepBtn, { borderColor: tc.borderColor, backgroundColor: tc.background }]} onPress={() => onChange(Math.min(max, value + step))}>
           <ThemedText style={[styles.stepBtnText, { color: tc.tactical }]}>+</ThemedText>
         </Pressable>
@@ -103,6 +104,7 @@ export default function RothIraScreen() {
       </View>
 
       <ScrollView
+        automaticallyAdjustKeyboardInsets
         style={{ flex: 1 }}
         contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + Spacing.five }]}
         showsVerticalScrollIndicator={false}>
@@ -222,12 +224,12 @@ const styles = StyleSheet.create({
     borderLeftColor: '#6A1B9A',
     gap: 4,
   },
-  heroEyebrow: { fontSize: 9, fontWeight: '800', letterSpacing: 1.5, color: '#9C27B0' },
+  heroEyebrow: { fontSize: 11, fontWeight: '800', letterSpacing: 1.5, color: '#9C27B0' },
   heroTitle: { fontSize: 20, fontWeight: '900' },
   heroBody: { fontSize: 12, lineHeight: 18, marginTop: 4 },
 
   card: { borderRadius: 4, padding: Spacing.three, gap: Spacing.two },
-  cardLabel: { fontSize: 9, fontWeight: '800', letterSpacing: 1.2, marginBottom: 2 },
+  cardLabel: { fontSize: 11, fontWeight: '800', letterSpacing: 1.2, marginBottom: 2 },
 
   stepperRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   stepperLabel: { fontSize: 12, flex: 1 },
@@ -245,7 +247,7 @@ const styles = StyleSheet.create({
 
   headroomRow: { flexDirection: 'row', gap: Spacing.two },
   headroomItem: { flex: 1, alignItems: 'center', gap: 4 },
-  headroomItemLabel: { fontSize: 8, fontWeight: '800', letterSpacing: 0.8 },
+  headroomItemLabel: { fontSize: 10, fontWeight: '800', letterSpacing: 0.8 },
   headroomItemValue: { fontSize: 13, fontWeight: '700', fontFamily: 'Courier New' },
   headroomTrack: { height: 6, borderRadius: 3, overflow: 'hidden', marginTop: 4 },
   headroomFill: { height: '100%', borderRadius: 3 },
@@ -260,13 +262,13 @@ const styles = StyleSheet.create({
   compareNote: { fontSize: 11, lineHeight: 16 },
   compareTable: { gap: 4 },
   compareHeader: { flexDirection: 'row', gap: Spacing.two, borderBottomWidth: StyleSheet.hairlineWidth, paddingBottom: 4 },
-  compareColLabel: { flex: 1, fontSize: 8, fontWeight: '800', letterSpacing: 0.5, textAlign: 'center' },
+  compareColLabel: { flex: 1, fontSize: 10, fontWeight: '800', letterSpacing: 0.5, textAlign: 'center' },
   compareRow: { flexDirection: 'row', gap: Spacing.two, alignItems: 'center', paddingVertical: 4 },
   compareRowLabel: { flex: 1, fontSize: 11 },
   compareValue: { flex: 1, fontSize: 12, fontWeight: '700', fontFamily: 'Courier New', textAlign: 'center' },
 
   tipRow: { flexDirection: 'row', gap: 6, alignItems: 'flex-start' },
-  tipBullet: { fontSize: 10, color: '#9C27B0', marginTop: 2 },
+  tipBullet: { fontSize: 11, color: '#9C27B0', marginTop: 2 },
   tipText: { flex: 1, fontSize: 12, lineHeight: 18 },
 
   disclaimer: { borderRadius: 4, padding: Spacing.two },

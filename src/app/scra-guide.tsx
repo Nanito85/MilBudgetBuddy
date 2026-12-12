@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { LinkedText } from '@/components/LinkedText';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Brand, Spacing } from '@/constants/theme';
@@ -147,7 +148,7 @@ function ProtectionCard({ item }: { item: Protection }) {
       {expanded && (
         <View style={styles.cardBody}>
           <View style={[styles.divider, { backgroundColor: tc.borderColor }]} />
-          <ThemedText style={[styles.details, { color: tc.textSecondary }]}>{item.details}</ThemedText>
+          <LinkedText style={[styles.details, { color: tc.textSecondary }]}>{item.details}</LinkedText>
           <View style={styles.actionBox}>
             <ThemedText style={[styles.actionLabel, { color: tc.tactical }]}>⚡ WHAT TO DO</ThemedText>
             <ThemedText style={[styles.actionText, { color: tc.textPrimary }]}>{item.action}</ThemedText>
@@ -212,9 +213,9 @@ export default function ScraGuideScreen() {
         <ThemedView type="backgroundElement" style={styles.resourceBox}>
           <ThemedText style={[styles.resourceTitle, { color: tc.textPrimary }]}>📞 Free Resources</ThemedText>
           <ThemedText style={[styles.resourceItem, { color: tc.textHint }]}>• JAG / Legal Assistance Office — installation-based, free</ThemedText>
-          <ThemedText style={[styles.resourceItem, { color: tc.textHint }]}>• Military OneSource — 800-342-9647 (24/7)</ThemedText>
-          <ThemedText style={[styles.resourceItem, { color: tc.textHint }]}>• CFPB Servicemember Affairs — consumerfinance.gov/servicemembers</ThemedText>
-          <ThemedText style={[styles.resourceItem, { color: tc.textHint }]}>• DoD SCRA portal — scra.dmdc.osd.mil (verify status for lenders)</ThemedText>
+          <LinkedText style={[styles.resourceItem, { color: tc.textHint }]}>• Military OneSource — 800-342-9647 (24/7)</LinkedText>
+          <LinkedText style={[styles.resourceItem, { color: tc.textHint }]}>• CFPB Servicemember Affairs — consumerfinance.gov/servicemembers</LinkedText>
+          <LinkedText style={[styles.resourceItem, { color: tc.textHint }]}>• DoD SCRA portal — scra.dmdc.osd.mil (verify status for lenders)</LinkedText>
         </ThemedView>
 
       </ScrollView>
@@ -245,13 +246,13 @@ const styles = StyleSheet.create({
     gap: 4,
     marginBottom: Spacing.one,
   },
-  heroEyebrow: { fontSize: 9, fontWeight: '800', letterSpacing: 1.5 },
+  heroEyebrow: { fontSize: 11, fontWeight: '800', letterSpacing: 1.5 },
   heroTitle: { fontSize: 22, fontWeight: '900' },
   heroBody: { fontSize: 12, lineHeight: 18, marginTop: 4 },
 
   sectionLabelRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   sectionLine: { flex: 1, height: 1 },
-  sectionLabel: { fontSize: 8, fontWeight: '700', letterSpacing: 0.8 },
+  sectionLabel: { fontSize: 10, fontWeight: '700', letterSpacing: 0.8 },
 
   card: {
     borderWidth: 1,
@@ -281,7 +282,7 @@ const styles = StyleSheet.create({
     borderLeftWidth: 2,
     borderLeftColor: Brand.tactical,
   },
-  actionLabel: { fontSize: 9, fontWeight: '800', letterSpacing: 1 },
+  actionLabel: { fontSize: 11, fontWeight: '800', letterSpacing: 1 },
   actionText: { fontSize: 12, lineHeight: 18 },
 
   disclaimer: {
