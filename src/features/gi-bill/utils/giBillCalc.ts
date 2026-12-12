@@ -50,7 +50,21 @@ export const ENROLLMENT_LABELS: Record<EnrollmentStatus, string> = {
   half:          'Half-Time',
 };
 
-// Enrollment rate for BAH and book stipend
+// VA rounds rate of pursuit to the nearest 10% for housing, so 3/4 time pays 80%.
+const HOUSING_RATE: Record<EnrollmentStatus, number> = {
+  full: 1.0,
+  three_quarter: 0.8,
+  half: 0.5,
+};
+
+// Months of entitlement used by one 9-month academic year.
+export const MONTHS_PER_ACADEMIC_YEAR: Record<EnrollmentStatus, number> = {
+  full: 9,
+  three_quarter: 6.75,
+  half: 4.5,
+};
+
+// Enrollment rate for the book stipend
 const ENROLLMENT_RATE: Record<EnrollmentStatus, number> = {
   full: 1.0,
   three_quarter: 0.75,
@@ -64,6 +78,7 @@ export interface GiBillInputs {
   monthlyBahAtSchool: number;       // E5-w/dep BAH for school's ZIP
   tuitionPerYear: number;           // actual tuition charged
   monthsUsed: number;               // 0–36
+  onActiveDuty?: boolean;           // no housing allowance while on active duty
 }
 
 export interface GiBillResult {
@@ -116,7 +131,9 @@ export function calcGiBill(inputs: GiBillInputs): GiBillResult {
   // a half-time student's housing benefit by the full BAH amount.
   // Source: va.gov/education/benefit-rates/post-9-11-gi-bill-rates (MHA
   // eligibility: "rate of pursuit must be more than 50%").
-  const monthlyBah = enrollment === 'half' ? 0 : Math.round(rawBah * enrollRate);
+  const monthlyBah = enrollment === 'half' || inputs.onActiveDuty
+    ? 0
+    : Math.round(rawBah * HOUSING_RATE[enrollment]);
 
   // Tuition coverage
   let tuitionCap: number;

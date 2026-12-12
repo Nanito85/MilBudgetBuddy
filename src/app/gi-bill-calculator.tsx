@@ -1,6 +1,6 @@
 ﻿import { useRouter } from 'expo-router';
 import React, { useMemo, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Switch, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ThemedText } from '@/components/themed-text';
@@ -10,6 +10,7 @@ import { findBahRateApprox } from '@/data/bah-rates';
 import { NumberStepper } from '@/features/retirement/components/NumberStepper';
 import {
   calcGiBill,
+  MONTHS_PER_ACADEMIC_YEAR,
   ELIGIBILITY_TIERS,
   ENROLLMENT_LABELS,
   EnrollmentStatus,
@@ -19,6 +20,7 @@ import {
   SchoolType,
 } from '@/features/gi-bill/utils/giBillCalc';
 import { useThemeColors } from '@/hooks/use-theme';
+import { useUserStore } from '@/store/user.store';
 
 function fmtDollar(n: number): string {
   return '$' + Math.round(n).toLocaleString('en-US');
@@ -80,7 +82,8 @@ export default function GiBillCalculatorScreen() {
     return null;
   }, [zipInput]);
 
-  const effectiveBah = zipLookup !== null ? zipLookup.rate : (parseInt(manualBah, 10) || 0);
+  const effectiveBah = zipLookup !== null ? zipLookup.rate : (parseInt(manualBah.replace(/[^0-9.]/g, ''), 10) || 0);
+  const [onActiveDuty, setOnActiveDuty] = useState(() => useUserStore.getState().serviceStatus === 'active');
 
   const result = useMemo(
     () =>
@@ -91,8 +94,9 @@ export default function GiBillCalculatorScreen() {
         monthlyBahAtSchool: effectiveBah,
         tuitionPerYear,
         monthsUsed,
+        onActiveDuty,
       }),
-    [tierPct, schoolType, enrollment, effectiveBah, tuitionPerYear, monthsUsed],
+    [tierPct, schoolType, enrollment, effectiveBah, tuitionPerYear, monthsUsed, onActiveDuty],
   );
 
   const monthsRemaining = result.monthsRemaining;
@@ -224,6 +228,18 @@ export default function GiBillCalculatorScreen() {
           </ThemedView>
         )}
 
+        <ThemedView type="backgroundElement" style={styles.card}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.two }}>
+            <View style={{ flex: 1 }}>
+              <ThemedText style={[styles.cardLabel, { color: tc.textHint }]}>ON ACTIVE DUTY WHILE IN SCHOOL?</ThemedText>
+              <ThemedText style={[styles.cardHint, { color: tc.textMuted }]}>
+                No housing allowance is paid while you (or, for transferred benefits, a spouse of a serving member) are covered by active duty pay.
+              </ThemedText>
+            </View>
+            <Switch accessibilityLabel="On active duty" value={onActiveDuty} onValueChange={setOnActiveDuty} />
+          </View>
+        </ThemedView>
+
         {/* Results */}
         <SectionLabel text="YOUR MONTHLY BENEFITS" tc={tc} />
 
@@ -295,7 +311,7 @@ export default function GiBillCalculatorScreen() {
           </View>
           {monthsRemaining > 0 && (
             <ThemedText style={[styles.cardHint, { color: tc.textMuted }]}>
-              At current enrollment: ~{Math.ceil(monthsRemaining / (enrollment === 'full' ? 9 : enrollment === 'three_quarter' ? 12 : 18))} academic years of remaining benefit.
+              At current enrollment: about {(monthsRemaining / MONTHS_PER_ACADEMIC_YEAR[enrollment]).toFixed(1)} nine-month school years of benefit left.
             </ThemedText>
           )}
         </ThemedView>
@@ -323,12 +339,12 @@ const styles = StyleSheet.create({
 
   content: { paddingHorizontal: Spacing.three, gap: Spacing.two },
   card: { borderRadius: 4, padding: Spacing.three, gap: Spacing.two },
-  cardLabel: { fontSize: 9, fontWeight: '800', letterSpacing: 1 },
+  cardLabel: { fontSize: 11, fontWeight: '800', letterSpacing: 1 },
   cardHint: { fontSize: 11, lineHeight: 16 },
 
   sectionRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   sectionLine: { flex: 1, height: 1 },
-  sectionText: { fontSize: 8, fontWeight: '800', letterSpacing: 0.8 },
+  sectionText: { fontSize: 10, fontWeight: '800', letterSpacing: 0.8 },
 
   tierRow: { gap: Spacing.one },
   tierChip: {
@@ -338,7 +354,7 @@ const styles = StyleSheet.create({
   tierChipActive: { backgroundColor: Brand.tactical + '20', borderColor: Brand.tactical },
   tierPct: { fontSize: 14, fontWeight: '800' },
   tierPctActive: {},
-  tierDesc: { fontSize: 10 },
+  tierDesc: { fontSize: 11 },
 
   optionRow: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.one },
   optionChip: { paddingHorizontal: Spacing.two, paddingVertical: 6, borderRadius: 4, borderWidth: 1 },
@@ -351,7 +367,7 @@ const styles = StyleSheet.create({
   monthsFillGreen: { height: '100%', backgroundColor: Brand.tactical, borderRadius: 3 },
   monthsRemaining: { fontSize: 11, fontWeight: '700' },
   monthsLabelRow: { flexDirection: 'row', justifyContent: 'space-between' },
-  monthsLabel: { fontSize: 10 },
+  monthsLabel: { fontSize: 11 },
 
   zipRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   zipInput: {
@@ -367,7 +383,7 @@ const styles = StyleSheet.create({
   },
 
   resultCard: { borderRadius: 4, padding: Spacing.three, gap: Spacing.two, borderLeftWidth: 3 },
-  resultEyebrow: { fontSize: 8, fontWeight: '800', letterSpacing: 1.5 },
+  resultEyebrow: { fontSize: 10, fontWeight: '800', letterSpacing: 1.5 },
   resultBig: { fontSize: 26, lineHeight: 32, fontWeight: '900' },
 
   breakdown: { gap: Spacing.one + 2 },
@@ -380,12 +396,12 @@ const styles = StyleSheet.create({
   annualBox: {
     borderRadius: 4, padding: Spacing.two, gap: 6,
   },
-  annualLabel: { fontSize: 8, fontWeight: '800', letterSpacing: 0.8, marginBottom: 2 },
+  annualLabel: { fontSize: 10, fontWeight: '800', letterSpacing: 0.8, marginBottom: 2 },
   annualRow: { flexDirection: 'row', justifyContent: 'space-between' },
   annualKey: { fontSize: 11 },
   annualVal: { fontSize: 11, fontWeight: '700' },
-  tuitionNote: { fontSize: 10, lineHeight: 15 },
+  tuitionNote: { fontSize: 11, lineHeight: 15 },
 
   noteCard: { borderRadius: 4, padding: Spacing.three },
-  noteText: { fontSize: 10, lineHeight: 16 },
+  noteText: { fontSize: 11, lineHeight: 16 },
 });

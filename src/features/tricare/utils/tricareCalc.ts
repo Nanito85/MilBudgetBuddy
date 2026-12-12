@@ -225,7 +225,8 @@ export function calcTricare(inputs: TricareInputs): TricareResult {
   const { status, group, gradeTier, familySize, usage, dental } = inputs;
 
   // Retirees are not TDP-eligible (they use FEDVIP, a separate program).
-  const dentalCostAnnual = status === 'retired' ? 0 : tdpMonthly(gradeTier, dental) * 12;
+  // Reserve-component dental premiums differ from active-duty family rates, so none is estimated.
+  const dentalCostAnnual = status === 'active' ? tdpMonthly(gradeTier, dental) * 12 : 0;
   const rx = RX_ANNUAL[usage];
 
   // ── Prime ──
@@ -295,7 +296,7 @@ export function calcTricare(inputs: TricareInputs): TricareResult {
   const savingsForPrime = primeTotal - altTotal; // positive = prime costs more
   const diff = Math.abs(savingsForPrime);
   const winnerTag: 'prime' | 'alt' | 'same' =
-    diff < 50 ? 'same' : savingsForPrime > 0 ? 'alt' : 'prime';
+    status === 'reserve' ? 'alt' : diff < 50 ? 'same' : savingsForPrime > 0 ? 'alt' : 'prime';
 
   let note = '';
   if (status === 'active') {

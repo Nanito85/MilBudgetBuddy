@@ -3,15 +3,16 @@
  * areas — current as of the 2026 designated-areas list.
  *
  * Two separate, overlapping programs:
- *   - IDP (Imminent Danger Pay / Hostile Fire Pay): a flat $225/month for
- *     any part of a month spent in ANY of these areas. DoD FMR Vol 7A Ch 10.
+ *   - Since 2026-10-01: Imminent Danger Pay (IDP) is up to $275/month
+ *     (prorated by day) and Hostile Fire Pay (HFP) is $450/month. A member
+ *     gets one or the other for a month, not both. DoD FMR Vol 7A Ch 10.
  *   - CZTE (Combat Zone Tax Exclusion): a SUBSET of the IDP areas are also
  *     actual designated Combat Zones under 26 U.S.C. §112 (by Executive
  *     Order, or DoD "direct support" certification tied to one of those
  *     EOs, or by Public Law for the Sinai). In a CZTE zone, basic pay is
  *     excluded from federal income tax — all of it for enlisted/warrant
  *     officers, capped at the E-9 max + IDP for commissioned officers.
- *     Every other IDP-only area gets the $225/mo but stays fully taxable.
+ *     Every other IDP-only area gets the danger pay but stays fully taxable.
  *
  * Sources (cross-referenced, verified directly against irs.gov):
  *   - Current 2026 full designated-areas list: Missouri Secretary of
@@ -41,6 +42,8 @@
  *         orders referencing Operation Enduring Freedom) ran 1/9/2002 to
  *         9/30/2015 and has EXPIRED — Philippines is IDP-only today, not
  *         CZTE, despite still appearing on the general danger-pay list.
+ *       - Kenya, Mali, Burkina Faso, Chad: combat zone tax benefits from
+ *         7/5/2025 (irs.gov/newsroom/combat-zones).
  *       - Sinai Peninsula: CZTE via the Tax Cuts and Jobs Act (2017), for
  *         multinational peacekeeping (MFO) duty.
  *   - Former Yugoslavia areas (Bosnia, Herzegovina, Croatia, Macedonia)
@@ -64,8 +67,10 @@ export interface DeploymentLocation {
 
 export const DEPLOYMENT_DATA_EFFECTIVE_YEAR = 2026;
 
-// IDP is a flat rate regardless of location or zone type.
-export const IDP_MONTHLY = 225;
+// Full-month rates effective 2026-10-01. IDP is prorated by day; the app shows
+// the full-month amount.
+export const IDP_MONTHLY = 275;
+export const HFP_MONTHLY = 450;
 
 function loc(label: string, zoneType: DeploymentZoneType): DeploymentLocation {
   const id = label.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
@@ -83,11 +88,11 @@ export const DEPLOYMENT_LOCATIONS: DeploymentLocation[] = [
   loc('Bab-al-Mandeb Strait', 'idp_only'),
   loc('Bahrain', 'czte'),
   loc('Black Sea', 'idp_only'),
-  loc('Burkina Faso', 'idp_only'),
+  loc('Burkina Faso', 'czte'),
   loc('Burma (Myanmar)', 'idp_only'),
   loc('Burundi', 'idp_only'),
   loc('Cameroon', 'idp_only'),
-  loc('Chad', 'idp_only'),
+  loc('Chad', 'czte'),
   loc('Colombia', 'idp_only'),
   loc('Congo, Democratic Republic', 'idp_only'),
   loc('Cuba (Guantanamo Bay facilities only)', 'idp_only'),
@@ -108,14 +113,14 @@ export const DEPLOYMENT_LOCATIONS: DeploymentLocation[] = [
   loc('Iraq', 'czte'),
   loc('Israel', 'idp_only'),
   loc('Jordan', 'czte'),
-  loc('Kenya', 'idp_only'),
+  loc('Kenya', 'czte'),
   loc('Kosovo', 'czte'),
   loc('Kuwait', 'czte'),
   loc('Kyrgyzstan', 'czte'),
   loc('Lebanon', 'czte'),
   loc('Libya', 'idp_only'),
   loc('Malaysia (State of Sabah)', 'idp_only'),
-  loc('Mali', 'idp_only'),
+  loc('Mali', 'czte'),
   loc('Mediterranean Sea', 'idp_only'),
   loc('Montenegro', 'czte'),
   loc('Niger', 'idp_only'),

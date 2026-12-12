@@ -10,6 +10,7 @@ import { useThemeColors } from '@/hooks/use-theme';
 import { useUserStore } from '@/store/user.store';
 import {
   combinedRating,
+  bilateralGroup,
   combineVaRatings,
   monthlyCompensation,
   monthlyCompensationDetailed,
@@ -189,7 +190,7 @@ export default function VaDisabilityScreen() {
                       extremity (arm or leg, any combination). Left unset,
                       this rating is treated as not limb-specific. */}
                   <View style={styles.limbRow}>
-                    <ThemedText style={[styles.limbLabel, { color: tc.textMuted }]}>LIMB (OPTIONAL — FOR BILATERAL FACTOR):</ThemedText>
+                    <ThemedText style={[styles.limbLabel, { color: tc.textMuted }]}>LIMB (OPTIONAL — BONUS NEEDS BOTH ARMS OR BOTH LEGS):</ThemedText>
                     <View style={styles.limbChips}>
                       <Pressable accessibilityRole="button"
                         onPress={() => updateLimb(r.id, undefined)}
@@ -261,7 +262,7 @@ export default function VaDisabilityScreen() {
                     ✓ Bilateral factor applied
                   </ThemedText>
                   <ThemedText type="small" style={{ color: tc.textSecondary, marginTop: 2 }}>
-                    You have ratings on both a left and a right limb. The VA combines those first, then adds a 10% bonus (+{combined.bilateralBonus}% here) before combining with your other ratings — it&apos;s required by regulation, not optional, and gives you a slightly higher combined rating than simply combining every rating in one pass.
+                    You have ratings on both arms or both legs. The VA combines those first, then adds a 10% bonus (+{combined.bilateralBonus}% here) before combining with your other ratings — it&apos;s required by regulation, not optional, and gives you a slightly higher combined rating than simply combining every rating in one pass.
                   </ThemedText>
                 </View>
               )}
@@ -290,8 +291,8 @@ export default function VaDisabilityScreen() {
                     return walkThrough(ratings, '100%');
                   }
 
-                  const limbRatings = ratings.filter((r) => r.limb);
-                  const otherRatings = ratings.filter((r) => !r.limb);
+                  const limbRatings = bilateralGroup(ratings);
+                  const otherRatings = ratings.filter((r) => !limbRatings.includes(r));
                   // Recompute the bilateral subtotal the same way combinedRating()
                   // did internally, purely so this walkthrough can show it.
                   const limbSubtotalExact = combineVaRatings(limbRatings.map((r) => r.pct));
@@ -300,7 +301,7 @@ export default function VaDisabilityScreen() {
                   return (
                     <>
                       <ThemedText style={[styles.breakdownStep, { color: tc.tactical, fontWeight: '700' }]}>
-                        Step 1 — combine your bilateral (left + right limb) ratings:
+                        Step 1 — combine your paired (both arms or both legs) ratings:
                       </ThemedText>
                       {walkThrough(limbRatings, '100%')}
                       <ThemedText style={[styles.breakdownStep, { color: tc.tactical }]}>
@@ -517,7 +518,7 @@ const styles = StyleSheet.create({
   tabBar: { flexDirection: 'row', paddingHorizontal: Spacing.three, gap: Spacing.one, marginBottom: Spacing.two },
   tabBtn: { flex: 1, paddingVertical: Spacing.one + 2, borderRadius: 4, borderWidth: 1, borderColor: Brand.border, alignItems: 'center' },
   tabBtnActive: { backgroundColor: Brand.danger, borderColor: Brand.danger },
-  tabBtnText: { fontSize: 9, fontWeight: '800', letterSpacing: 0.5 },
+  tabBtnText: { fontSize: 11, fontWeight: '800', letterSpacing: 0.5 },
   tabBtnTextActive: { color: '#fff' },
 
   relatedToolRow: {
@@ -534,7 +535,7 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: Spacing.three, gap: Spacing.two },
 
   card: { borderRadius: 4, padding: Spacing.three, gap: Spacing.two },
-  cardLabel: { fontSize: 9, fontWeight: '800', letterSpacing: 1 },
+  cardLabel: { fontSize: 11, fontWeight: '800', letterSpacing: 1 },
   cardHint: { fontSize: 11, lineHeight: 16 },
 
   ratingBlock: { gap: 4, marginBottom: Spacing.one, paddingBottom: Spacing.one, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: Brand.border },
@@ -550,29 +551,29 @@ const styles = StyleSheet.create({
   removeBtnText: { fontSize: 14, color: Brand.danger },
 
   limbRow: { paddingLeft: 30, gap: 4 },
-  limbLabel: { fontSize: 8, fontWeight: '700', letterSpacing: 0.3 },
+  limbLabel: { fontSize: 10, fontWeight: '700', letterSpacing: 0.3 },
   limbChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 4 },
   limbChip: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 10, borderWidth: 1 },
   limbChipActive: { backgroundColor: Brand.tactical, borderColor: Brand.tactical },
-  limbChipText: { fontSize: 9, fontWeight: '700' },
+  limbChipText: { fontSize: 11, fontWeight: '700' },
   limbChipTextActive: { color: '#fff' },
 
   addRatingBtn: { alignSelf: 'center', paddingVertical: Spacing.one + 2, paddingHorizontal: Spacing.three, borderRadius: 4, borderWidth: 1, borderStyle: 'dashed', borderColor: Brand.border },
   addRatingText: { fontSize: 12, fontWeight: '600' },
 
   resultCard: { borderRadius: 4, padding: Spacing.three, gap: Spacing.two, borderLeftWidth: 3 },
-  resultEyebrow: { fontSize: 8, fontWeight: '800', letterSpacing: 1.5 },
+  resultEyebrow: { fontSize: 10, fontWeight: '800', letterSpacing: 1.5 },
   resultRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
   resultExact: { fontSize: 14 },
   resultRounded: { fontSize: 26, fontWeight: '900' },
   resultRight: { alignItems: 'flex-end', gap: 2 },
-  resultMonthlyLabel: { fontSize: 8, fontWeight: '800', letterSpacing: 1 },
+  resultMonthlyLabel: { fontSize: 10, fontWeight: '800', letterSpacing: 1 },
   resultMonthly: { fontSize: 26, fontWeight: '900' },
   resultAnnual: { fontSize: 11 },
 
   bilateralBanner: { borderRadius: 4, padding: Spacing.two, marginTop: 2 },
   breakdownBox: { borderRadius: 4, padding: Spacing.two, gap: 4 },
-  breakdownTitle: { fontSize: 8, fontWeight: '800', letterSpacing: 0.8, marginBottom: 4 },
+  breakdownTitle: { fontSize: 10, fontWeight: '800', letterSpacing: 0.8, marginBottom: 4 },
   breakdownStep: { fontSize: 11, lineHeight: 17 },
 
   advancedDepsToggle: { paddingVertical: 4 },

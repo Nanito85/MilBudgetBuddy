@@ -49,7 +49,7 @@ function calcSbp(retirementPay: number, coveragePct: number): SbpResult {
   const totalPremiums30yr = annualPremium * 30;
   const totalAnnuity30yr  = annualAnnuity * 30;
   const netBenefit30yr    = totalAnnuity30yr - totalPremiums30yr;
-  const breakEvenMonths   = totalPremiums30yr / monthlyAnnuity;
+  const breakEvenMonths   = monthlyAnnuity > 0 ? totalPremiums30yr / monthlyAnnuity : 0;
   const breakEvenYears    = breakEvenMonths / 12;
 
   return {
@@ -93,7 +93,8 @@ export default function SbpCalculatorScreen() {
   // screen for real (SBP is elected at/after retirement). Still just a
   // pre-fill; the NumberStepper below lets the user override it.
   const [retirementPay, setRetirementPay] = useState<number>(() => {
-    const yos = storeYos ?? 20;
+    // Retirement needs at least 20 years, so preview that for members not there yet.
+    const yos = Math.max(20, storeYos ?? 20);
     return Math.round(retiredPayMonthly(storeGrade ?? 'E7', yos, storeEntryDate, storeRetirementDate));
   });
   const [coverage, setCoverage] = useState(1.0);
@@ -143,7 +144,7 @@ export default function SbpCalculatorScreen() {
         <ThemedView type="backgroundElement" style={styles.card}>
           <ThemedText style={[styles.cardLabel, { color: tc.textHint }]}>WHAT IS SBP?</ThemedText>
           <ThemedText style={[styles.bodyText, { color: tc.textSecondary }]}>
-            The Survivor Benefit Plan pays your spouse 55% of your covered retirement base if you die first. You pay a 6.5% monthly premium deducted from your retirement pay. After 30 years of premiums (age 70+ and 30yr service), coverage is paid-up — free for life.
+            The Survivor Benefit Plan pays your spouse 55% of your covered retirement base if you die first. You pay a 6.5% monthly premium deducted from your retirement pay. Once you have paid 360 months of premiums AND reached age 70, coverage is paid-up — free for life.
           </ThemedText>
         </ThemedView>
 
@@ -295,11 +296,11 @@ const styles = StyleSheet.create({
 
   content: { paddingHorizontal: Spacing.three, gap: Spacing.two },
   card: { borderRadius: 4, padding: Spacing.three, gap: Spacing.two },
-  cardLabel: { fontSize: 9, fontWeight: '800', letterSpacing: 1 },
+  cardLabel: { fontSize: 11, fontWeight: '800', letterSpacing: 1 },
   bodyText: { fontSize: 13, lineHeight: 20 },
   hintText: { fontSize: 11, lineHeight: 16 },
 
-  fieldLabel: { fontSize: 9, fontWeight: '700', letterSpacing: 0.8 },
+  fieldLabel: { fontSize: 11, fontWeight: '700', letterSpacing: 0.8 },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.one },
   chip: {
     paddingHorizontal: Spacing.two, paddingVertical: 5, borderRadius: 4,
@@ -310,7 +311,7 @@ const styles = StyleSheet.create({
   chipTextActive: { color: '#000' },
 
   resultCard: { borderRadius: 4, padding: Spacing.three, gap: Spacing.one + 2, borderLeftWidth: 3 },
-  resultEyebrow: { fontSize: 9, fontWeight: '800', letterSpacing: 1.5 },
+  resultEyebrow: { fontSize: 11, fontWeight: '800', letterSpacing: 1.5 },
   resultRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 4 },
   resultRowHighlight: {
     backgroundColor: Brand.tactical + '12',
@@ -326,5 +327,5 @@ const styles = StyleSheet.create({
   bulletText: { flex: 1, fontSize: 12, lineHeight: 18 },
 
   noteCard: { borderRadius: 4, padding: Spacing.three },
-  noteText: { fontSize: 10, lineHeight: 16 },
+  noteText: { fontSize: 11, lineHeight: 16 },
 });

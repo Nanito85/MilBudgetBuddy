@@ -3,6 +3,7 @@ import React, { useMemo, useState } from 'react';
 import { Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { TypedValue } from '@/components/TypedValue';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Brand, Fonts, Spacing } from '@/constants/theme';
@@ -92,10 +93,12 @@ export default function CarLoanScreen() {
   // TSP equivalent: if they invested the payment at 7% for 20 years
   const tspMonths  = 240;
   const tspRate    = 7 / 100 / 12;
-  const tspVal     = payment * ((Math.pow(1 + tspRate, tspMonths) - 1) / tspRate);
+  // Invest the payment only for as long as the loan runs, then leave it growing to year 20.
+  const tspVal     = payment * ((Math.pow(1 + tspRate, term) - 1) / tspRate) * Math.pow(1 + tspRate, tspMonths - term);
 
-  const riskColor  = pct > DANGER_PCT ? Brand.danger : pct > WARN_PCT ? Brand.warning : Brand.tactical;
-  const riskLabel  = pct > DANGER_PCT ? 'DANGER ZONE' : pct > WARN_PCT ? 'STRETCHED' : 'MANAGEABLE';
+  const noPay      = takeHome <= 0;
+  const riskColor  = noPay ? Brand.warning : pct > DANGER_PCT ? Brand.danger : pct > WARN_PCT ? Brand.warning : Brand.tactical;
+  const riskLabel  = noPay ? 'SET UP YOUR PAY PROFILE' : pct > DANGER_PCT ? 'DANGER ZONE' : pct > WARN_PCT ? 'STRETCHED' : 'MANAGEABLE';
 
   // Same grade + YOS basis as the take-home estimate above, so this stays
   // consistent with the rest of the screen when the user previews a grade.
@@ -144,6 +147,7 @@ export default function CarLoanScreen() {
       </View>
 
       <ScrollView
+        automaticallyAdjustKeyboardInsets
         style={{ flex: 1 }}
         contentContainerStyle={[s.content, { paddingBottom: insets.bottom + Spacing.five }]} showsVerticalScrollIndicator={false}>
 
@@ -176,10 +180,10 @@ export default function CarLoanScreen() {
           <View style={s.inlineRow}>
             <ThemedText style={[s.inlineLabel, { color: tc.textPrimary }]}>Vehicle Price</ThemedText>
             <View style={s.stepCtrl}>
-              <Pressable accessibilityLabel="Decrease" accessibilityRole="button" onPress={() => setPrice(Math.max(1000, price - 1000))} style={s.stepBtn}>
+              <Pressable accessibilityLabel="Decrease" accessibilityRole="button" onPress={() => { const next = Math.max(1000, price - 1000); setPrice(next); setDownPmt(Math.min(downPmt, next)); }} style={s.stepBtn}>
                 <ThemedText style={s.stepTxt}>−</ThemedText>
               </Pressable>
-              <ThemedText style={[s.stepVal, { color: tc.textPrimary }]}>{fmt(price)}</ThemedText>
+              <TypedValue label="Car price" value={price} min={1000} max={150000} display={fmt(price)} onChange={(v) => { setPrice(v); setDownPmt((d) => Math.min(d, v)); }} style={[s.stepVal, { color: tc.textPrimary }]} />
               <Pressable accessibilityLabel="Increase" accessibilityRole="button" onPress={() => setPrice(Math.min(150000, price + 1000))} style={s.stepBtn}>
                 <ThemedText style={s.stepTxt}>+</ThemedText>
               </Pressable>
@@ -191,7 +195,7 @@ export default function CarLoanScreen() {
               <Pressable accessibilityLabel="Decrease" accessibilityRole="button" onPress={() => setDownPmt(Math.max(0, downPmt - 500))} style={s.stepBtn}>
                 <ThemedText style={s.stepTxt}>−</ThemedText>
               </Pressable>
-              <ThemedText style={[s.stepVal, { color: tc.textPrimary }]}>{fmt(downPmt)}</ThemedText>
+              <TypedValue label="Down payment" value={downPmt} min={0} max={price} display={fmt(downPmt)} onChange={setDownPmt} style={[s.stepVal, { color: tc.textPrimary }]} />
               <Pressable accessibilityLabel="Increase" accessibilityRole="button" onPress={() => setDownPmt(Math.min(price, downPmt + 500))} style={s.stepBtn}>
                 <ThemedText style={s.stepTxt}>+</ThemedText>
               </Pressable>
@@ -258,7 +262,7 @@ export default function CarLoanScreen() {
               <ThemedText style={[s.bigSub, { color: tc.textMuted }]}>per month for {term} months</ThemedText>
             </View>
             <View style={[s.pctCircle, { backgroundColor: tc.surfaceInner, borderColor: tc.borderColor }]}>
-              <ThemedText style={[s.pctNum, { color: riskColor }]}>{Math.round(pct * 100)}%</ThemedText>
+              <ThemedText style={[s.pctNum, { color: riskColor }]}>{noPay ? '—' : `${Math.round(pct * 100)}%`}</ThemedText>
               <ThemedText style={[s.pctLabel, { color: tc.textMuted }]}>of take-home</ThemedText>
             </View>
           </View>
@@ -298,10 +302,10 @@ export default function CarLoanScreen() {
         <ThemedView type="backgroundElement" style={[s.card, { borderLeftWidth: 3, borderLeftColor: Brand.accent }]}>
           <ThemedText style={[s.cardLabel, { color: tc.textHint }]}>OPPORTUNITY COST</ThemedText>
           <ThemedText style={[s.cardHint, { color: tc.textMuted }]}>
-            If you invested that {fmt(payment)}/mo into TSP at 7% for 20 years instead:
+            If you invested {fmt(payment)}/mo for the {term} months of the loan instead, then left it until year 20 (assumes 7% a year, not guaranteed):
           </ThemedText>
           <ThemedText style={[s.bigNum, { color: tc.accent, marginTop: Spacing.one }]}>{fmt(tspVal)}</ThemedText>
-          <ThemedText style={[s.cardHint, { color: tc.textMuted }]}>That car loan could cost you {fmt(tspVal - totalCost)} in long-term wealth.</ThemedText>
+          <ThemedText style={[s.cardHint, { color: tc.textMuted }]}>A cheaper car frees up part of that money to invest.</ThemedText>
         </ThemedView>
 
         {/* Grade benchmark */}
@@ -324,7 +328,7 @@ export default function CarLoanScreen() {
             'Get pre-approved at your base credit union BEFORE visiting a dealer.',
             'Negotiate price first, financing second. Never discuss monthly payment.',
             'Avoid add-ons: GAP insurance (get it from insurance co.), extended warranty, paint protection.',
-            'The Military Lending Act caps APR at 36% — know your rights.',
+            'The Military Lending Act 36% cap does NOT cover loans to buy a car. Compare rates.',
           ].map((tip, i) => (
             <View key={i} style={s.tipRow}>
               <ThemedText style={[s.tipBullet, { color: tc.accent }]}>›</ThemedText>
@@ -347,7 +351,7 @@ const s = StyleSheet.create({
 
   content: { paddingHorizontal: Spacing.three, gap: Spacing.two },
   card: { borderRadius: 4, padding: Spacing.three, gap: Spacing.two },
-  cardLabel: { fontSize: 9, fontWeight: '800', letterSpacing: 1 },
+  cardLabel: { fontSize: 11, fontWeight: '800', letterSpacing: 1 },
   cardHint: { fontSize: 11, lineHeight: 16 },
 
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.one },
@@ -355,7 +359,7 @@ const s = StyleSheet.create({
   chipTxt: { fontSize: 11, fontWeight: '700' },
 
   takeHomeRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', borderTopWidth: StyleSheet.hairlineWidth, paddingTop: Spacing.two },
-  takeHomeLabel: { fontSize: 9, fontWeight: '700', letterSpacing: 0.8 },
+  takeHomeLabel: { fontSize: 11, fontWeight: '700', letterSpacing: 0.8 },
   takeHomeVal: { fontSize: 16, fontWeight: '800', fontFamily: Fonts.data },
 
   presetRow: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.one },
@@ -374,19 +378,19 @@ const s = StyleSheet.create({
   resultCard: { borderRadius: 4, padding: Spacing.three, gap: Spacing.two, borderLeftWidth: 3 },
   riskBadge: { flexDirection: 'row', alignItems: 'center', gap: Spacing.one },
   riskDot: { width: 6, height: 6, borderRadius: 3 },
-  riskLabel: { fontSize: 9, fontWeight: '800', letterSpacing: 1 },
+  riskLabel: { fontSize: 11, fontWeight: '800', letterSpacing: 1 },
   bigRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' },
-  bigEyebrow: { fontSize: 8, fontWeight: '700', letterSpacing: 1, marginBottom: 2 },
+  bigEyebrow: { fontSize: 10, fontWeight: '700', letterSpacing: 1, marginBottom: 2 },
   bigNum: { fontSize: 26, fontWeight: '900', lineHeight: 30 },
-  bigSub: { fontSize: 10, marginTop: 2 },
+  bigSub: { fontSize: 11, marginTop: 2 },
   pctCircle: { alignItems: 'center', width: 72, height: 72, borderRadius: 36, borderWidth: 1.5, justifyContent: 'center' },
   pctNum: { fontSize: 22, fontWeight: '900', lineHeight: 26 },
-  pctLabel: { fontSize: 8, fontWeight: '600', textAlign: 'center' },
+  pctLabel: { fontSize: 10, fontWeight: '600', textAlign: 'center' },
   barTrack: { height: 8, borderRadius: 4, overflow: 'visible', position: 'relative' },
   barFill: { height: '100%', borderRadius: 4, position: 'absolute', top: 0, left: 0 },
   barMark: { position: 'absolute', top: -2, width: 1.5, height: 12, backgroundColor: 'rgba(255,255,255,0.2)' },
   barLabels: { flexDirection: 'row', justifyContent: 'space-between' },
-  barLabelTxt: { fontSize: 8 },
+  barLabelTxt: { fontSize: 10 },
 
   breakRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 4 },
   breakLabel: { fontSize: 12 },
@@ -394,7 +398,7 @@ const s = StyleSheet.create({
 
   benchRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   benchBadge: { borderRadius: 4, paddingHorizontal: Spacing.two, paddingVertical: 4, borderWidth: 1 },
-  benchLabel: { fontSize: 10, fontWeight: '800', letterSpacing: 0.5 },
+  benchLabel: { fontSize: 11, fontWeight: '800', letterSpacing: 0.5 },
   benchVal: { fontSize: 12 },
 
   customAprRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.two },
@@ -404,7 +408,7 @@ const s = StyleSheet.create({
   customAprUnit: { fontSize: 13, fontWeight: '700' },
 
   tipCard: { borderRadius: 4, padding: Spacing.three, gap: Spacing.one + 2 },
-  tipLabel: { fontSize: 9, fontWeight: '800', letterSpacing: 1, marginBottom: Spacing.one },
+  tipLabel: { fontSize: 11, fontWeight: '800', letterSpacing: 1, marginBottom: Spacing.one },
   tipRow: { flexDirection: 'row', gap: Spacing.two, alignItems: 'flex-start' },
   tipBullet: { fontSize: 13, fontWeight: '700', width: 12 },
   tipText: { flex: 1, fontSize: 12, lineHeight: 17 },

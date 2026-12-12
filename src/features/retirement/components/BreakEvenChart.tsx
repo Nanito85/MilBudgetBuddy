@@ -30,26 +30,26 @@ export function BreakEvenChart({ retirementAge, breakEvenAge, breakEvenYears }: 
     <ThemedView type="backgroundElement" style={styles.card}>
       <ThemedText style={styles.title}>Break-Even Analysis</ThemedText>
       <ThemedText type="small" themeColor="textSecondary" style={styles.subtitle}>
-        At what age does BRS total wealth (pension + TSP) surpass High-3 total pension?
+        At what age does the bigger High-3 pension make up for the government TSP money and continuation pay that BRS adds?
       </ThemedText>
 
       {neverBreaksEven ? (
-        <View style={[styles.neverBox, { backgroundColor: `${Brand.danger}12` }]}>
-          <ThemedText style={{ color: Brand.danger, fontWeight: '600' }}>
-            With your current TSP settings, High-3 remains ahead past age {CHART_END_AGE}.
+        <View style={[styles.neverBox, { backgroundColor: `${Brand.accent}12` }]}>
+          <ThemedText style={{ color: tc.accent, fontWeight: '600' }}>
+            With these settings, BRS stays ahead past age {CHART_END_AGE}.
           </ThemedText>
-          <ThemedText type="small" style={{ color: Brand.danger, lineHeight: 18 }}>
-            Increase your TSP contribution rate to improve the BRS outcome.
+          <ThemedText type="small" style={{ color: tc.accent, lineHeight: 18 }}>
+            This assumes your TSP grows at the return you entered.
           </ThemedText>
         </View>
       ) : (
         <>
           {/* Timeline bar */}
           <View style={styles.chartWrap}>
-            {/* High-3 wins zone */}
-            <View style={[styles.zoneH3, { width: `${pct * 100}%` }]} />
-            {/* BRS wins zone */}
-            <View style={[styles.zoneBRS, { width: `${(1 - pct) * 100}%` }]} />
+            {/* BRS is ahead until the break-even age */}
+            <View style={[styles.zoneBRS, { width: `${pct * 100}%` }]} />
+            {/* High-3 is ahead after it */}
+            <View style={[styles.zoneH3, { width: `${(1 - pct) * 100}%` }]} />
             {/* Break-even tick */}
             <View style={[styles.tick, { left: `${pct * 100}%` as any }]} />
           </View>
@@ -67,12 +67,12 @@ export function BreakEvenChart({ retirementAge, breakEvenAge, breakEvenYears }: 
           {/* Zone labels */}
           <View style={styles.legendRow}>
             <View style={styles.legendItem}>
-              <View style={[styles.legendDot, { backgroundColor: `${Brand.primaryLight}80` }]} />
-              <ThemedText type="small" themeColor="textSecondary">High-3 ahead</ThemedText>
-            </View>
-            <View style={styles.legendItem}>
               <View style={[styles.legendDot, { backgroundColor: `${Brand.accent}80` }]} />
               <ThemedText type="small" themeColor="textSecondary">BRS ahead</ThemedText>
+            </View>
+            <View style={styles.legendItem}>
+              <View style={[styles.legendDot, { backgroundColor: `${Brand.primaryLight}80` }]} />
+              <ThemedText type="small" themeColor="textSecondary">High-3 ahead</ThemedText>
             </View>
           </View>
 
@@ -82,8 +82,7 @@ export function BreakEvenChart({ retirementAge, breakEvenAge, breakEvenYears }: 
               Age {breakEvenAge}
             </ThemedText>
             <ThemedText type="small" themeColor="textSecondary" style={styles.calloutBody}>
-              BRS total wealth surpasses High-3 — {breakEvenYears} years after retirement.
-              After this point, TSP savings make BRS the better deal.
+              High-3 passes BRS about {breakEvenYears} years after retirement. Before this age BRS is ahead; after it, the bigger High-3 pension wins.
             </ThemedText>
           </View>
         </>

@@ -65,17 +65,26 @@ export default function TspCalculatorScreen() {
   const [returnIdx, setReturnIdx] = useState(4);   // 7%
   const [yearsIdx, setYearsIdx] = useState(2);      // 15 years
   const [age, setAge] = useState(30);
+  const [isBrs, setIsBrs] = useState(true);
 
   const annualReturn = RETURN_STEPS[returnIdx] / 100;
   const years = YEARS_STEPS[yearsIdx];
   const limit = annualLimit(age);
 
   const result = useMemo(
-    () => calcTspProjection(grade, yos, contribPct, annualReturn, years, age),
-    [grade, yos, contribPct, annualReturn, years, age],
+    () => calcTspProjection(grade, yos, contribPct, annualReturn, years, age, isBrs),
+    [grade, yos, contribPct, annualReturn, years, age, isBrs],
   );
 
   const atMaxMatch = contribPct >= 5;
+  // Why there is no match, when there is none.
+  const noMatchNote = !isBrs
+    ? 'High-3 members get no government TSP money.'
+    : yos >= 26
+      ? 'Government TSP money stops after 26 years of service.'
+      : yos < 2
+        ? 'Matching starts after 2 years of service. Until then you get only the automatic 1% (after about 60 days).'
+        : null;
 
   return (
     <ThemedView style={{ flex: 1 }}>
@@ -112,6 +121,12 @@ export default function TspCalculatorScreen() {
               <GradePicker selected={grade} onSelect={setGrade} />
               <NumberStepper label={`Years of Service: ${yos}`} value={yos} min={0} max={30} step={1} onChange={setYos} />
               <NumberStepper label={`Current Age: ${age}`} value={age} min={18} max={65} step={1} onChange={setAge} />
+              <Pressable accessibilityRole="switch" accessibilityState={{ checked: isBrs }} onPress={() => setIsBrs((v) => !v)}
+                style={[styles.noteCard, { borderColor: tc.borderColor }]}>
+                <ThemedText style={[styles.noteText, { color: tc.textSecondary }]}>
+                  Retirement plan: {isBrs ? 'BRS (Blended)' : 'High-3 (no match)'} · tap to change
+                </ThemedText>
+              </Pressable>
             </ThemedView>
 
             {/* Contribution */}
@@ -126,14 +141,19 @@ export default function TspCalculatorScreen() {
                 min={0} max={100} step={1}
                 onChange={setContribPct}
               />
-              {!atMaxMatch && (
+              {noMatchNote && (
+                <View style={[styles.warningBox, { backgroundColor: Brand.warning + '18', borderColor: Brand.warning + '60' }]}>
+                  <ThemedText style={[styles.warningText, { color: tc.warning }]}>{noMatchNote}</ThemedText>
+                </View>
+              )}
+              {!noMatchNote && !atMaxMatch && (
                 <View style={[styles.warningBox, { backgroundColor: Brand.warning + '18', borderColor: Brand.warning + '60' }]}>
                   <ThemedText style={[styles.warningText, { color: tc.warning }]}>
                     ⚠  Contributing less than 5% — you&apos;re leaving ${Math.round(result.matchLeftOnTable).toLocaleString()}/mo in free match on the table.
                   </ThemedText>
                 </View>
               )}
-              {atMaxMatch && (
+              {!noMatchNote && atMaxMatch && (
                 <View style={[styles.successBox, { backgroundColor: Brand.success + '18', borderColor: Brand.success + '60' }]}>
                   <ThemedText style={[styles.successText, { color: tc.success }]}>
                     ✓  Capturing full government match
@@ -146,13 +166,15 @@ export default function TspCalculatorScreen() {
             <ThemedView type="backgroundElement" style={styles.card}>
               <SectionLabel>PROJECTION SETTINGS</SectionLabel>
               <NumberStepper
-                label={`Expected Return: ${RETURN_STEPS[returnIdx]}% per year`}
+                label="Expected yearly return"
+                display={`${RETURN_STEPS[returnIdx]}%`}
                 value={returnIdx}
                 min={0} max={RETURN_STEPS.length - 1} step={1}
                 onChange={setReturnIdx}
               />
               <NumberStepper
-                label={`Grow for: ${years} years`}
+                label="Years of growth"
+                display={String(years)}
                 value={yearsIdx}
                 min={0} max={YEARS_STEPS.length - 1} step={1}
                 onChange={setYearsIdx}
@@ -309,8 +331,10 @@ export default function TspCalculatorScreen() {
             </ThemedText>
 
             {[0, 1, 2, 3, 4, 5, 6, 8, 10].map((pct) => {
-              const r2 = calcTspProjection(grade, yos, pct, 0.07, 20, age);
-              const maxR = calcTspProjection(grade, yos, 5, 0.07, 20, age);
+              const r2 = calcTspProjection(grade, yos, pct, 0.07, 20, age, isBrs);
+              const maxR = calcTspProjection(grade, yos, 5, 0.07, 20, age, isBrs);
+              // Only the government money lost, not the member's own missing savings.
+              const lost20 = maxR.points[maxR.points.length - 1].govtBalance - r2.points[r2.points.length - 1].govtBalance;
               const isCurrent = pct === contribPct;
               const isOptimal = pct >= 5;
               return (
@@ -344,9 +368,11 @@ export default function TspCalculatorScreen() {
                         <ThemedText style={[styles.matchDetailVal, { color: tc.tactical }]}>${Math.round(r2.govtMatchMonthly).toLocaleString()}/mo</ThemedText>
                       </View>
                       <View style={[styles.matchDivider, { backgroundColor: tc.borderColor }]} />
-                      {pct < 5 ? (
+                      {noMatchNote ? (
+                        <ThemedText style={[styles.matchNote, { color: tc.warning }]}>{noMatchNote}</ThemedText>
+                      ) : pct < 5 ? (
                         <ThemedText style={[styles.matchNote, { color: tc.warning }]}>
-                          💸  Forfeiting ${Math.round(r2.matchLeftOnTable).toLocaleString()}/mo · ~{fmtM(maxR.finalBalance - r2.finalBalance)} over 20 yrs
+                          💸  Forfeiting ${Math.round(r2.matchLeftOnTable).toLocaleString()}/mo · ~{fmtM(lost20)} of government money over 20 yrs
                         </ThemedText>
                       ) : (
                         <ThemedText style={[styles.matchNote, { color: tc.success }]}>
@@ -361,7 +387,7 @@ export default function TspCalculatorScreen() {
 
             <View style={[styles.noteCard, { backgroundColor: tc.surfaceInner, borderColor: tc.borderColor }]}>
               <ThemedText style={[styles.noteText, { color: tc.textSecondary }]}>
-                BRS matching applies only to members who enrolled in BRS (joined after Jan 1, 2018, or opted in during the open enrollment window). Legacy/High-3 members do not receive government matching contributions.
+                BRS matching applies only to members who enrolled in BRS (joined on or after Jan 1, 2018, or opted in during the open enrollment window). Legacy/High-3 members do not receive government matching contributions.
               </ThemedText>
             </View>
           </>
@@ -405,7 +431,7 @@ const styles = StyleSheet.create({
 
   // Result card
   resultCard: { borderRadius: 6, padding: Spacing.three, gap: Spacing.two, borderLeftWidth: 3 },
-  resultEyebrow: { fontSize: 10, fontWeight: '800', letterSpacing: 1.5 },
+  resultEyebrow: { fontSize: 11, fontWeight: '800', letterSpacing: 1.5 },
   resultBig: { fontSize: 36, fontWeight: '900', lineHeight: 40 },
   resultDivider: { height: 1, marginVertical: Spacing.one },
   resultRows: { gap: Spacing.one + 2 },
@@ -435,11 +461,11 @@ const styles = StyleSheet.create({
   fundFullName: { fontSize: 12 },
   fundMeta: { flexDirection: 'row', gap: Spacing.two },
   fundMetaItem: { flex: 1, borderRadius: 4, borderWidth: 1, padding: Spacing.two, gap: 3 },
-  fundMetaLabel: { fontSize: 10, fontWeight: '700', letterSpacing: 0.8 },
+  fundMetaLabel: { fontSize: 11, fontWeight: '700', letterSpacing: 0.8 },
   fundMetaVal: { fontSize: 16, fontWeight: '800' },
   fundDesc: { fontSize: 13, lineHeight: 19 },
   fundBestFor: { borderRadius: 4, borderWidth: 1, padding: Spacing.two, gap: 4 },
-  fundBestForLabel: { fontSize: 10, fontWeight: '800', letterSpacing: 1 },
+  fundBestForLabel: { fontSize: 11, fontWeight: '800', letterSpacing: 1 },
   fundBestForText: { fontSize: 12, lineHeight: 17 },
 
   // L Fund cards
@@ -455,7 +481,7 @@ const styles = StyleSheet.create({
   lAllocBar: { width: '100%', borderRadius: 2 },
 
   // BRS match hero
-  heroEyebrow: { fontSize: 10, fontWeight: '800', letterSpacing: 1.5 },
+  heroEyebrow: { fontSize: 11, fontWeight: '800', letterSpacing: 1.5 },
   heroTitle: { fontSize: 20, fontWeight: '900' },
   heroBody: { fontSize: 13, lineHeight: 20 },
 

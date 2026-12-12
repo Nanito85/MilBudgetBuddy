@@ -16,6 +16,8 @@ import { GradePicker } from '@/features/pcs/components/GradePicker';
 import { StationPicker } from '@/features/pcs/components/StationPicker';
 import { NumberStepper } from '@/features/retirement/components/NumberStepper';
 import { BottomTabInset, Brand, Spacing } from '@/constants/theme';
+import { useUserStore } from '@/store/user.store';
+import { parseAmount } from '@/utils/parseAmount';
 import { useThemeColors } from '@/hooks/use-theme';
 
 export default function DITYCalculatorScreen() {
@@ -23,9 +25,15 @@ export default function DITYCalculatorScreen() {
   const insets = useSafeAreaInsets();
   const tc = useThemeColors();
 
-  const [grade, setGrade] = useState<PayGrade>('E5');
-  const [withDep, setWithDep] = useState(true);
-  const [hasSpouse, setHasSpouse] = useState(true);
+  const [grade, setGrade] = useState<PayGrade>(() => useUserStore.getState().payGrade ?? 'E5');
+  const [withDep, setWithDep] = useState(() => {
+    const u = useUserStore.getState();
+    return u.payGrade ? u.hasSpouse || u.numChildren > 0 : true;
+  });
+  const [hasSpouse, setHasSpouse] = useState(() => {
+    const u = useUserStore.getState();
+    return u.payGrade ? u.hasSpouse : true;
+  });
   const [moveType, setMoveType] = useState<MoveType>('full');
   const [taxBracket, setTaxBracket] = useState<TaxBracket>(22);
   const [fromStation, setFromStation] = useState<Installation | null>(null);
@@ -33,7 +41,7 @@ export default function DITYCalculatorScreen() {
   const [proGearWeight, setProGearWeight] = useState(0);
   const [spouseProGearWeight, setSpouseProGearWeight] = useState(0);
   const [expensesText, setExpensesText] = useState('');
-  const allowableExpenses = parseFloat(expensesText) || 0;
+  const allowableExpenses = parseAmount(expensesText) || 0;
 
   // Always start at the authorized weight for this grade/dep combo
   const baseResult = calcDITY({
@@ -61,11 +69,15 @@ export default function DITYCalculatorScreen() {
   // When both stations are set, compute estimated distance
   useEffect(() => {
     if (fromStation && toStation) {
-      const est = estimateDrivingMiles(fromStation.id, toStation.id);
+      // No road estimate across an ocean or to and from Alaska.
+      const overWater = [fromStation, toStation].some((s) => s.oconus || s.nonForeignOconus);
+      const est = overWater ? null : estimateDrivingMiles(fromStation.id, toStation.id);
       if (est != null) {
         setDistanceMiles(est);
         setDistanceFromStations(true);
       } else {
+        // Do not keep pricing the previous pair's distance.
+        setDistanceMiles(500);
         setDistanceFromStations(false);
       }
     } else {
@@ -102,7 +114,7 @@ export default function DITYCalculatorScreen() {
 
         {/* BLUF */}
         <ThemedView type="backgroundElement" style={styles.blufBox}>
-          <ThemedText style={[styles.blufTitle, { color: tc.accent }]}>BLUF</ThemedText>
+          <ThemedText style={[styles.blufTitle, { color: tc.accent }]}>BOTTOM LINE</ThemedText>
           <ThemedText type="small" style={{ lineHeight: 18 }}>
             When you move yourself (PPM), the government pays you 100% of what it would have paid
             a commercial mover. If your actual moving costs are less than that amount, you keep the
@@ -594,7 +606,7 @@ const styles = StyleSheet.create({
   bigValue: { fontSize: 26, fontWeight: '800', lineHeight: 30 },
   afterTaxBlock: { alignItems: 'flex-end' },
   breakdownSection: { gap: Spacing.two },
-  groupHeading: { fontSize: 10, fontWeight: '800', letterSpacing: 0.8, opacity: 0.6, marginBottom: 2 },
+  groupHeading: { fontSize: 11, fontWeight: '800', letterSpacing: 0.8, opacity: 0.6, marginBottom: 2 },
   expensesInput: {
     fontSize: 18,
     fontWeight: '700',

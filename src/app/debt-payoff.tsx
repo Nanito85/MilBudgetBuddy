@@ -15,6 +15,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Brand, Spacing } from '@/constants/theme';
+import { parseAmount } from '@/utils/parseAmount';
 import {
   calcPayoff,
   fmtDate,
@@ -70,9 +71,9 @@ function DebtFormModal({
 
   const canSave =
     name.trim().length > 0 &&
-    parseFloat(balance) > 0 &&
-    parseFloat(apr) >= 0 &&
-    parseFloat(min) > 0;
+    parseAmount(balance) > 0 &&
+    parseAmount(apr) >= 0 &&
+    parseAmount(min) > 0;
 
   const tc = useThemeColors();
 
@@ -131,7 +132,7 @@ function DebtFormModal({
         <Pressable accessibilityRole="button"
           disabled={!canSave}
           onPress={() => {
-            onSave(name.trim(), parseFloat(balance), parseFloat(apr), parseFloat(min));
+            onSave(name.trim(), parseAmount(balance), parseAmount(apr), parseAmount(min));
             onClose();
           }}
           style={[styles.addBtn, !canSave && { opacity: 0.4 }]}>
@@ -154,14 +155,20 @@ function DebtCard({
   onRemove: () => void;
 }) {
   const tc = useThemeColors();
+  const confirmRemove = () => {
+    // Alert buttons do nothing on web.
+    if (Platform.OS === 'web') {
+      if (window.confirm(`Remove "${debt.name}"?`)) onRemove();
+      return;
+    }
+    Alert.alert('Remove Debt', `Remove "${debt.name}"?`, [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Remove', style: 'destructive', onPress: onRemove },
+    ]);
+  };
   return (
     <Pressable accessibilityRole="button"
-      onLongPress={() =>
-        Alert.alert('Remove Debt', `Remove "${debt.name}"?`, [
-          { text: 'Cancel', style: 'cancel' },
-          { text: 'Remove', style: 'destructive', onPress: onRemove },
-        ])
-      }>
+      onLongPress={confirmRemove}>
       <ThemedView type="backgroundElement" style={styles.debtCard}>
         <View style={styles.debtLeft}>
           <ThemedText style={[styles.debtName, { color: tc.textPrimary }]}>{debt.name}</ThemedText>
@@ -181,6 +188,9 @@ function DebtCard({
             </ThemedText>
             <Pressable accessibilityRole="button" onPress={onEdit} style={styles.editBtn} hitSlop={8}>
               <ThemedText style={[styles.editBtnText, { color: tc.primaryText }]}>✏ EDIT</ThemedText>
+            </Pressable>
+            <Pressable accessibilityRole="button" accessibilityLabel={`Remove ${debt.name}`} onPress={confirmRemove} style={styles.editBtn} hitSlop={8}>
+              <ThemedText style={[styles.editBtnText, { color: tc.textMuted }]}>✕</ThemedText>
             </Pressable>
           </View>
         </View>
@@ -225,8 +235,8 @@ export default function DebtPayoffScreen() {
   const showCompare = !!(avalanche && snowball && interestSaved > 0 && avalanche.stuck.length === 0 && snowball.stuck.length === 0);
 
   const commitExtra = () => {
-    const n = parseFloat(extraInput);
-    setExtraMonthly(isNaN(n) ? 0 : Math.max(0, n));
+    const n = extraInput.trim() === '' ? 0 : parseAmount(extraInput);
+    if (!isNaN(n)) setExtraMonthly(n);
   };
 
   const openAdd  = () => { setEditingDebt(null); setShowAddModal(true); };
@@ -442,7 +452,7 @@ export default function DebtPayoffScreen() {
 
           <ThemedView type="backgroundElement" style={styles.noteCard}>
             <ThemedText style={[styles.noteText, { color: tc.textMuted }]}>
-              Calculations assume fixed interest rates and constant payments. Actual payoff may vary with rate changes, late fees, or payment adjustments.{'\n'}Tap ✏ EDIT to modify a debt · Long-press a debt to remove it.
+              Calculations assume fixed interest rates and constant payments. Actual payoff may vary with rate changes, late fees, or payment adjustments.{'\n'}Tap ✏ EDIT to modify a debt · Tap ✕ to remove it.
             </ThemedText>
           </ThemedView>
         </ScrollView>
@@ -464,14 +474,14 @@ const styles = StyleSheet.create({
 
   sectionRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   sectionLine: { flex: 1, height: 1 },
-  sectionText: { fontSize: 8, fontWeight: '800', letterSpacing: 0.8 },
+  sectionText: { fontSize: 10, fontWeight: '800', letterSpacing: 0.8 },
 
   modal: {
     borderRadius: 4, padding: Spacing.three, gap: Spacing.two,
     borderWidth: 1,
   },
   modalTitle: { fontSize: 12, fontWeight: '800', letterSpacing: 0.5 },
-  fieldLabel: { fontSize: 9, fontWeight: '800', letterSpacing: 1 },
+  fieldLabel: { fontSize: 11, fontWeight: '800', letterSpacing: 1 },
   fieldRow: { flexDirection: 'row', gap: Spacing.two },
   fieldHalf: { flex: 1, gap: Spacing.one },
   input: {
@@ -500,17 +510,17 @@ const styles = StyleSheet.create({
   },
   debtLeft: { flex: 1, gap: 3 },
   debtName: { fontSize: 14, fontWeight: '700' },
-  debtSub: { fontSize: 10 },
+  debtSub: { fontSize: 11 },
   debtRight: { alignItems: 'flex-end', gap: 4 },
   debtBalance: { fontSize: 16, fontWeight: '800' },
   debtActions: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
-  debtApr: { fontSize: 10, fontWeight: '700' },
+  debtApr: { fontSize: 11, fontWeight: '700' },
   highApr: { color: Brand.danger },
   editBtn: {
     paddingHorizontal: 7, paddingVertical: 3,
     borderRadius: 3, borderWidth: 1, borderColor: Brand.primary + '60',
   },
-  editBtnText: { fontSize: 9, fontWeight: '800', color: Brand.primary, letterSpacing: 0.5 },
+  editBtnText: { fontSize: 11, fontWeight: '800', color: Brand.primary, letterSpacing: 0.5 },
 
   addDebtBtn: {
     borderRadius: 4, borderWidth: 1.5, borderStyle: 'dashed',
@@ -539,16 +549,16 @@ const styles = StyleSheet.create({
   stratBtnActiveAvalanche: { backgroundColor: Brand.tactical + '20', borderColor: Brand.tactical },
   stratBtnActiveSnowball:  { backgroundColor: Brand.accent  + '20', borderColor: Brand.accent  },
   stratLabel: { fontSize: 13, fontWeight: '800' },
-  stratSub:   { fontSize: 9,  lineHeight: 13 },
+  stratSub:   { fontSize: 11,  lineHeight: 13 },
 
   compareBox: { borderRadius: 4, padding: Spacing.three, gap: Spacing.one, borderLeftWidth: 3 },
-  compareTitle: { fontSize: 9, fontWeight: '800', letterSpacing: 1, marginBottom: 4 },
+  compareTitle: { fontSize: 11, fontWeight: '800', letterSpacing: 1, marginBottom: 4 },
   compareRow: { flexDirection: 'row', justifyContent: 'space-between' },
   compareLabel: { fontSize: 12 },
   compareVal: { fontSize: 12, fontWeight: '700' },
 
   resultCard: { borderRadius: 4, padding: Spacing.three, gap: Spacing.two, borderLeftWidth: 3 },
-  resultEyebrow: { fontSize: 8, fontWeight: '800', letterSpacing: 1.5 },
+  resultEyebrow: { fontSize: 10, fontWeight: '800', letterSpacing: 1.5 },
   resultBig: { fontSize: 26, lineHeight: 32, fontWeight: '900' },
   resultSub: { fontSize: 11, marginTop: -6 },
   resultRows: { gap: Spacing.one },
@@ -563,11 +573,11 @@ const styles = StyleSheet.create({
   rowLeft: { flexDirection: 'row', gap: Spacing.two, alignItems: 'center', flex: 1 },
   rowOrder: { fontSize: 16, fontWeight: '900', width: 24 },
   rowName: { fontSize: 13, fontWeight: '700' },
-  rowDate: { fontSize: 10 },
+  rowDate: { fontSize: 11 },
   rowRight: { alignItems: 'flex-end', gap: 2 },
   rowInterest: { fontSize: 11, fontWeight: '600' },
   rowMonths: { fontSize: 11 },
 
   noteCard: { borderRadius: 4, padding: Spacing.three },
-  noteText: { fontSize: 10, lineHeight: 16 },
+  noteText: { fontSize: 11, lineHeight: 16 },
 });

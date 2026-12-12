@@ -27,8 +27,8 @@ const STEPS: Step[] = [
     order: 1,
     icon: '🎯',
     title: 'Max TSP BRS Match (5%)',
-    why: 'Free money. The DoD matches up to 5% of base pay under BRS. Every dollar you skip is a 100% loss.',
-    how: 'Log into MyPay or your HR system. Set TSP contribution to at least 5% of base pay. This is automatic for BRS soldiers — verify it\'s active.',
+    why: 'Under BRS, after 2 years of service the military matches your contributions (up to 5% of base pay in government money). Before that you get only an automatic 1%. High-3 members get no match.',
+    how: 'Log into MyPay or your HR system. Set TSP contribution to at least 5% of base pay. Many BRS members are enrolled automatically — verify your percentage.',
     target: 'Minimum 5% of base pay — period.',
     color: '#00B27A',
   },
@@ -39,7 +39,7 @@ const STEPS: Step[] = [
     title: 'Build $1,000 Emergency Fund',
     why: 'One car repair without savings = credit card debt at 20%+ APR. Even a small buffer breaks the debt cycle.',
     how: 'Open a free high-yield savings account (Ally, Marcus, SoFi). Auto-transfer $50–$100 after each payday until you hit $1,000. Do not touch it.',
-    target: '$1,000 cash (then grow to 3 months of expenses later)',
+    target: '$1,000 cash (keep adding until you have 3 months of expenses)',
     color: '#1565C0',
   },
   {
@@ -69,7 +69,7 @@ const STEPS: Step[] = [
     title: `Max TSP (${usd(TSP_ELECTIVE_LIMIT)}/year)`,
     why: 'Once Roth IRA is maxed, TSP is the next best tax-advantaged account. Traditional TSP gives you a tax deduction now.',
     how: `In MyPay, increase TSP contribution to reach the IRS limit (${usd(TSP_ELECTIVE_LIMIT)} for ${LIMITS_YEAR}). Combat zone contributions can go up to ${usd(ANNUAL_ADDITIONS_LIMIT)}/year.`,
-    target: `${usd(TSP_ELECTIVE_LIMIT)}/year (or ${usd(ANNUAL_ADDITIONS_LIMIT)} if deployed to CZ)`,
+    target: `${usd(TSP_ELECTIVE_LIMIT)}/year (or ${usd(ANNUAL_ADDITIONS_LIMIT)} total with tax-exempt combat pay in traditional TSP)`,
     color: '#00695C',
   },
   {
@@ -218,7 +218,7 @@ export default function MoneyFlowchartScreen() {
         <ThemedView type="backgroundElement" style={styles.disclaimer}>
           <ThemedText style={[styles.disclaimerTitle, { color: tc.warning }]}>⚠ Deployment Exception</ThemedText>
           <ThemedText style={[styles.disclaimerText, { color: tc.textHint }]}>
-            If you are deployed to a Combat Zone (CZTE), skip to Step 5 first. Your income is tax-exempt and TSP contributions jump to $72K/yr. Attack it.
+            Deployed to a Combat Zone? Keep steps 1–3, then use the Savings Deposit Program (10% on up to $10,000) and Roth. Roth TSP stays capped at the yearly limit; only traditional tax-exempt combat pay can go above it.
           </ThemedText>
         </ThemedView>
 
@@ -248,13 +248,13 @@ const styles = StyleSheet.create({
     borderLeftColor: Brand.tactical,
     gap: 4,
   },
-  heroEyebrow: { fontSize: 9, fontWeight: '800', letterSpacing: 1.5 },
+  heroEyebrow: { fontSize: 11, fontWeight: '800', letterSpacing: 1.5 },
   heroTitle: { fontSize: 20, fontWeight: '900' },
   heroBody: { fontSize: 12, lineHeight: 18, marginTop: 4 },
 
   progressCard: { borderRadius: 4, padding: Spacing.three, gap: Spacing.two },
   progressHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  progressLabel: { fontSize: 9, fontWeight: '800', letterSpacing: 1.2 },
+  progressLabel: { fontSize: 11, fontWeight: '800', letterSpacing: 1.2 },
   progressCount: { fontSize: 13, fontWeight: '700', fontFamily: 'Courier New' },
   progressTrack: { height: 6, backgroundColor: '#0D1E30', borderRadius: 3, overflow: 'hidden' },
   progressFill: { height: '100%', backgroundColor: Brand.success, borderRadius: 3 },
@@ -290,7 +290,7 @@ const styles = StyleSheet.create({
   stepMeta: { flex: 1, gap: 2 },
   stepTitle: { fontSize: 11, fontWeight: '800', letterSpacing: 0.5 },
   stepTitleDone: { textDecorationLine: 'line-through' },
-  stepTarget: { fontSize: 9 },
+  stepTarget: { fontSize: 11 },
   checkBox: {
     width: 26,
     height: 26,
@@ -305,7 +305,7 @@ const styles = StyleSheet.create({
   stepDetail: { gap: Spacing.two, marginTop: Spacing.one },
   detailDivider: { height: StyleSheet.hairlineWidth, backgroundColor: Brand.border },
   detailBlock: { gap: 4 },
-  detailLabel: { fontSize: 8, fontWeight: '800', letterSpacing: 1.2 },
+  detailLabel: { fontSize: 10, fontWeight: '800', letterSpacing: 1.2 },
   detailText: { fontSize: 12, lineHeight: 18 },
 
   disclaimer: {

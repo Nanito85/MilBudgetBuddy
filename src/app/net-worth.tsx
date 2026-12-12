@@ -15,6 +15,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Brand, Spacing } from '@/constants/theme';
+import { parseAmount } from '@/utils/parseAmount';
 import { useThemeColors } from '@/hooks/use-theme';
 import { NetWorthCategory, NetWorthEntry, useNetWorthStore } from '@/store/networth.store';
 import { NwSnapshot, useNwSnapshotsStore } from '@/store/networth-snapshots.store';
@@ -54,9 +55,10 @@ function EntryRow({ entry, isDefault }: EntryRowProps) {
   const accentColor = isAsset ? Brand.tactical : Brand.danger;
 
   const commitAmount = () => {
-    const n = parseFloat(val);
+    const n = val.trim() === '' ? 0 : parseAmount(val);
     // Whole cents only, never negative, and never Infinity ("1e400" parsed to Infinity and showed "$∞").
-    updateEntry(entry.id, Number.isFinite(n) ? Math.min(1e12, Math.round(Math.max(0, n) * 100) / 100) : 0);
+    // Unreadable input keeps the old amount.
+    if (Number.isFinite(n)) updateEntry(entry.id, Math.min(1e12, Math.round(n * 100) / 100));
     setEditing(false);
   };
 
@@ -278,6 +280,15 @@ export default function NetWorthScreen() {
           </Pressable>
         </View>
 
+        {entries.some((e) => e.id === 'home_equity' && e.label === 'Home Equity' && e.amount > 0)
+          && entries.some((e) => e.id === 'mortgage' && e.amount > 0) && (
+          <ThemedView type="backgroundElement" style={styles.summaryCard}>
+            <ThemedText style={{ color: tc.warning, fontSize: 13, lineHeight: 18 }}>
+              ⚠ Your mortgage may be counted twice. If &quot;Home Equity&quot; is value minus loan, change it to the full home value (what it would sell for) and keep the mortgage balance.
+            </ThemedText>
+          </ThemedView>
+        )}
+
         {/* Summary */}
         <ThemedView type="backgroundElement" style={styles.summaryCard}>
           <ThemedText style={[styles.summaryEyebrow, { color: tc.textHint }]}>YOUR NET WORTH</ThemedText>
@@ -435,7 +446,7 @@ const styles = StyleSheet.create({
     borderWidth: 1, borderColor: Brand.border, alignItems: 'center',
   },
   modeBtnActive: { backgroundColor: Brand.accent, borderColor: Brand.accent },
-  modeBtnText: { fontSize: 9, fontWeight: '800', letterSpacing: 0.5 },
+  modeBtnText: { fontSize: 11, fontWeight: '800', letterSpacing: 0.5 },
   modeBtnTextActive: { color: '#000' },
 
   summaryCard: {
@@ -445,7 +456,7 @@ const styles = StyleSheet.create({
     gap: Spacing.one,
     marginBottom: Spacing.two,
   },
-  summaryEyebrow: { fontSize: 8, fontWeight: '800', letterSpacing: 1.5 },
+  summaryEyebrow: { fontSize: 10, fontWeight: '800', letterSpacing: 1.5 },
   summaryTotal: { fontSize: 26, fontWeight: '900', lineHeight: 32 },
   barRow: { marginTop: Spacing.two },
   barTrack: { height: 6, backgroundColor: Brand.danger + '40', borderRadius: 3, overflow: 'hidden' },
@@ -462,7 +473,7 @@ const styles = StyleSheet.create({
 
   sectionLabelRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   sectionLine: { flex: 1, height: 1, backgroundColor: Brand.border },
-  sectionLabel: { fontSize: 9, fontWeight: '800', letterSpacing: 1 },
+  sectionLabel: { fontSize: 11, fontWeight: '800', letterSpacing: 1 },
 
   entryRow: {
     flexDirection: 'row', alignItems: 'center', borderRadius: 4,
@@ -471,7 +482,7 @@ const styles = StyleSheet.create({
   rowAccent: { width: 3, alignSelf: 'stretch' },
   entryInfo: { flex: 1, paddingVertical: Spacing.two, gap: 2 },
   entryLabel: { fontSize: 13, fontWeight: '600' },
-  tapHint: { fontSize: 9 },
+  tapHint: { fontSize: 11 },
   labelInput: {
     fontSize: 13, fontWeight: '600', color: Brand.primary,
     borderBottomWidth: 1.5, borderBottomColor: Brand.primary, paddingVertical: 2,
@@ -503,10 +514,10 @@ const styles = StyleSheet.create({
     marginTop: Spacing.two,
   },
   snapshotBtnText: { fontSize: 14, fontWeight: '700' },
-  snapshotHint: { fontSize: 10, textAlign: 'center' },
+  snapshotHint: { fontSize: 11, textAlign: 'center' },
 
   // History mode
-  cardLabel: { fontSize: 9, fontWeight: '800', letterSpacing: 1 },
+  cardLabel: { fontSize: 11, fontWeight: '800', letterSpacing: 1 },
   changeCard: { borderRadius: 4, padding: Spacing.three, gap: Spacing.one },
   changeValue: { fontSize: 26, fontWeight: '900', lineHeight: 32 },
 
@@ -514,8 +525,8 @@ const styles = StyleSheet.create({
   chartWrap: { flexDirection: 'row', alignItems: 'flex-end', gap: Spacing.two, paddingVertical: Spacing.one },
   chartCol: { alignItems: 'center', minWidth: 44 },
   chartBar: { width: 28, borderRadius: 3 },
-  chartLabel: { fontSize: 9, marginTop: Spacing.one, textAlign: 'center' },
-  chartValue: { fontSize: 9, fontWeight: '700', textAlign: 'center', marginTop: 2 },
+  chartLabel: { fontSize: 11, marginTop: Spacing.one, textAlign: 'center' },
+  chartValue: { fontSize: 11, fontWeight: '700', textAlign: 'center', marginTop: 2 },
 
   tableCard: { borderRadius: 4, padding: Spacing.three, gap: Spacing.one + 2 },
   snapRow: {
@@ -527,7 +538,7 @@ const styles = StyleSheet.create({
   snapDate: { fontSize: 12 },
   snapRight: { alignItems: 'flex-end', gap: 2 },
   snapNw: { fontSize: 14, fontWeight: '700' },
-  snapSub: { fontSize: 10 },
+  snapSub: { fontSize: 11 },
 
   clearBtn: {
     alignItems: 'center',

@@ -3,6 +3,7 @@ import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { LinkedText } from '@/components/LinkedText';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { BottomTabInset, Brand, Spacing } from '@/constants/theme';
@@ -306,7 +307,7 @@ export default function TricareEstimatorScreen() {
           <View style={[styles.inputCard, { backgroundColor: tc.surface, borderColor: tc.borderColor }]}>
             <ThemedText style={[styles.inputLabel, { color: tc.textMuted }]}>DENTAL COVERAGE (TDP)</ThemedText>
             <ThemedText style={[styles.inputHint, { color: tc.textMuted }]}>
-              TDP covers family members (sponsor&apos;s own dental is free at MTFs). Priced by sponsor pay grade.
+              TDP covers family members (sponsor&apos;s own dental is free at MTFs). Priced by sponsor pay grade. Guard and Reserve premiums differ and are not estimated here; see tricare.mil.
             </ThemedText>
             <ChipRow<DentalPlan>
               options={[
@@ -337,7 +338,7 @@ export default function TricareEstimatorScreen() {
         {/* ── Plan Comparison ── */}
         <SectionLabel text="PLAN COMPARISON" />
 
-        {result.winnerTag !== 'same' && (
+        {result.winnerTag !== 'same' && status !== 'reserve' && (
           <View style={[
             styles.savingsBanner,
             { borderColor: result.winnerTag === 'prime' ? '#1565C0' : '#00695C' },
@@ -358,9 +359,11 @@ export default function TricareEstimatorScreen() {
         )}
 
         <View style={styles.cardsRow}>
-          <View style={{ flex: 1 }}>
-            <PlanCard plan={result.prime} isWinner={result.winnerTag === 'prime'} />
-          </View>
+          {status !== 'reserve' && (
+            <View style={{ flex: 1 }}>
+              <PlanCard plan={result.prime} isWinner={result.winnerTag === 'prime'} />
+            </View>
+          )}
           <View style={{ flex: 1 }}>
             <PlanCard plan={result.alt} isWinner={result.winnerTag === 'alt'} />
           </View>
@@ -376,9 +379,9 @@ export default function TricareEstimatorScreen() {
             <SectionLabel text="DENTAL — RETIREES" />
             <View style={[styles.dentalNoteCard, { backgroundColor: tc.surface, borderColor: tc.borderColor }]}>
               <ThemedText style={[styles.dentalNoteTitle, { color: tc.textPrimary }]}>FEDVIP (Federal Dental/Vision)</ThemedText>
-              <ThemedText style={[styles.dentalNoteBody, { color: tc.textSecondary }]}>
+              <LinkedText style={[styles.dentalNoteBody, { color: tc.textSecondary }]}>
                 Retirees are not covered by TDP. FEDVIP is available during the federal open season (mid-November to mid-December) with premiums varying by plan and location — typically $25–$55/month for family dental coverage. Enroll at benefeds.com.
-              </ThemedText>
+              </LinkedText>
               <View style={styles.dentalNoteRow}>
                 <ThemedText style={[styles.dentalNoteStat, { color: tc.tactical }]}>$25–$55/mo</ThemedText>
                 <ThemedText style={[styles.dentalNoteStatLabel, { color: tc.textSecondary }]}>typical FEDVIP family premium</ThemedText>
@@ -400,7 +403,7 @@ export default function TricareEstimatorScreen() {
               <ThemedText style={styles.decisionIcon}>{d.icon}</ThemedText>
               <View style={{ flex: 1, gap: 3 }}>
                 <ThemedText style={[styles.decisionTitle, { color: tc.accent }]}>{d.title}</ThemedText>
-                <ThemedText style={[styles.decisionBody, { color: tc.textSecondary }]}>{d.body}</ThemedText>
+                <LinkedText style={[styles.decisionBody, { color: tc.textSecondary }]}>{d.body}</LinkedText>
               </View>
             </View>
           ))}
@@ -423,13 +426,13 @@ const styles = StyleSheet.create({
   header: { gap: 4, paddingBottom: Spacing.two },
   backBtn: { marginBottom: Spacing.two },
   backText: { fontSize: 12, fontWeight: '700', letterSpacing: 1, lineHeight: 17 },
-  eyebrow: { fontSize: 9 },
+  eyebrow: { fontSize: 11 },
   heading:  { fontSize: 28, fontWeight: '900', letterSpacing: 1, marginTop: 2 },
-  subhead:  { fontSize: 9 },
+  subhead:  { fontSize: 11 },
 
   sectionLabelRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   sectionLine:     { flex: 1, height: StyleSheet.hairlineWidth },
-  sectionLabel:    { fontSize: 9 },
+  sectionLabel:    { fontSize: 11 },
 
   inputCard: {
     borderWidth: StyleSheet.hairlineWidth,
@@ -437,8 +440,8 @@ const styles = StyleSheet.create({
     padding: Spacing.three,
     gap: Spacing.two,
   },
-  inputLabel: { fontSize: 9, fontWeight: '800', letterSpacing: 1 },
-  inputHint:  { fontSize: 9, fontStyle: 'italic', marginTop: -Spacing.one },
+  inputLabel: { fontSize: 11, fontWeight: '800', letterSpacing: 1 },
+  inputHint:  { fontSize: 11, fontStyle: 'italic', marginTop: -Spacing.one },
 
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.one + 2 },
   chip: {
@@ -452,7 +455,7 @@ const styles = StyleSheet.create({
   chipActive:       { backgroundColor: Brand.accent + '20', borderColor: Brand.accent },
   chipText:         { fontSize: 12, fontWeight: '700' },
   chipTextActive: {},
-  chipSub:          { fontSize: 8 },
+  chipSub:          { fontSize: 10 },
   chipSubActive:    { color: Brand.accent + 'AA' },
 
   noteCard: {
@@ -487,21 +490,21 @@ const styles = StyleSheet.create({
   // Explicit lineHeight so it scales with Settings > Text Size — a bare
   // fontSize alone doesn't, so at larger sizes this banner's tight padding
   // stopped being enough room and the card's overflow:hidden clipped it.
-  winnerText: { fontSize: 8, lineHeight: 11, fontWeight: '800', color: '#FFF', letterSpacing: 1 },
+  winnerText: { fontSize: 10, lineHeight: 11, fontWeight: '800', color: '#FFF', letterSpacing: 1 },
   planHeader: { flexDirection: 'row', alignItems: 'stretch' },
   planAccentBar: { width: 3 },
   planHeaderText: { flex: 1, padding: Spacing.two, gap: 2 },
-  planTag:  { fontSize: 9, fontWeight: '800', letterSpacing: 1 },
-  planName: { fontSize: 10, fontWeight: '700', letterSpacing: 0.3 },
+  planTag:  { fontSize: 11, fontWeight: '800', letterSpacing: 1 },
+  planName: { fontSize: 11, fontWeight: '700', letterSpacing: 0.3 },
 
   planBody: { padding: Spacing.two, gap: Spacing.one + 2 },
   costRow:  { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  costLabel: { fontSize: 9, flex: 1, paddingRight: 4 },
-  costVal:   { fontSize: 10, fontWeight: '700' },
+  costLabel: { fontSize: 11, flex: 1, paddingRight: 4 },
+  costVal:   { fontSize: 11, fontWeight: '700' },
   planDivider: { height: StyleSheet.hairlineWidth, marginVertical: Spacing.one },
 
   totalRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  totalLabel: { fontSize: 8, fontWeight: '800', letterSpacing: 0.5 },
+  totalLabel: { fontSize: 10, fontWeight: '800', letterSpacing: 0.5 },
   totalVal:   { fontSize: 16, fontWeight: '900' },
 
   capRow:  { alignItems: 'flex-end' },
@@ -509,10 +512,10 @@ const styles = StyleSheet.create({
 
   featureBlock: { gap: 3 },
   featureRow:   { flexDirection: 'row', gap: 4, alignItems: 'flex-start' },
-  featureIcon:  { fontSize: 10, fontWeight: '800', width: 10 },
-  featureText:  { flex: 1, fontSize: 9, lineHeight: 13 },
-  featureIconDim: { fontSize: 10, width: 10 },
-  featureTextDim: { flex: 1, fontSize: 9, lineHeight: 13 },
+  featureIcon:  { fontSize: 11, fontWeight: '800', width: 10 },
+  featureText:  { flex: 1, fontSize: 11, lineHeight: 13 },
+  featureIconDim: { fontSize: 11, width: 10 },
+  featureTextDim: { flex: 1, fontSize: 11, lineHeight: 13 },
 
   rxTable: {
     borderWidth: StyleSheet.hairlineWidth,
@@ -522,9 +525,9 @@ const styles = StyleSheet.create({
   },
   rxHeaderRow: {},
   rxRow: { flexDirection: 'row', paddingVertical: Spacing.one + 3, paddingHorizontal: Spacing.two, borderBottomWidth: StyleSheet.hairlineWidth },
-  rxCell: { flex: 1, fontSize: 9, textAlign: 'center' },
+  rxCell: { flex: 1, fontSize: 11, textAlign: 'center' },
   rxHeader: { fontWeight: '800', letterSpacing: 0.5 },
-  rxNote: { fontSize: 8, padding: Spacing.two, textAlign: 'center' },
+  rxNote: { fontSize: 10, padding: Spacing.two, textAlign: 'center' },
 
   dentalNoteCard: {
     borderWidth: StyleSheet.hairlineWidth,
@@ -536,7 +539,7 @@ const styles = StyleSheet.create({
   dentalNoteBody:  { fontSize: 11, lineHeight: 17 },
   dentalNoteRow:   { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, paddingTop: Spacing.one },
   dentalNoteStat: { fontSize: 18, fontWeight: '800' },
-  dentalNoteStatLabel: { fontSize: 9 },
+  dentalNoteStatLabel: { fontSize: 11 },
 
   decisionsCard: {
     borderWidth: StyleSheet.hairlineWidth,
@@ -546,8 +549,8 @@ const styles = StyleSheet.create({
   },
   decisionRow:   { flexDirection: 'row', gap: Spacing.two, alignItems: 'flex-start' },
   decisionIcon:  { fontSize: 18, width: 28, textAlign: 'center' },
-  decisionTitle: { fontSize: 10, fontWeight: '800', letterSpacing: 0.5 },
-  decisionBody:  { fontSize: 10, lineHeight: 15 },
+  decisionTitle: { fontSize: 11, fontWeight: '800', letterSpacing: 0.5 },
+  decisionBody:  { fontSize: 11, lineHeight: 15 },
 
-  disclaimer: { fontSize: 8, textAlign: 'center', lineHeight: 13, paddingHorizontal: Spacing.two },
+  disclaimer: { fontSize: 10, textAlign: 'center', lineHeight: 13, paddingHorizontal: Spacing.two },
 });

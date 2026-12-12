@@ -102,6 +102,12 @@ function ClaimCard({ claim, onPress }: { claim: VaClaim; onPress: () => void }) 
         </ThemedText>
       )}
 
+      {claim.stage === 'decision' && claim.claimType === 'appeal' && (
+        <ThemedText style={[styles.deadlineText, { color: tc.warning }]}>
+          Board decision? An appeal to the Veterans Court is due in 120 days, not 1 year.
+        </ThemedText>
+      )}
+
       {deadline && daysLeft != null && (
         <View style={[
           styles.deadlineBanner,
@@ -113,7 +119,7 @@ function ClaimCard({ claim, onPress }: { claim: VaClaim; onPress: () => void }) 
           ]}>
             {daysLeft >= 0
               ? `Appeal window: file by ${fmtDate(deadline)} (${daysLeft} days left)`
-              : `Appeal window closed ${fmtDate(deadline)}`}
+              : `1-year window closed ${fmtDate(deadline)}. You can still file a Supplemental Claim with new evidence.`}
           </ThemedText>
         </View>
       )}
@@ -456,7 +462,7 @@ const styles = StyleSheet.create({
   cardTopRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   cardLabel: { flex: 1, fontSize: 14, fontWeight: '700' },
   typeBadge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 },
-  typeBadgeText: { fontSize: 9, fontWeight: '800', letterSpacing: 0.3 },
+  typeBadgeText: { fontSize: 11, fontWeight: '800', letterSpacing: 0.3 },
 
   progressTrack: { height: 4, backgroundColor: Brand.border, borderRadius: 2, overflow: 'hidden', marginTop: 2 },
   progressFill: { height: '100%', backgroundColor: Brand.accent, borderRadius: 2 },
@@ -485,7 +491,7 @@ const styles = StyleSheet.create({
     marginBottom: Spacing.two,
   },
   modalTitle: { fontSize: 14, fontWeight: '800', letterSpacing: 0.5, marginBottom: 4 },
-  fieldLabel: { fontSize: 10, fontWeight: '800', letterSpacing: 0.5, marginTop: 8 },
+  fieldLabel: { fontSize: 11, fontWeight: '800', letterSpacing: 0.5, marginTop: 8 },
   fieldHint: { fontSize: 11, fontWeight: '600', marginTop: 2 },
   input: {
     borderWidth: 1,

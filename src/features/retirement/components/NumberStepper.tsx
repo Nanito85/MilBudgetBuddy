@@ -1,6 +1,7 @@
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { TypedValue } from '@/components/TypedValue';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Brand, Spacing } from '@/constants/theme';
@@ -12,10 +13,11 @@ interface Props {
   max: number;
   step?: number;
   unit?: string;
+  display?: string;   // shown instead of value, e.g. when value is a list index
   onChange: (val: number) => void;
 }
 
-export function NumberStepper({ label, value, min, max, step = 1, unit, onChange }: Props) {
+export function NumberStepper({ label, value, min, max, step = 1, unit, display, onChange }: Props) {
   const decrement = () => onChange(Math.max(min, value - step));
   const increment = () => onChange(Math.min(max, value + step));
 
@@ -34,10 +36,10 @@ export function NumberStepper({ label, value, min, max, step = 1, unit, onChange
           <ThemedText style={styles.btnText}>−</ThemedText>
         </Pressable>
         <ThemedView type="backgroundElement" style={styles.valueBox}>
-          <ThemedText style={styles.value}>
-            {value}
+          <View style={styles.valueRow}>
+            <TypedValue label={label} value={value} min={min} max={max} display={display} editable={display === undefined} onChange={onChange} style={styles.value} />
             {unit && <ThemedText themeColor="textSecondary" style={styles.unit}> {unit}</ThemedText>}
-          </ThemedText>
+          </View>
         </ThemedView>
         <Pressable
           onPress={increment}
@@ -77,6 +79,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: Spacing.two,
   },
+  valueRow: { flexDirection: 'row', alignItems: 'baseline' },
   value: { fontSize: 16, fontWeight: '700' },
   unit: { fontSize: 12, fontWeight: '400' },
 });

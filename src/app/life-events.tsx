@@ -141,7 +141,16 @@ export default function LifeEventsScreen() {
                                 <ThemedText style={[styles.checkLabel, { color: tc.textPrimary }, checked && [styles.checkLabelDone, { color: tc.textMuted }]]}>
                                   {item.label}
                                 </ThemedText>
+                                {item.why && (
+                                  <ThemedText style={[styles.checkWhy, { color: tc.textSecondary }]}>{item.why}</ThemedText>
+                                )}
                                 <ThemedText style={[styles.checkCategory, { color: tc.textMuted }]}>{item.category.toUpperCase()}</ThemedText>
+                                {item.route && (
+                                  <ThemedText accessibilityRole="link" style={[styles.checkTool, { color: tc.tactical }]}
+                                    onPress={() => router.push(item.route as any)}>
+                                    Open tool ›
+                                  </ThemedText>
+                                )}
                               </View>
                             </Pressable>
                           );
@@ -265,7 +274,7 @@ const styles = StyleSheet.create({
   header: { paddingHorizontal: Spacing.three, paddingTop: Spacing.two, paddingBottom: Spacing.two },
   backBtn: { paddingVertical: Spacing.two, alignSelf: 'flex-start' },
   backText: { fontSize: 16, fontWeight: '600', lineHeight: 22 },
-  eyebrow: { fontSize: 10, fontWeight: '700', letterSpacing: 1 },
+  eyebrow: { fontSize: 11, fontWeight: '700', letterSpacing: 1 },
   pageTitle: { fontSize: 24, fontWeight: '900', letterSpacing: 1, marginTop: 2 },
   pageSub: { fontSize: 12, marginTop: 4, lineHeight: 17 },
 
@@ -339,9 +348,11 @@ const styles = StyleSheet.create({
     marginTop: 1,
   },
   checkmark: { color: '#fff', fontSize: 11, fontWeight: '900', lineHeight: 14 },
-  checkLabel: { fontSize: 12, lineHeight: 17 },
+  checkLabel: { fontSize: 13, lineHeight: 18 },
+  checkWhy: { fontSize: 12, lineHeight: 16, marginTop: 2 },
+  checkTool: { fontSize: 12, fontWeight: '700', paddingVertical: 4 },
   checkLabelDone: { textDecorationLine: 'line-through' },
-  checkCategory: { fontSize: 9, fontWeight: '700', letterSpacing: 1, marginTop: 1 },
+  checkCategory: { fontSize: 11, fontWeight: '700', letterSpacing: 1, marginTop: 1 },
 
   completeBanner: {
     backgroundColor: '#0A1F0A',
@@ -365,7 +376,7 @@ const styles = StyleSheet.create({
   relatedToolInlineText: { fontSize: 11, fontWeight: '700' },
 
   dismissedSection: { gap: Spacing.one, marginTop: Spacing.two },
-  dismissedLabel: { fontSize: 9, fontWeight: '700', letterSpacing: 1 },
+  dismissedLabel: { fontSize: 11, fontWeight: '700', letterSpacing: 1 },
   dismissedRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -389,11 +400,11 @@ const styles = StyleSheet.create({
   browseTitleRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, marginBottom: 2 },
   browseTitle: { fontSize: 14, fontWeight: '800' },
   browseDesc: { fontSize: 11, lineHeight: 16, marginBottom: 4 },
-  browseCount: { fontSize: 10, fontWeight: '700', letterSpacing: 0.5 },
+  browseCount: { fontSize: 11, fontWeight: '700', letterSpacing: 0.5 },
   activeBadge: {
     borderWidth: 1, borderRadius: 3, paddingHorizontal: 5, paddingVertical: 1,
   },
-  activeBadgeText: { fontSize: 9, fontWeight: '800', letterSpacing: 0.5 },
+  activeBadgeText: { fontSize: 11, fontWeight: '800', letterSpacing: 0.5 },
 
   browsePreview: {
     borderTopWidth: StyleSheet.hairlineWidth,
@@ -402,7 +413,7 @@ const styles = StyleSheet.create({
   browsePreviewItem: { flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.one + 2 },
   browsePreviewDot: { fontSize: 11, lineHeight: 18, width: 14 },
   browsePreviewLabel: { flex: 1, fontSize: 11, lineHeight: 16 },
-  browsePreviewMore: { fontSize: 10, fontStyle: 'italic', marginLeft: 18 },
+  browsePreviewMore: { fontSize: 11, fontStyle: 'italic', marginLeft: 18 },
   browseActivateBtn: {
     marginTop: Spacing.one + 2, borderWidth: 1, borderRadius: 6,
     padding: Spacing.two, alignItems: 'center',

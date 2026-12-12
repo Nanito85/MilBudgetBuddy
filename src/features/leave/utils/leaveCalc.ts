@@ -88,11 +88,16 @@ export function calcLeave(inputs: LeaveInputs): LeaveResult {
   const accrualTotal = monthsUntilEts * ACCRUAL_PER_MONTH;
   const maxCarryover = useOrLoseExempt ? SLA_MAX_CARRYOVER : MAX_CARRYOVER;
 
-  // Raw projected balance at ETS after planned leave & terminal leave
-  const projectedBalance = Math.max(
-    0,
-    currentBalance + accrualTotal - plannedLeaveDays - terminalLeaveDays,
-  );
+  // Walk forward month by month: anything over the carryover limit is lost at
+  // each Sep 30 that falls before separation.
+  const today = new Date();
+  let onBooks = currentBalance - plannedLeaveDays;
+  for (let m = 1; m <= monthsUntilEts; m++) {
+    onBooks += ACCRUAL_PER_MONTH;
+    const endsFiscalYear = (today.getMonth() + m) % 12 === 8 && m < monthsUntilEts;
+    if (endsFiscalYear) onBooks = Math.min(onBooks, maxCarryover);
+  }
+  const projectedBalance = Math.max(0, onBooks - terminalLeaveDays);
 
   // Only what is left of the 60-day career cap can be sold back.
   const payoutCapLeft = Math.max(0, MAX_PAYOUT_DAYS - Math.max(0, daysAlreadySold));
@@ -103,7 +108,7 @@ export function calcLeave(inputs: LeaveInputs): LeaveResult {
   // Terminal leave: member is still on the rolls and receiving full pay. It is taken FROM the leave
   // balance, so you cannot take (or be paid for) more terminal leave days than you will have after
   // your other planned leave: a 0-day balance with 30 terminal days used to "pay" 30 days.
-  const leaveAvailableForTerminal = Math.max(0, currentBalance + accrualTotal - plannedLeaveDays);
+  const leaveAvailableForTerminal = Math.max(0, onBooks);
   const safeTerm = Math.min(Math.max(0, terminalLeaveDays), leaveAvailableForTerminal);
   const terminalLeaveValue = safeTerm * dailyRate;
 
@@ -112,7 +117,6 @@ export function calcLeave(inputs: LeaveInputs): LeaveResult {
 
   // Use-or-lose: rough FY-end check
   // If currentBalance + projected accrual (through next Sep 30) would exceed maxCarryover
-  const today = new Date();
   const nextFYEnd = new Date(today.getFullYear(), 8, 30); // Sep 30
   if (nextFYEnd <= today) nextFYEnd.setFullYear(today.getFullYear() + 1);
   const monthsToFYEnd = Math.max(
@@ -122,7 +126,8 @@ export function calcLeave(inputs: LeaveInputs): LeaveResult {
   );
   const balAtFYEnd = currentBalance + monthsToFYEnd * ACCRUAL_PER_MONTH - plannedLeaveDays;
   const uyLossRisk = Math.max(0, balAtFYEnd - maxCarryover);
-  const uyWarning = uyLossRisk > 0;
+  // No warning when the member separates before the next Sep 30.
+  const uyWarning = uyLossRisk > 0 && monthsUntilEts > monthsToFYEnd;
 
   const totalLeaveValue = payoutValue + terminalLeaveValue;
 

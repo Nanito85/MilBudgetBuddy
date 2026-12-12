@@ -39,7 +39,7 @@ export const LES_FIELDS: LESField[] = [
     plainName: 'Basic Allowance for Housing',
     section: 'entitlements',
     summary: 'Tax-free housing allowance based on your duty station zip code and dependent status.',
-    detail: 'BAH covers the cost of off-post housing in your duty station area. Rates are set each January and vary by MHA (Military Housing Area) zip code. BAH is NOT taxable income — it does not count toward your gross pay for tax purposes. If you live in the barracks / single government quarters (no dependents), you receive Partial BAH instead — a flat $50.10/month regardless of rank or location. If you live in on-base government family housing, you receive no BAH at all — housing is provided in place of the allowance.',
+    detail: 'BAH covers the cost of off-post housing in your duty station area. Rates are set each January and vary by MHA (Military Housing Area) zip code. BAH is NOT taxable income — it does not count toward your gross pay for tax purposes. If you live in the barracks / single government quarters (no dependents), you receive Partial BAH instead — a small monthly amount set by pay grade ($6.90 for E-1 up to $50.70 for O-7 and above). If you live in on-base government family housing, you receive no BAH at all — housing is provided in place of the allowance.',
     formula: 'DoD BAH Table [MHA Zip][Grade][With or Without Dependents]',
     tip: 'BAH should match the rate for your duty station zip, not where you currently live off post. If you moved to a new duty station and BAH hasn\'t updated, contact your S1.',
   },
@@ -58,9 +58,9 @@ export const LES_FIELDS: LESField[] = [
     name: 'HAZPAY / IDP',
     plainName: 'Imminent Danger Pay (IDP / HFP)',
     section: 'entitlements',
-    summary: '$225/month for serving in a designated imminent danger or hostile fire area.',
-    detail: 'Imminent Danger Pay and Hostile Fire Pay are the same rate ($225/month) and cover service in areas designated by the Secretary of Defense. Any portion of a calendar month spent in a designated zone qualifies for the full month\'s payment. This pay does NOT by itself create a Combat Zone Tax Exclusion — that requires a separate CZTE designation.',
-    formula: '$225.00 flat — any day in zone = full month',
+    summary: 'Extra pay for serving in an imminent danger area ($275/month) or under hostile fire ($450/month).',
+    detail: 'Since October 1, 2026: Imminent Danger Pay (IDP) is up to $275 a month, paid by the day for time in a designated area. Hostile Fire Pay (HFP) is $450 for a month in which you qualify. You get one or the other, not both. This pay does NOT by itself create a Combat Zone Tax Exclusion — that requires a separate CZTE designation.',
+    formula: 'IDP: up to $275/month, prorated daily. HFP: $450/month',
     tip: 'Watch the start date carefully. If your orders say you entered the zone on the 2nd, you should still receive the full month. If the LES shows a pro-rated amount, that may be an error.',
   },
   {
@@ -69,8 +69,8 @@ export const LES_FIELDS: LESField[] = [
     plainName: 'Family Separation Allowance',
     section: 'entitlements',
     summary: '$300/month when deployed away from your family for 30+ consecutive days.',
-    detail: 'FSA compensates for the added costs of maintaining a separate household during extended separations. It requires: (1) active duty orders, (2) you have dependents, and (3) you have been separated for 30 consecutive days. It is not paid the first partial month — it begins on day 31.',
-    formula: '$300.00/month — begins on day 31 of separation',
+    detail: 'FSA compensates for the added costs of maintaining a separate household during extended separations. It requires: (1) active duty orders, (2) you have dependents, and (3) you have been separated for 30 consecutive days. You must be away more than 30 days. Once you are, it is paid back to the first day of separation.',
+    formula: '$300.00/month, once separation passes 30 days (paid from day 1)',
     tip: 'If you are in a combat zone AND qualify for FSA, both IDP and FSA should appear on your LES. Missing FSA after 30 days is a common error — have your admin section initiate an FSA transaction.',
   },
   {
@@ -78,9 +78,9 @@ export const LES_FIELDS: LESField[] = [
     name: 'HDP-L',
     plainName: 'Hardship Duty Pay – Location',
     section: 'entitlements',
-    summary: '$50–$150/month for assignment to a hardship duty location.',
-    detail: 'HDP-L compensates for unusually harsh living conditions at designated locations. The rate ($50, $100, or $150/month) is set based on the hardship level of the specific location. It is separate from IDP — you can receive both if the location is both a hardship location and an IDP zone.',
-    formula: '$50, $100, or $150/month depending on location designation',
+    summary: 'Extra monthly pay for assignment to a hardship duty location.',
+    detail: 'HDP-L compensates for unusually harsh living conditions at designated locations. The rate depends on the location. You can receive it along with danger pay, but it is then limited to $100 a month. Check the DFAS hardship duty table for current rates.',
+    formula: 'Set by location; up to $100/month if you also get danger pay',
   },
   {
     id: 'avia_career',
@@ -133,7 +133,7 @@ export const LES_FIELDS: LESField[] = [
     plainName: 'Cost of Living Allowance (CONUS COLA)',
     section: 'entitlements',
     summary: 'Additional allowance for high-cost CONUS locations where BAH does not fully cover cost of living.',
-    detail: 'CONUS COLA is paid at a small number of very high cost-of-living locations in the continental US (primarily Hawaii non-OCONUS equivalent). It supplements BAH where housing costs alone don\'t capture total cost differences. COLA is taxable.',
+    detail: 'CONUS COLA is paid in certain high-cost areas of the 48 contiguous states. Hawaii and Alaska fall under overseas COLA instead. It supplements BAH where housing costs alone don\'t capture total cost differences. COLA is taxable.',
   },
   {
     id: 'oha',
@@ -248,7 +248,7 @@ export const LES_FIELDS: LESField[] = [
     section: 'deductions',
     summary: 'Government debt being repaid — overpayments, travel advances, or other balances.',
     detail: 'If you owe the government money (pay overpayment, outstanding travel advance, government equipment damage), DFAS will establish a debt and begin collecting it by deducting from your pay. The collection will show here with a description. Debt collection cannot reduce your pay below the required minimum net pay.',
-    tip: 'Always check what a debt collection is for. If you disagree with the debt, you have 30 days from the first notice to request a waiver through your chain of command. Do not ignore debt collection letters.',
+    tip: 'Always check what a debt collection is for. If you disagree with the debt, respond by the date on the notice (often 30 days) to dispute it before collection starts. A waiver can generally be requested for up to 5 years. Do not ignore debt collection letters.',
   },
 
   // ── LEAVE ──────────────────────────────────────────────────────────────────
@@ -336,7 +336,7 @@ export const LES_FIELDS: LESField[] = [
     plainName: 'Expiration Term of Service',
     section: 'admin',
     summary: 'Your contract end date — when your current enlistment or service obligation expires.',
-    detail: 'ETS is the date your current service obligation ends. After this date you are eligible for separation unless you reenlist or extend. Verify this date matches your reenlistment/extension documents. If you have taken terminal leave, your final day of active duty will precede the ETS by the number of terminal leave days.',
+    detail: 'ETS is the date your current service obligation ends. After this date you are eligible for separation unless you reenlist or extend. Verify this date matches your reenlistment/extension documents. Terminal leave is leave you take just before your separation date. You stay on active duty, and keep getting paid, until that date.',
     tip: 'If you are approaching ETS and the date looks wrong, check that any reenlistment or extension has been processed and reflected in your records.',
   },
   {
@@ -364,7 +364,7 @@ export const LES_FIELDS: LESField[] = [
     summary: 'Your actual take-home pay deposited to your bank — the bottom line.',
     detail: 'NET AMT is what gets deposited. It is: Total Entitlements − Total Deductions − Total Allotments. This is the number to reconcile with your bank statement. If it differs from what was deposited, check for suspended allotments or LES corrections.',
     formula: 'Total Entitlements − Total Deductions − Total Allotments',
-    tip: 'Always compare NET AMT to your bank deposit within 3 days of payday. Discrepancies should be reported to finance within 60 days — the DoD Debt Management policy limits correction windows.',
+    tip: 'Always compare NET AMT to your bank deposit within 3 days of payday. Report a discrepancy to finance right away. Pay claims can generally be filed up to 6 years later, but fixing it early is much easier.',
   },
   {
     id: 'ytd_ent',
@@ -425,7 +425,7 @@ export const RED_FLAGS = [
     title: 'Wrong PEBD — Wrong Pay Step',
     severity: 'HIGH' as const,
     body: 'Your Pay Entry Base Date (PEBD) determines your years-of-service step on the pay table. If PEBD is off by even one year, you are paid at the wrong step. This is a common error when service gaps, breaks, or reserve time were not properly credited.',
-    action: 'Pull your service record (ERB/ORB/SURF) and compare PEBD to your actual entry dates. Submit a DA 3508 or equivalent for correction.',
+    action: 'Pull your service record (ERB/ORB/SURF) and compare PEBD to your actual entry dates. Ask your personnel office to submit a service date correction.',
   },
   {
     icon: '🚨',
@@ -467,6 +467,6 @@ export const RED_FLAGS = [
     title: 'No Roth TSP Despite Combat Zone',
     severity: 'INFO' as const,
     body: 'In a combat zone (CZTE), your basic pay is not taxed. TSP contributions made during this period can be Roth (post-tax) and since the money was never taxed, you get tax-free growth AND tax-free withdrawal — essentially triple tax advantage.',
-    action: 'Switch to Roth TSP contributions on myPay while in a CZTE combat zone. You can contribute up to ' + usd(ANNUAL_ADDITIONS_LIMIT) + '/year (limit increases in combat zones).',
+    action: 'Switch to Roth TSP contributions on myPay while in a CZTE combat zone. Roth contributions are still limited to ' + usd(TSP_ELECTIVE_LIMIT) + '/year. Only traditional contributions of tax-exempt combat pay can go above that, up to ' + usd(ANNUAL_ADDITIONS_LIMIT) + ' total including government contributions.',
   },
 ];
