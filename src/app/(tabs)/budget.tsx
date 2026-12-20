@@ -28,7 +28,8 @@ import {
   useBudgetStore,
 } from '@/store/budget.store';
 import { currentMonthKey, Expense, useExpensesStore } from '@/store/expenses.store';
-import { monthKeyLabel } from '@/utils/formatDate';
+import { localISODate, monthKeyLabel } from '@/utils/formatDate';
+import { parseAmount } from '@/utils/parseAmount';
 import {
   GOAL_CATEGORY_META,
   GoalCategory,
@@ -424,10 +425,12 @@ function ExpenseItem({
   expense,
   catName,
   catEmoji,
+  onEdit,
 }: {
   expense: Expense;
   catName: string;
   catEmoji: string;
+  onEdit: (e: Expense) => void;
 }) {
   const tc = useThemeColors();
   const removeExpense = useExpensesStore((s) => s.removeExpense);
@@ -449,7 +452,11 @@ function ExpenseItem({
   });
 
   return (
-    <Pressable accessibilityRole="button" onLongPress={handleLongPress}>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${catName} ${fmtPay(expense.amount)}. Tap to edit or delete.`}
+      onPress={() => onEdit(expense)}
+      onLongPress={handleLongPress}>
       <View style={styles.expenseItem}>
         <ThemedText style={styles.expenseEmoji}>{catEmoji}</ThemedText>
         <View style={styles.expenseInfo}>
@@ -463,11 +470,135 @@ function ExpenseItem({
         <View style={styles.expenseRight}>
           <ThemedText style={[styles.expenseAmt, { color: tc.primaryText }]}>{fmtPay(expense.amount)}</ThemedText>
           <ThemedText type="small" themeColor="textSecondary">
-            {dateLabel}
+            {dateLabel} · Edit
           </ThemedText>
         </View>
       </View>
     </Pressable>
+  );
+}
+
+// ── Edit / delete an expense ───────────────────────────────────────────────────
+
+function EditExpenseModal({
+  expense,
+  categories,
+  onClose,
+}: {
+  expense: Expense;
+  categories: BudgetCategory[];
+  onClose: () => void;
+}) {
+  const tc = useThemeColors();
+  const updateExpense = useExpensesStore((s) => s.updateExpense);
+  const removeExpense = useExpensesStore((s) => s.removeExpense);
+  const [amount, setAmount] = useState(String(expense.amount));
+  const [note, setNote] = useState(expense.note);
+  const [catId, setCatId] = useState(expense.categoryId);
+  const [date, setDate] = useState(expense.date);
+
+  const save = () => {
+    const d = date.trim();
+    const parsed = /^\d{4}-\d{2}-\d{2}$/.test(d) ? new Date(d + 'T00:00:00') : null;
+    const real = parsed && !isNaN(parsed.getTime()) && localISODate(parsed) === d;
+    if (!real || d > localISODate()) {
+      Alert.alert('Invalid Date', 'Use the format YYYY-MM-DD, and not a date in the future.');
+      return;
+    }
+    const n = parseAmount(amount);
+    if (isNaN(n) || n <= 0 || n > 1_000_000) {
+      Alert.alert('Invalid Amount', 'Enter a dollar amount greater than 0.');
+      return;
+    }
+    updateExpense(expense.id, { amount: Math.round(n * 100) / 100, note: note.trim(), categoryId: catId, date: d });
+    onClose();
+  };
+
+  const remove = () => {
+    Alert.alert('Delete Expense', `Remove ${fmtPay(expense.amount)} from your spending?`, [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Delete',
+        style: 'destructive',
+        onPress: () => {
+          removeExpense(expense.id);
+          onClose();
+        },
+      },
+    ]);
+  };
+
+  return (
+    <Modal visible transparent animationType="fade" onRequestClose={onClose}>
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        style={styles.editBackdrop}>
+        <ThemedView type="backgroundElement" style={styles.editSheet}>
+          <View style={styles.panelHeader}>
+            <ThemedText style={styles.panelTitle}>Edit Expense</ThemedText>
+            <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={onClose}>
+              <ThemedText style={[styles.panelClose, { color: tc.textHint }]}>✕</ThemedText>
+            </Pressable>
+          </View>
+          <TextInput
+            value={amount}
+            onChangeText={setAmount}
+            placeholder="Amount ($)"
+            placeholderTextColor={tc.textHint}
+            keyboardType="decimal-pad"
+            selectTextOnFocus
+            autoFocus
+            style={[styles.panelInput, { color: tc.primaryText }]}
+          />
+          <TextInput
+            value={note}
+            onChangeText={setNote}
+            placeholder="Note (optional)"
+            placeholderTextColor={tc.textHint}
+            style={[styles.panelInput, { color: tc.primaryText }]}
+            returnKeyType="done"
+            onSubmitEditing={save}
+          />
+          <ThemedText type="small" themeColor="textSecondary">Date (YYYY-MM-DD)</ThemedText>
+          <TextInput
+            value={date}
+            onChangeText={setDate}
+            placeholder="YYYY-MM-DD"
+            placeholderTextColor={tc.textHint}
+            keyboardType="numbers-and-punctuation"
+            maxLength={10}
+            style={[styles.panelInput, { color: tc.primaryText }]}
+          />
+          <ThemedText type="small" themeColor="textSecondary">Category</ThemedText>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+            <View style={{ flexDirection: 'row', gap: Spacing.one }}>
+              {categories.map((c) => (
+                <Pressable
+                  key={c.id}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: c.id === catId }}
+                  onPress={() => setCatId(c.id)}
+                  style={[
+                    styles.editChip,
+                    { borderColor: c.id === catId ? Brand.tactical : tc.borderColor },
+                    c.id === catId && { backgroundColor: Brand.tactical + '33' },
+                  ]}>
+                  <ThemedText style={{ fontSize: 12, fontWeight: c.id === catId ? '700' : '500' }}>
+                    {c.emoji} {c.name}
+                  </ThemedText>
+                </Pressable>
+              ))}
+            </View>
+          </ScrollView>
+          <Pressable accessibilityRole="button" onPress={save} style={styles.panelSubmit}>
+            <ThemedText style={styles.panelSubmitText}>Save Changes</ThemedText>
+          </Pressable>
+          <Pressable accessibilityRole="button" onPress={remove} style={styles.editDelete}>
+            <ThemedText style={{ color: Brand.danger, fontWeight: '700', fontSize: 14 }}>Delete Expense</ThemedText>
+          </Pressable>
+        </ThemedView>
+      </KeyboardAvoidingView>
+    </Modal>
   );
 }
 
@@ -490,12 +621,12 @@ function AddExpensePanel({
   const addExpense = useExpensesStore((s) => s.addExpense);
 
   const submit = () => {
-    const n = parseFloat(amount);
-    if (isNaN(n) || n <= 0) {
-      Alert.alert('Invalid Amount', 'Enter a valid dollar amount.');
+    const n = parseAmount(amount);
+    if (isNaN(n) || n <= 0 || n > 1_000_000) {
+      Alert.alert('Invalid Amount', 'Enter a dollar amount greater than 0.');
       return;
     }
-    addExpense(catId, n, note.trim());
+    addExpense(catId, Math.round(n * 100) / 100, note.trim());
     onClose();
   };
 
@@ -898,6 +1029,7 @@ export default function BudgetScreen() {
   const insets = useSafeAreaInsets();
   const [mode, setMode] = useState<Mode>('budget');
   const [addingFor, setAddingFor] = useState<{ id: string; name: string; emoji: string } | null>(null);
+  const [editing, setEditing] = useState<Expense | null>(null);
 
   const categories = useBudgetStore((s) => s.categories);
   const totalBudgeted = useBudgetStore((s) => s.totalBudgeted)();
@@ -1141,7 +1273,7 @@ export default function BudgetScreen() {
               )}
 
               <ThemedText type="small" themeColor="textSecondary" style={styles.hint}>
-                Tap &quot;+ Log&quot; to record an expense. Long-press a transaction to delete.
+                Tap &quot;+ Log&quot; to record an expense. Tap a transaction below to fix the amount, change its category, or delete it.
               </ThemedText>
 
               {groupedCategories.map(({ group, cats }) => (
@@ -1179,10 +1311,20 @@ export default function BudgetScreen() {
                         expense={e}
                         catName={cat?.name ?? 'Unknown'}
                         catEmoji={cat?.emoji ?? '📦'}
+                        onEdit={setEditing}
                       />
                     );
                   })}
                 </>
+              )}
+
+              {editing && (
+                <EditExpenseModal
+                  key={editing.id}
+                  expense={editing}
+                  categories={categories}
+                  onClose={() => setEditing(null)}
+                />
               )}
 
               {allExpenses.length === 0 && (
@@ -1455,6 +1597,10 @@ const styles = StyleSheet.create({
     marginTop: Spacing.one,
   },
   panelSubmitText: { color: '#000', fontSize: 14, fontWeight: '800' },
+  editBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center', padding: Spacing.three },
+  editSheet: { borderRadius: Spacing.two, padding: Spacing.three, gap: Spacing.two },
+  editChip: { borderWidth: 1, borderRadius: 16, paddingHorizontal: Spacing.two, paddingVertical: 6 },
+  editDelete: { alignItems: 'center', paddingVertical: Spacing.two },
 
   emptyBox: {
     borderRadius: Spacing.two,

@@ -19,6 +19,7 @@ interface ExpensesState {
   hydrate: () => Promise<void>;
   applyRemote: (data: Pick<ExpensesState, 'expenses'>) => void;
   addExpense: (categoryId: string, amount: number, note: string, date?: string) => void;
+  updateExpense: (id: string, patch: Partial<Pick<Expense, 'categoryId' | 'amount' | 'note' | 'date'>>) => void;
   removeExpense: (id: string) => void;
   spentByCategory: (monthKey: string) => Record<string, number>; // monthKey = "YYYY-MM"
   totalSpent: (monthKey: string) => number;
@@ -74,6 +75,12 @@ export const useExpensesStore = create<ExpensesState>((set, get) => ({
   addExpense: (categoryId, amount, note, date) => {
     const entry: Expense = { id: uid(), categoryId, amount, note, date: date ?? today() };
     const expenses = [entry, ...get().expenses];
+    set({ expenses });
+    save(expenses);
+  },
+
+  updateExpense: (id, patch) => {
+    const expenses = get().expenses.map((e) => (e.id === id ? { ...e, ...patch } : e));
     set({ expenses });
     save(expenses);
   },
