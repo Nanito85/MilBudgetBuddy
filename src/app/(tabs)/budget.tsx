@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { InfoButton } from '@/components/InfoButton';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Brand, Spacing } from '@/constants/theme';
@@ -1106,8 +1107,13 @@ export default function BudgetScreen() {
       <ThemedView style={{ flex: 1 }}>
         {/* Header */}
         <View style={[styles.header, { paddingTop: insets.top + Spacing.two }]}>
-          <ThemedText style={[styles.headerEyebrow, { color: tc.tactical }]}>{'// FINANCE OPS'}</ThemedText>
-          <ThemedText style={[styles.title, { color: tc.textPrimary }]}>BUDGET HQ</ThemedText>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <View>
+              <ThemedText style={[styles.headerEyebrow, { color: tc.tactical }]}>{'// FINANCE OPS'}</ThemedText>
+              <ThemedText style={[styles.title, { color: tc.textPrimary }]}>BUDGET HQ</ThemedText>
+            </View>
+            <InfoButton topic={mode} />
+          </View>
         </View>
 
         {/* Mode toggle — 3 tabs */}
