@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { Alert, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { InfoButton } from '@/components/InfoButton';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { BottomTabInset, Brand, Spacing } from '@/constants/theme';
@@ -272,6 +273,7 @@ export default function KidsScreen() {
               <ThemedText style={[styles.heading, { color: tc.textPrimary }]}>CADET HQ</ThemedText>
               <ThemedText type="label" style={[styles.subhead, { color: tc.textMuted }]}>GOALS · CHORES · SAVINGS</ThemedText>
             </View>
+            <InfoButton topic="kids" />
           </View>
         </SafeAreaView>
 

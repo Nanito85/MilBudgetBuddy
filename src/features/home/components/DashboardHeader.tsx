@@ -2,6 +2,7 @@ import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { InfoButton } from '@/components/InfoButton';
 import { ThemedText } from '@/components/themed-text';
 import { PayGrade } from '@/data/bah-rates';
 import { RankVariant } from '@/data/rank-insignia';
@@ -82,6 +83,7 @@ export function DashboardHeader({ branch, payGrade, rankVariant, lastName, nickn
 
         {/* Right: date/time */}
         <View style={styles.right}>
+          <InfoButton topic="home" />
           <ThemedText type="label" style={[styles.clock, { color: tc.tactical }]}>{timeStr}</ThemedText>
           <ThemedText type="label" style={[styles.date, { color: tc.textMuted }]}>{dateStr}</ThemedText>
         </View>
