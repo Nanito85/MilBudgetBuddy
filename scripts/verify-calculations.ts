@@ -169,15 +169,15 @@ console.log('\n[Reserve] Drill-only vs on orders');
 // ── Federal tax: credits, filing status, pre-tax deductions, special pays ────
 console.log('\n[FedTax] Credits, HOH, pre-tax TSP, special pays');
 {
-  // Hand-computed 2026 figures.
-  assertEqual(estimateAnnualFedTax(16100, false), 0, 'Single: income at the standard deduction owes $0');
-  assertEqual(estimateAnnualFedTax(50000, false), 12400 * 0.10 + (33900 - 12400) * 0.12, 'Single $50k: 10%/12% brackets after $16,100 deduction');
-  assertEqual(estimateAnnualFedTax(50000, false, 1), Math.max(0, 17700 * 0.10 + (25850 - 17700) * 0.12 - 2200), 'Single parent $50k: HOH brackets + $24,150 deduction - $2,200 CTC');
-  assertEqual(estimateAnnualFedTax(60000, true, 2), Math.max(0, 24800 * 0.10 + (27800 - 24800) * 0.12 - 4400), 'MFJ 2 kids $60k: credit wipes out the tax');
+  // Hand-computed 2027 figures.
+  assertEqual(estimateAnnualFedTax(16600, false), 0, 'Single: income at the standard deduction owes $0');
+  assertEqual(estimateAnnualFedTax(50000, false), 12800 * 0.10 + (33400 - 12800) * 0.12, 'Single $50k: 10%/12% brackets after $16,600 deduction');
+  assertEqual(estimateAnnualFedTax(50000, false, 1), Math.max(0, 18250 * 0.10 + (25075 - 18250) * 0.12 - 2300), 'Single parent $50k: HOH brackets + $24,925 deduction - $2,300 CTC');
+  assertEqual(estimateAnnualFedTax(60000, true, 2), Math.max(0, 25600 * 0.10 + (26800 - 25600) * 0.12 - 4600), 'MFJ 2 kids $60k: credit wipes out the tax');
   assertEqual(estimateAnnualFedTax(410000, true, 1), (() => {
-    const t = 410000 - 32200;
-    const tax = 24800 * 0.10 + (100800 - 24800) * 0.12 + (211400 - 100800) * 0.22 + (t - 211400) * 0.24;
-    return tax - Math.max(0, 2200 - 10 * 50);
+    const t = 410000 - 33200;
+    const tax = 25600 * 0.10 + (104050 - 25600) * 0.12 + (218250 - 104050) * 0.22 + (t - 218250) * 0.24;
+    return tax - Math.max(0, 2300 - 10 * 50);
   })(), 'CTC phases out $50 per $1,000 over $400k (MFJ)');
 
   const base = {
@@ -715,7 +715,7 @@ console.log('\n[18] Branch/component-aware Reserve Hub guidance — Guard vs Res
 
 // ── Low-priority accuracy fixes (2026-11-07) ──────────────────────────────────
 assertEqual(ficaMonthly(5000), 382.5, 'FICA below the Social Security wage base is a flat 7.65%');
-assertEqual(ficaMonthly(20000), (184500 * 0.062 + 240000 * 0.0145) / 12, 'FICA caps the Social Security part at the 2026 wage base');
+assertEqual(ficaMonthly(20000), (192300 * 0.062 + 240000 * 0.0145) / 12, 'FICA caps the Social Security part at the 2027 wage base');
 assertEqual(ficaMonthly(0), 0, 'FICA on no wages is 0');
 
 assertEqual(retiredPayMultiplier(20), 0.5, 'Legacy retired pay is 2.5% per year (50% at 20)');

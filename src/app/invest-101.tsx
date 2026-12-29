@@ -212,7 +212,7 @@ export default function Invest101Screen() {
 
         <ThemedText type="small" themeColor="textSecondary" style={styles.disclaimer}>
           Fund names are examples, not recommendations. This content is for educational purposes only and does not constitute financial advice.
-          Rates and limits reflect FY2026 figures. Consult a CFP for personalized guidance.
+          Contribution limits are for {LIMITS_YEAR}. Consult a CFP for personalized guidance.
         </ThemedText>
       </ScrollView>
     </ThemedView>

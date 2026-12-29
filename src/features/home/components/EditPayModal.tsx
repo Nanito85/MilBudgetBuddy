@@ -16,6 +16,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ThemedText } from '@/components/themed-text';
 import { Brand, Fonts, Spacing } from '@/constants/theme';
+import { LIMITS_YEAR, TSP_ELECTIVE_LIMIT, usd } from '@/data/annual-limits';
 import { DEPLOYMENT_LOCATIONS, DeploymentLocation, getDeploymentLocation } from '@/data/deployment-locations';
 import { useProfileLES, useProfileLESInputs } from '@/features/home/hooks/useProfileLES';
 import { calcLES, dentalFamilyRate, fmtPay } from '@/features/home/utils/lesCalc';
@@ -24,7 +25,6 @@ import { useThemeColors } from '@/hooks/use-theme';
 import { useUserStore } from '@/store/user.store';
 import { LESLineItem, SPECIAL_PAY_LABELS, SPECIAL_PAY_RANGES, SpecialPayType } from '@/types/user.types';
 import { parseAmount } from '@/utils/parseAmount';
-import { LIMITS_YEAR, TSP_ELECTIVE_LIMIT, usd } from '@/data/annual-limits';
 
 // The single "Edit Pay" screen, used from both HOME > PAY STATEMENT > EDIT
 // and SETTINGS > EDIT PAY — previously these were two different modals

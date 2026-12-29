@@ -128,7 +128,7 @@ export default function RothIraScreen() {
 
         {/* Headroom */}
         <ThemedView type="backgroundElement" style={styles.card}>
-          <ThemedText style={[styles.cardLabel, { color: tc.tactical }]}>2026 CONTRIBUTION HEADROOM</ThemedText>
+          <ThemedText style={[styles.cardLabel, { color: tc.tactical }]}>{LIMITS_YEAR} CONTRIBUTION HEADROOM</ThemedText>
           <View style={styles.headroomRow}>
             <View style={styles.headroomItem}>
               <ThemedText style={[styles.headroomItemLabel, { color: tc.textMuted }]}>LIMIT</ThemedText>
@@ -177,13 +177,13 @@ export default function RothIraScreen() {
           <ThemedText style={[styles.cardLabel, { color: tc.tactical }]}>ROTH IRA RULES & TIPS</ThemedText>
           {[
             `${LIMITS_YEAR} limit: ${usd(IRA_LIMIT)}/yr (${usd(Math.round(IRA_LIMIT / 12))}/mo). Age 50+ can contribute ${usd(IRA_LIMIT + IRA_CATCHUP_50)} (includes a ${usd(IRA_CATCHUP_50)} catch-up).`,
-            '2026 income limits (MAGI): $153K–$168K single, $242K–$252K married filing jointly, $0–$10K married filing separately.',
+            `${LIMITS_YEAR} income limits (MAGI): $158K–$173K single, $250K–$260K married filing jointly, $0–$10K married filing separately.`,
             'The yearly limit is shared with any traditional IRA and cannot exceed your earned income.',
             'Combat Zone pay is excluded from MAGI — you can max a Roth even on large CZ bonuses.',
             'Contributions (not earnings) can be withdrawn penalty-free at any time.',
             'Best brokers: Fidelity (zero-fee index funds), Schwab, Vanguard.',
             'Examples of total U.S. market funds (not a recommendation): FSKAX, VTI, SCHB.',
-            'Behind on 2026? You have until April 15, 2027 to contribute for tax year 2026.',
+            `Behind on ${LIMITS_YEAR - 1}? You have until April 15, ${LIMITS_YEAR} to contribute for tax year ${LIMITS_YEAR - 1}, under that year's limit.`,
           ].map((tip, i) => (
             <View key={i} style={styles.tipRow}>
               <ThemedText style={styles.tipBullet}>▸</ThemedText>
