@@ -1,4 +1,5 @@
-import { getBahRate, getPartialBah, PayGrade } from '@/data/bah-rates';
+import { ANNUAL_ADDITIONS_LIMIT, TSP_ELECTIVE_LIMIT } from '@/data/annual-limits';
+import { getBahRate, getHigherPriorBah, getPartialBah, PayGrade } from '@/data/bah-rates';
 import { getBAS } from '@/data/bas-rates';
 import { getBasicPay, getHigh3Average } from '@/data/basic-pay-rates';
 import { getConusCola } from '@/data/conus-cola';
@@ -9,7 +10,7 @@ import { getGSMonthly } from '@/data/gs-pay-rates';
 import { getOconusCola } from '@/data/oconus-cola';
 import { getOhaAreaForInstallation, getOhaRate } from '@/data/oha-rates';
 import { getInstallationById, getInstallationByZip } from '@/data/installations';
-import { getActiveDutyStateTaxRate, getCivilianStateTaxRate, getRetirementExemptAnnual, getRetirementStateTaxRate, getStateTaxInfo } from '@/data/state-tax';
+import { getActiveDutyStateTaxRate, getCivilianStateTaxRate, getRetirementExemptAnnual, getRetirementStateTaxRate, getStateTaxInfo, stateTaxesTsp } from '@/data/state-tax';
 import { getRetiredPayHistory } from '@/data/pay-history';
 import { calcSbpPremium } from '@/features/retirement/utils/sbpCalc';
 import { monthlyCompensation } from '@/features/va/utils/vaDisabilityCalc';
@@ -62,6 +63,7 @@ export interface LESBreakdown {
   fedTax: number;
   stateTax: number;
   tsp: number;           // total TSP (traditional + roth)
+  tspCapped: boolean;    // the chosen % passes the yearly IRS limit, so tsp is held to it
   traditionalTsp: number;
   rothTsp: number;
   sgli: number;
@@ -85,6 +87,9 @@ export interface LESBreakdown {
   // (and none was entered by hand) — the UI must say so rather than let a
   // silent $0 read as "no housing allowance".
   housingResolved: boolean;
+  // Last year's BAH when it was higher than this year's: what a member who has
+  // not moved keeps under rate protection. Null when the rate did not drop.
+  bahProtectedRate: number | null;
   // COLA (Cost-of-Living Allowance) at the member's own duty station — CONUS
   // COLA (ZIP-based, only ~18 high-cost metro areas nationwide qualify) or
   // OCONUS COLA (installation-based), whichever applies. colaTracked is
@@ -94,6 +99,7 @@ export interface LESBreakdown {
   // (e.g. Okinawa) rather than missing data — the UI should distinguish these.
   cola: number;
   colaTracked: boolean;
+  colaTaxable: boolean; // stateside COLA is taxed, overseas COLA is not
   // True when `basePay` is retired pay (High-3 legacy formula) rather than
   // active-duty basic pay — lets the UI relabel "BASE PAY" and hide the
   // (always-zero, unless overridden) BAH/BAS rows for a retired member.
@@ -429,12 +435,13 @@ export function calcLES(inputs: LESInputs): LESBreakdown {
   const bas     = overrides?.basOverride     ?? calcBas;
 
   // VA disability compensation: tax-free, paid on top of everything else for a
-  // retiree, civilian or reservist. (Someone on active duty can't draw it —
-  // it's waived against active pay — so it's left out for them.) A retiree
+  // retiree, civilian or drilling reservist. (Someone on active duty can't draw
+  // it — it's waived against active pay — and that includes a reservist on
+  // orders or deployed, so it's left out for them.) A retiree
   // only keeps retired pay AND VA together (CRDP) with 20+ years and a 50%+
   // rating; otherwise the VA amount is deducted from retired pay dollar for
   // dollar (the "VA waiver"), which also lowers the taxable retired pay.
-  const vaEligible = isRetired || isCivilianOnly || serviceStatus === 'reserve';
+  const vaEligible = isRetired || isCivilianOnly || isDrillOnly;
   const vaDisability = (vaEligible && vaDisabilityPercent > 0)
     ? monthlyCompensation(vaDisabilityPercent, hasSpouse, numChildren)
     : 0;
@@ -464,12 +471,13 @@ export function calcLES(inputs: LESInputs): LESBreakdown {
   // and pure civilians draw neither. CONUS COLA is ZIP-keyed; OCONUS COLA is
   // keyed off the same OHA locationLabel that resolveHousing() uses.
   let cola = 0;
+  let taxableCola = 0; // CONUS COLA is taxable income; overseas COLA is not
   let colaTracked = false;
   if (!noActiveAllowances) {
     const colaHasDep = familySepActive ? false : hasDependents;
     if (mhaZip) {
       const conus = getConusCola(mhaZip, payGrade as PayGrade, yos, colaHasDep);
-      if (conus != null) { cola = conus; colaTracked = true; }
+      if (conus != null) { cola = conus; taxableCola = conus; colaTracked = true; }
     } else if (dutyStationId) {
       const area = getOhaAreaForInstallation(dutyStationId);
       if (area) {
@@ -531,8 +539,15 @@ export function calcLES(inputs: LESInputs): LESBreakdown {
   // sees that deduction, instead of the flat "not tracked" gap noted in
   // EditPayModal before this fix.
   const tspEligiblePay = gsActive ? gsGrossMonthly : (isRetired ? 0 : basePay);
-  const traditionalTsp = tspEligiblePay * (tspContribPct / 100);
-  const rothTsp        = tspEligiblePay * (rothTspPct / 100);
+  // Payroll stops contributions at the yearly IRS limit, shown here spread over 12 months. Tax-exempt
+  // combat-zone pay counts toward the higher total-additions limit instead. (Age-50+ catch-up isn't
+  // modeled: the profile has no birth date.)
+  const tspWanted = tspEligiblePay * ((tspContribPct + rothTspPct) / 100);
+  const tspMax    = (isCzte ? ANNUAL_ADDITIONS_LIMIT : TSP_ELECTIVE_LIMIT) / 12;
+  const tspCapped = tspWanted > tspMax;
+  const tspScale  = tspCapped ? tspMax / tspWanted : 1;
+  const traditionalTsp = tspEligiblePay * (tspContribPct / 100) * tspScale;
+  const rothTsp        = tspEligiblePay * (rothTspPct / 100) * tspScale;
   const tsp            = traditionalTsp + rothTsp;
   // SGLI (Servicemembers' Group Life Insurance) only covers members while
   // actively serving — it terminates at separation/retirement (with a 120-
@@ -560,15 +575,16 @@ export function calcLES(inputs: LESInputs): LESBreakdown {
   // off basePay first — FICA still applies to it (CZTE only excludes
   // INCOME tax, federal and state; Social Security/Medicare are unaffected).
   //
-  // Special pays and IDP are taxable wages (FICA and income tax) except in a
-  // combat-zone month, when CZTE excludes them from income tax too. Traditional
-  // TSP and the SBP premium are pre-tax, so they come off taxable income —
-  // leaving them in overstated tax for anyone contributing. Allowances (BAH,
-  // BAS, COLA, FSA) stay untaxed, as before.
-  const taxablePays = isCzte ? 0 : specialPays + idp;
+  // Special pays, IDP and CONUS COLA are taxable income except in a combat-zone
+  // month, when CZTE excludes the pays. Traditional TSP and the SBP premium are
+  // pre-tax, so they come off taxable income — leaving them in overstated tax
+  // for anyone contributing. BAH, BAS, FSA and overseas COLA are untaxed.
+  const taxablePays = (isCzte ? 0 : specialPays + idp) + taxableCola;
   // FICA is on combined wages (the Social Security cap applies to the person,
-  // not each paycheck). Retired pay is not wages.
-  const milWages = isRetired ? 0 : basePay + specialPays + idp;
+  // not each paycheck). For the military only basic pay and drill pay are FICA
+  // wages, not special pays, bonuses or IDP (26 USC 3121(i)(2); DoD FMR 7A
+  // Ch. 45). Retired pay is not wages.
+  const milWages = isRetired ? 0 : basePay;
   const fica    = ficaMonthly(milWages + gsGrossMonthly);
   const taxableBasePay = basePay - czteExcluded - vaWaiver;
   const fedTaxableMonthly = Math.max(0, taxableBasePay + taxablePays + gsGrossMonthly - traditionalTsp - sbp);
@@ -597,8 +613,11 @@ export function calcLES(inputs: LESInputs): LESBreakdown {
   const drillExemptMonthly = isDrillOnly ? (getStateTaxInfo(stateResidence)?.drillPayExemptAnnual ?? 0) / 12 : 0;
   // A few states exclude a dollar amount of retired pay (GA $65k, CA $20k, KY $31,110): taxed above it.
   const retireExemptMonthly = isRetired ? getRetirementExemptAnnual(stateResidence) / 12 : 0;
-  const stateTaxableMil = Math.max(0, taxableBasePay + taxablePays - drillExemptMonthly - retireExemptMonthly);
-  const stateTax       = stateTaxableMil * stateRate + gsGrossMonthly * gsStateRate;
+  // Traditional TSP is pre-tax for state tax too, except in the states that tax it. It comes off
+  // whichever paycheck it is deducted from.
+  const stateTsp = stateTaxesTsp(stateResidence) ? 0 : traditionalTsp;
+  const stateTaxableMil = Math.max(0, taxableBasePay + taxablePays - drillExemptMonthly - retireExemptMonthly - (gsActive ? 0 : stateTsp));
+  const stateTax       = stateTaxableMil * stateRate + Math.max(0, gsGrossMonthly - (gsActive ? stateTsp : 0)) * gsStateRate;
   // TDP (TRICARE Dental Program) is a uniformed-services-only benefit — it
   // has no equivalent for someone who has never served, so `hasDentalFamily`
   // is meaningless for a pure civilian. (A retiree who's alsoGsCivilian can
@@ -621,10 +640,10 @@ export function calcLES(inputs: LESInputs): LESBreakdown {
 
   return {
     basePay, bah, bas,
-    cola, colaTracked,
+    cola, colaTracked, colaTaxable: taxableCola > 0,
     specialPays,
     extraIncome, grossPay,
-    fica, fedTax, stateTax, tsp, traditionalTsp, rothTsp, sgli, sbp, dental,
+    fica, fedTax, stateTax, tsp, tspCapped, traditionalTsp, rothTsp, sgli, sbp, dental,
     extraDeductions, totalDeductions, netPay,
     bahOverridden: overrides?.bahOverride != null,
     basOverridden: overrides?.basOverride != null,
@@ -634,6 +653,9 @@ export function calcLES(inputs: LESInputs): LESBreakdown {
     isOha: housing.isOha,
     ohaApproximate: housing.approximate,
     housingResolved: housing.resolved || overrides?.bahOverride != null,
+    bahProtectedRate: mhaZip && !noActiveAllowances && housingStatus === 'off_base' && overrides?.bahOverride == null
+      ? getHigherPriorBah(mhaZip, payGrade as PayGrade, familySepActive ? false : hasDependents)
+      : null,
     isRetiredPay: isRetired,
     familySeparated: familySepActive,
     familyBah, familyBahResolved, fsa,

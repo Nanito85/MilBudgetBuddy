@@ -19,7 +19,7 @@ import { useLifeEventsStore } from '@/store/life-events.store';
 import { useTipsStore } from '@/store/tips.store';
 import { useVaClaimsStore } from '@/store/va-claims.store';
 import { useUserStore } from '@/store/user.store';
-import { beginSync, stopSync, type CopyChoice } from '@/services/firestore-sync';
+import { beginSync, stopSync, trackEditsUntilSync, type CopyChoice } from '@/services/firestore-sync';
 import { useKidsStore } from '@/store/kids.store';
 import { useBudgetStore } from '@/store/budget.store';
 import { useDebtStore } from '@/store/debt.store';
@@ -28,7 +28,8 @@ import { useNetWorthStore } from '@/store/networth.store';
 import { useNwSnapshotsStore } from '@/store/networth-snapshots.store';
 import { useSavingsGoalsStore } from '@/store/savings-goals.store';
 import { initRemoteConfig } from '@/services/remote-config';
-import { schedulePayDayReminders } from '@/services/notifications';
+import { refreshWeeklyTip, schedulePayDayReminders } from '@/services/notifications';
+import { payReminderKind } from '@/features/home/utils/payScheduleCalc';
 import { initSentry, navigationIntegration, setUserContext } from '@/services/sentry';
 import { startAnalytics, stopAnalytics, trackEvent, trackScreen } from '@/services/analytics';
 
@@ -57,15 +58,26 @@ function ScreenTracker() {
 function askWhichCopy(): Promise<CopyChoice> {
   if (Platform.OS === 'web') return Promise.resolve('account');
   return new Promise((resolve) => {
-    Alert.alert(
+    const ask = () => Alert.alert(
       'Which data do you want to keep?',
       'This phone and your account both have saved data. The one you do not pick is replaced.',
       [
-        { text: "Keep this phone's data", onPress: () => resolve('device') },
         { text: 'Use account data', onPress: () => resolve('account') },
+        { text: "Keep this phone's data", onPress: confirmDevice },
       ],
       { cancelable: false },
     );
+    // Replacing the account can't be undone, and it reaches every other device.
+    const confirmDevice = () => Alert.alert(
+      'Replace your account data?',
+      "Everything saved in your account (budget, debts, kids, goals, expenses) will be replaced by what is on this phone. This can't be undone.",
+      [
+        { text: 'Go back', style: 'cancel', onPress: ask },
+        { text: 'Replace it', style: 'destructive', onPress: () => resolve('device') },
+      ],
+      { cancelable: false },
+    );
+    ask();
   });
 }
 
@@ -74,7 +86,9 @@ export default function RootLayout() {
   const hydrated = useUserStore((s) => s.hydrated);
   const onboarded = useUserStore((s) => s.onboarded);
   const notificationsEnabled = useUserStore((s) => s.notificationsEnabled);
-  const serviceStatus = useUserStore((s) => s.serviceStatus);
+  const payKind = useUserStore((s) => payReminderKind(s.serviceStatus, s.reserveOnOrders, s.isDeployed));
+  const notificationHour = useUserStore((s) => s.notificationHour);
+  const notificationMinute = useUserStore((s) => s.notificationMinute);
   const kidModeActive = useKidModeStore((s) => s.active);
   // Individual selectors, not a bare useAuthStore() — that subscribed to the
   // whole store, so every loading/error toggle during sign-in/sign-up also
@@ -108,6 +122,7 @@ export default function RootLayout() {
     useSavingsGoalsStore.getState().hydrate();
     useNetWorthStore.getState().hydrate();
     useNwSnapshotsStore.getState().hydrate();
+    trackEditsUntilSync().catch(() => {});
     const unsubAuth = initAuth();
     return () => {
       unsubAuth();
@@ -129,9 +144,15 @@ export default function RootLayout() {
   // each time), so this is safe to call on every launch, not just the first.
   useEffect(() => {
     if (hydrated && notificationsEnabled) {
-      schedulePayDayReminders(undefined, serviceStatus === 'retired');
+      schedulePayDayReminders(payKind);
     }
-  }, [hydrated, notificationsEnabled, serviceStatus]);
+  }, [hydrated, notificationsEnabled, payKind]);
+
+  // The setting syncs to a new phone as "on", but the reminder itself lives on
+  // each phone, so it is set again here.
+  useEffect(() => {
+    if (hydrated && notificationsEnabled) refreshWeeklyTip(notificationHour, notificationMinute);
+  }, [hydrated, notificationsEnabled, notificationHour, notificationMinute]);
 
   // When a user signs in/out, sync data. Anonymous sessions (created
   // silently by the paywall so a purchase never has to force a real
@@ -153,8 +174,10 @@ export default function RootLayout() {
     }
   }, [user, isAnonymous, initialized]);
 
-  // Not yet resolved — show nothing while Firebase checks session
-  if (!initialized || !hydrated) return null;
+  // Wait only for the on-device profile. Firebase reloads a saved session over
+  // the network first, which can take a minute on a weak signal; the app used to
+  // stay blank for all of it. Sync starts above once the session is known.
+  if (!hydrated) return null;
 
   // Not signed in — show sign-in screen (optional; user can skip and use locally)
   // We route to sign-in but the sign-in screen itself has a "Use without account" skip option

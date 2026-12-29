@@ -1,21 +1,18 @@
 /**
- * 2026 BAH rates — sourced directly from DoD's official BAH-ASCII-2026 data file
- * (bahw26.txt / bahwo26.txt, travel.dod.mil), effective January 1, 2026.
- * Rates are in $/month. Key = Military Housing Area (MHA) ZIP code.
- * Grade order: E1–E9, W1–W5, O1–O10 (24 grades, indices 0–23)
- * Each entry: [withDependents, withoutDependents]
+ * BAH rates, from DoD's official BAH-ASCII files (travel.dod.mil). Two years are kept and
+ * chosen by date, so an update can go out before January 1 without changing pay early:
+ *  - 2026 (RAW below): through Dec 31, 2026. Also what the GI Bill uses until July 31, 2027.
+ *  - 2027 (bah-rates-2027.ts): from Jan 1, 2027.
+ * Rates are $/month. RAW is keyed by ZIP, each row [withDependents, withoutDependents] for
+ * E1-E9, W1-W5, O1-O10.
  *
- * O1E/O2E/O3E (commissioned officers with over 4 years prior enlisted or
- * warrant service) are a real, distinct pay grade with a HIGHER basic pay
- * table than standard O1/O2/O3 — see basic-pay-rates.ts. BAH, OHA, and PCS
- * weight allowances, however, are keyed to grade for JTR purposes and are
- * identical to the base O1/O2/O3 rate regardless of prior-enlisted status
- * (there is no separate O1E/O2E/O3E column in DoD's own BAH-ASCII file or
- * JTR Table 5-37). GRADE_INDEX below deliberately maps O1E/O2E/O3E to the
- * same column as O1/O2/O3 for this reason — this is correct, not a shortcut.
+ * O1E/O2E/O3E have their own, higher BAH columns in DoD's file. The 2027 table has them; RAW was
+ * built without them, so through Dec 31, 2026 they still show the O1/O2/O3 rate.
  */
 
-import { bahKeyForZip } from './bah-zip-mha';
+import { findArea, unpackZips, type ZipIndex } from './bah-packed';
+import { MHAS as MHAS_2027, RATES as RATES_2027, ZIPS as ZIPS_2027 } from './bah-rates-2027';
+import { bahKeyForZip, MHA_KEY } from './bah-zip-mha';
 
 export type PayGrade =
   | 'E1' | 'E2' | 'E3' | 'E4' | 'E5' | 'E6' | 'E7' | 'E8' | 'E9'
@@ -38,7 +35,7 @@ const GRADE_INDEX: Record<PayGrade, number> = {
 
 /**
  * O1E/O2E/O3E share every entitlement with their base O1/O2/O3 grade except
- * basic pay itself (BAH, OHA, weight allowances, rank title/insignia are all
+ * basic pay and BAH (OHA, weight allowances, rank title/insignia are
  * identical). Lookups for those shared entitlements should normalize through
  * this first so a prior-enlisted grade never needs its own duplicate data.
  */
@@ -49,8 +46,22 @@ export function baseOfficerGrade(grade: PayGrade): PayGrade {
   return grade;
 }
 
-export const BAH_DATA_YEAR = 2026;
-export const BAH_EFFECTIVE_DATE = '2026-01-01';
+/** Newest BAH year loaded (read by scripts/rate-check). For the year in effect, use bahYearOn(). */
+export const BAH_DATA_YEAR = 2027;
+
+/** The BAH year that applies on a date. */
+export function bahYearOn(on: Date = new Date()): 2026 | 2027 {
+  return on.getFullYear() >= 2027 ? 2027 : 2026;
+}
+
+/**
+ * GI Bill housing follows the academic year: from August 1 the VA uses that calendar year's BAH, and
+ * keeps it through the next July 31. Pass the result as the date to the lookups below.
+ */
+export function giBillBahDate(today: Date = new Date()): Date {
+  const start = today.getMonth() >= 7 ? today.getFullYear() : today.getFullYear() - 1;
+  return new Date(start, 11, 31);
+}
 
 // Partial BAH: paid to members WITHOUT dependents who are assigned government
 // single-type quarters (barracks) and therefore aren't authorized full BAH.
@@ -3838,19 +3849,61 @@ function resolveZip(mhaZip: string): string {
   return bahKeyForZip(mhaZip) ?? mhaZip;
 }
 
+// ── 2027 ──────────────────────────────────────────────────────────────────────
+// DoD's own column order, which puts O1E-O3E before O1.
+const COLUMNS_2027: PayGrade[] = [
+  'E1','E2','E3','E4','E5','E6','E7','E8','E9','W1','W2','W3','W4','W5',
+  'O1E','O2E','O3E','O1','O2','O3','O4','O5','O6','O7','O8','O9','O10',
+];
+let zips2027: ZipIndex | null = null;
+let areaByKey: Map<string, number> | null = null;
+
+function area2027(zip: string): number {
+  zips2027 ??= unpackZips(ZIPS_2027);
+  const area = findArea(zips2027, zip);
+  if (area >= 0) return area;
+  // A ZIP retired from the 2027 list: use the housing area it was in for 2026.
+  areaByKey ??= new Map(MHAS_2027.map((mha, i) => [MHA_KEY[mha], i]));
+  return areaByKey.get(resolveZip(zip)) ?? -1;
+}
+
+function rate2027(zip: string, grade: PayGrade, withDependents: boolean): number | null {
+  const area = area2027(zip);
+  const column = COLUMNS_2027.indexOf(grade);
+  if (area < 0 || column < 0) return null;
+  const at = (area * 54 + column + (withDependents ? 0 : 27)) * 3;
+  return parseInt(RATES_2027.slice(at, at + 3), 36);
+}
+
+/** Monthly BAH in effect on `on` (today by default), or null when the ZIP has no BAH. */
 export function getBahRate(
   mhaZip: string,
   grade: PayGrade,
   withDependents: boolean,
+  on: Date = new Date(),
 ): number | null {
-  const mha = RAW[resolveZip(mhaZip)];
-  if (!mha) return null;
-  const pair = mha[GRADE_INDEX[grade]];
+  if (bahYearOn(on) === 2027) return rate2027(mhaZip, grade, withDependents);
+  const pair = RAW[resolveZip(mhaZip)]?.[GRADE_INDEX[grade]];
+  if (!pair) return null;
   return withDependents ? pair[0] : pair[1];
 }
 
-export function hasBahData(mhaZip: string): boolean {
-  return resolveZip(mhaZip) in RAW;
+/**
+ * Last year's rate when it was HIGHER than this year's, otherwise null. BAH rate protection lets a
+ * member who has not moved, and keeps the same grade and dependency status, keep the higher one.
+ */
+export function getHigherPriorBah(
+  mhaZip: string, grade: PayGrade, withDependents: boolean, on: Date = new Date(),
+): number | null {
+  // The 2026 table has no real O1E-O3E column to compare with.
+  if (bahYearOn(on) !== 2027 || grade !== baseOfficerGrade(grade)) return null;
+  const now = getBahRate(mhaZip, grade, withDependents, on);
+  const before = getBahRate(mhaZip, grade, withDependents, new Date(2026, 11, 31));
+  return now != null && before != null && before > now ? before : null;
+}
+
+export function hasBahData(mhaZip: string, on: Date = new Date()): boolean {
+  return getBahRate(mhaZip, 'E5', true, on) != null;
 }
 
 export interface BahLookupResult {
@@ -3859,30 +3912,18 @@ export interface BahLookupResult {
 }
 
 /**
- * Find E5-with-dep BAH for any US ZIP code.
- * Falls back through alias → 3-digit prefix → 2-digit prefix → 1-digit prefix
- * so arbitrary college/school ZIP codes always return a nearest-MHA estimate.
+ * The ZIP to look rates up with: the ZIP itself when DoD lists it (exact), otherwise the table ZIP
+ * sharing the longest prefix (3, then 2, then 1 digit) and, among those, the numerically closest one.
  */
-/**
- * The MHA key in the BAH table to use for an arbitrary ZIP: the ZIP's own MHA
- * (exact or alias) if there is one, otherwise the table key sharing the longest
- * ZIP prefix (3, then 2, then 1 digit) and, among those, the numerically
- * CLOSEST one. (It used to take the first key in table order, which is
- * arbitrary: ZIP 90210 could land on an unrelated area of the same prefix.)
- */
-export function findBahKeyApprox(zip: string): { key: string; exact: boolean } | null {
-  const resolved = resolveZip(zip);
-  // Keep the caller's ZIP as the key (rows for county cost groups are keyed ZZ###, which is not a ZIP);
-  // getBahRate/findBahRateApprox resolve it back to the row.
-  if (resolved in RAW) return { key: zip, exact: true };
+export function findBahKeyApprox(zip: string, on: Date = new Date()): { key: string; exact: boolean } | null {
+  if (hasBahData(zip, on)) return { key: zip, exact: true };
 
-  const allZips = Object.keys(RAW);
   const target = Number(zip);
   for (const len of [3, 2, 1]) {
     const pre = zip.slice(0, len);
     let best: string | null = null;
     let bestDist = Infinity;
-    for (const z of allZips) {
+    for (const z of Object.keys(RAW)) {
       if (!z.startsWith(pre)) continue;
       const d = Math.abs(Number(z) - target);
       if (d < bestDist) { best = z; bestDist = d; }
@@ -3892,13 +3933,14 @@ export function findBahKeyApprox(zip: string): { key: string; exact: boolean } |
   return null;
 }
 
+/** BAH for any US ZIP, falling back to the nearest listed area. */
 export function findBahRateApprox(
   zip: string,
   grade: PayGrade,
   withDependents: boolean,
+  on: Date = new Date(),
 ): BahLookupResult | null {
-  const match = findBahKeyApprox(zip);
-  if (!match) return null;
-  const pair = RAW[resolveZip(match.key)][GRADE_INDEX[grade]];
-  return { rate: withDependents ? pair[0] : pair[1], exact: match.exact };
+  const match = findBahKeyApprox(zip, on);
+  const rate = match && getBahRate(match.key, grade, withDependents, on);
+  return match && rate != null ? { rate, exact: match.exact } : null;
 }

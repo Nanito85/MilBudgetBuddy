@@ -93,7 +93,7 @@ export default function DeploymentSavingsScreen() {
   const monthlyFedTax = (gross: number) => estimateAnnualFedTax(gross * 12, false, 0) / 12;
   const taxDeployed = czte ? 0 : monthlyFedTax(taxableIncome);
   const taxSavings  = czte ? monthlyFedTax(taxableIncome) : 0; // tax avoided vs. paying on the same income
-  const fica = ficaMonthly(taxableIncome);
+  const fica = ficaMonthly(basePay); // only basic pay is FICA wages for the military
 
   const deployMonthlySavings = deployIncome - taxDeployed - fica - deployExpenses;
   const totalSavings = deployMonthlySavings * months;

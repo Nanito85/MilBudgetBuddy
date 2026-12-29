@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Brand, Spacing } from '@/constants/theme';
-import { findBahRateApprox } from '@/data/bah-rates';
+import { findBahRateApprox, giBillBahDate } from '@/data/bah-rates';
 import { NumberStepper } from '@/features/retirement/components/NumberStepper';
 import {
   calcGiBill,
@@ -78,7 +78,7 @@ export default function GiBillCalculatorScreen() {
   // same-prefix ZIP match (not necessarily the nearest MHA) for any US ZIP
   const zipLookup = useMemo(() => {
     const z = zipInput.trim();
-    if (z.length === 5) return findBahRateApprox(z, 'E5', true);
+    if (z.length === 5) return findBahRateApprox(z, 'E5', true, giBillBahDate());
     return null;
   }, [zipInput]);
 

@@ -178,3 +178,7 @@ export function getCivilianStateTaxRate(code: string | undefined): number {
   const info = getStateTaxInfo(code);
   return info?.civilianRate ?? info?.effectiveRate ?? 0;
 }
+
+/** States that tax traditional TSP contributions when made, instead of following the federal deferral. */
+const TSP_TAXED_STATES = new Set(['PA', 'NJ']);
+export const stateTaxesTsp = (code: string | undefined) => !!code && TSP_TAXED_STATES.has(code);

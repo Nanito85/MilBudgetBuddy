@@ -286,7 +286,6 @@ export const useKidsStore = create<KidsState>((set, get) => ({
   },
 
   approveCompletion: (kidId, completionId) => {
-    const date = today();
     const kids = get().kids.map((k) => {
       if (k.id !== kidId) return k;
       const pending = (k.pendingCompletions ?? []).find((p) => p.id === completionId);
@@ -308,14 +307,15 @@ export const useKidsStore = create<KidsState>((set, get) => ({
       // longer exists. Both cases: clear the stale request instead of
       // crediting.
       const stale = !chore
-        || getCompletedDateInPeriod(chore.completedDates, chore.frequency ?? 'daily') !== null;
+        || chore.completedDates.some((d) => periodKey(d, chore.frequency ?? 'daily') === periodKey(pending.submittedDate, chore.frequency ?? 'daily'));
       if (stale) {
         return { ...k, pendingCompletions: (k.pendingCompletions ?? []).filter((p) => p.id !== completionId) };
       }
 
-      // Mark chore as complete
+      // Counts for the day the kid did it, not the day it was approved: approving
+      // late used to fill today's slot and drop the second of two waiting days.
       const updatedChores = k.chores.map((c) =>
-        c.id === pending.choreId ? { ...c, completedDates: [...c.completedDates, date] } : c,
+        c.id === pending.choreId ? { ...c, completedDates: [...c.completedDates, pending.submittedDate] } : c,
       );
       // Credit goal if set
       const updatedGoals = k.goals.map((g) =>

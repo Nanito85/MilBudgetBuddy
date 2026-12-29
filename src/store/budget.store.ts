@@ -103,7 +103,7 @@ interface BudgetState {
   deletedDefaultIds: string[];
   hydrated: boolean;
   hydrate: () => Promise<void>;
-  applyRemote: (data: Pick<BudgetState, 'categories'>) => void;
+  applyRemote: (data: Pick<BudgetState, 'categories'> & Partial<Pick<BudgetState, 'deletedDefaultIds'>>) => void;
   updateCategory: (id: string, monthlyBudget: number, name?: string) => void;
   addCategory: (name: string, emoji: string, idPrefix?: string, group?: BudgetGroup) => void;
   removeCategory: (id: string) => void;
@@ -138,9 +138,9 @@ export const useBudgetStore = create<BudgetState>((set, get) => ({
       ]);
       // Cloud data from another device landed while disk was being read —
       // it's newer than this on-device copy, so don't overwrite it. The
-      // deleted-defaults list is device-only (never synced), so still load it.
+      // deleted-defaults lists are combined (older versions never synced it).
       const deletedDefaultIds: string[] = rawDeleted ? JSON.parse(rawDeleted) : [];
-      if (get().hydrated) { set({ deletedDefaultIds }); return; }
+      if (get().hydrated) { set({ deletedDefaultIds: [...new Set([...get().deletedDefaultIds, ...deletedDefaultIds])] }); return; }
       const categories = raw ? migrateCategories(JSON.parse(raw), deletedDefaultIds) : DEFAULT_CATEGORIES;
       set({ categories, deletedDefaultIds, hydrated: true });
       if (raw) saveCategories(categories); // persist the backfilled/migrated shape
@@ -155,6 +155,7 @@ export const useBudgetStore = create<BudgetState>((set, get) => ({
   applyRemote: (data) => {
     set({ ...data, hydrated: true });
     saveCategories(data.categories);
+    if (data.deletedDefaultIds) saveDeletedDefaults(data.deletedDefaultIds);
   },
 
   updateCategory: (id, monthlyBudget, name) => {

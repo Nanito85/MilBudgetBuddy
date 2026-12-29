@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { payReminderKind } from '@/features/home/utils/payScheduleCalc';
 import {
   Alert,
   KeyboardAvoidingView,
@@ -1362,7 +1363,7 @@ function NotificationsStep({ onFinish }: { onFinish: () => void }) {
       if (granted) {
         setNotifications(true);
         scheduleWeeklyTip(notificationHour, notificationMinute);
-        schedulePayDayReminders(undefined, serviceStatus === 'retired');
+        schedulePayDayReminders(payReminderKind(useUserStore.getState().serviceStatus, useUserStore.getState().reserveOnOrders, useUserStore.getState().isDeployed));
       } else {
         setEnabled(false);
       }

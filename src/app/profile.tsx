@@ -1,6 +1,7 @@
 import Constants from 'expo-constants';
 import { useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { payReminderKind } from '@/features/home/utils/payScheduleCalc';
 import {
   Alert,
   Keyboard,
@@ -797,7 +798,6 @@ export default function ProfileScreen() {
   const specialPays    = useUserStore((s) => s.specialPays);
   const lesOverrides   = useUserStore((s) => s.lesOverrides);
   const dateOfEnlist   = useUserStore((s) => s.dateOfEnlistment);
-  const serviceStatus  = useUserStore((s) => s.serviceStatus);
   const setNotifications = useUserStore((s) => s.setNotifications);
   const setNotificationTime = useUserStore((s) => s.setNotificationTime);
 
@@ -843,7 +843,7 @@ export default function ProfileScreen() {
       if (!granted) { Alert.alert('Permission Required', 'Enable notifications in device settings.'); return; }
       setNotifications(true);
       scheduleWeeklyTip(notificationHour, notificationMinute);
-      schedulePayDayReminders(undefined, serviceStatus === 'retired');
+      schedulePayDayReminders(payReminderKind(useUserStore.getState().serviceStatus, useUserStore.getState().reserveOnOrders, useUserStore.getState().isDeployed));
     } else {
       setNotifications(false);
       cancelWeeklyTip();
@@ -871,7 +871,7 @@ export default function ProfileScreen() {
             try {
               await resetAllData();
             } catch {
-              Alert.alert('Reset Failed', 'Could not clear your cloud backup. Check your connection and try again — nothing was changed.');
+              Alert.alert('Reset Failed', 'Could not finish clearing your cloud backup. The data on this phone was not touched. Check your connection and try again.');
               return;
             }
             router.replace('/');

@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { AppState, AppStateStatus } from 'react-native';
 
 import { fetchEntitlement } from '@/services/iap';
+import { recordEntitlementCheck } from '@/services/pro-access';
 import { useAuthStore } from '@/store/auth.store';
 import { useUserStore } from '@/store/user.store';
 
@@ -57,6 +58,7 @@ export function useEntitlementRefresh() {
         if (!current || new Date(result.proExpiresAt) > new Date(current)) {
           setProEntitlement(result.proExpiresAt, 'purchase');
         }
+        recordEntitlementCheck(); // after the new date is set, so the lock never flashes
         return;
       }
 
@@ -68,6 +70,7 @@ export function useEntitlementRefresh() {
           setProEntitlement(result.proExpiresAt, 'purchase');
         }
       }
+      recordEntitlementCheck();
     };
 
     refresh();

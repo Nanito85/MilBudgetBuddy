@@ -7,7 +7,7 @@ import { LinkedText } from '@/components/LinkedText';
 import { TypedValue } from '@/components/TypedValue';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { BAH_DATA_YEAR, PayGrade } from '@/data/bah-rates';
+import { bahYearOn, PayGrade } from '@/data/bah-rates';
 import { Installation, getInstallationByZip } from '@/data/installations';
 import { getOhaAreaForInstallation } from '@/data/oha-rates';
 import { ComparisonTable } from '@/features/pcs/components/ComparisonTable';
@@ -20,6 +20,7 @@ import { useThemeColors } from '@/hooks/use-theme';
 import { useUserStore } from '@/store/user.store';
 import { FamilyComposer } from '@/features/tle/components/FamilyComposer';
 import { calcTLE, familyLabel, TLA_MAX_DAYS, TLE_DAILY_CAP, TLE_MAX_DAYS } from '@/features/tle/utils/tleCalc';
+import { parseAmount } from '@/utils/parseAmount';
 
 // ── DLA Tables (CY2026, effective Jan 1 2026, per JTR Table 5-A) ──────────────
 // Record<PayGrade, ...> (not Record<string, ...>) so a grade missing from
@@ -211,7 +212,7 @@ export default function PCSCalculatorScreen() {
   // ── Entitlement calculations ─────────────────────────────────────────────────
   const dla = DLA[grade][withDep ? 'withDep' : 'noDep'];
 
-  const miles = parseFloat(milesInput) || 0;
+  const miles = parseAmount(milesInput) || 0;
   const malt = isDriving ? miles * MALT_RATE * vehicles : 0;
 
   // TLE/TLA — same engine as the dedicated TLE/TLA calculator (tleCalc.ts):
@@ -779,7 +780,7 @@ export default function PCSCalculatorScreen() {
 
         {/* Disclaimer */}
         <ThemedText type="small" themeColor="textSecondary" style={styles.disclaimer}>
-          BAH rates: {BAH_DATA_YEAR}. OHA rates: Q2 2026 (approx.). DLA: FY2026 (JTR). MALT: ${MALT_RATE.toFixed(3)}/mile for travel on or after 1 Jul 2026 ($0.205 before). TLE/TLA uses the same JTR family-percentage table as the dedicated TLE/TLA calculator: lodging and M&IE are each calculated separately, then combined — for TLE (CONUS) that combined total is capped at ${TLE_DAILY_CAP}/day per JTR par. 050601 (PDTATAC MAP 66-24(R), effective 01 OCT 2025 for FY2026); TLA (OCONUS) has no flat-dollar cap. OHA and unmatched OCONUS TLA rates are approximate — verify current rates at DTMO before signing a lease. Verify all entitlements with your installation finance office.
+          BAH rates: {bahYearOn()}. OHA rates: Q2 2026 (approx.). DLA: FY2026 (JTR). MALT: ${MALT_RATE.toFixed(3)}/mile for travel on or after 1 Jul 2026 ($0.205 before). TLE/TLA uses the same JTR family-percentage table as the dedicated TLE/TLA calculator: lodging and M&IE are each calculated separately, then combined — for TLE (CONUS) that combined total is capped at ${TLE_DAILY_CAP}/day per JTR par. 050601 (PDTATAC MAP 66-24(R), effective 01 OCT 2025 for FY2026); TLA (OCONUS) has no flat-dollar cap. OHA and unmatched OCONUS TLA rates are approximate — verify current rates at DTMO before signing a lease. Verify all entitlements with your installation finance office.
         </ThemedText>
       </ScrollView>
       )}

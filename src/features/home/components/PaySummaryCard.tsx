@@ -11,6 +11,7 @@ import { EditPayModal } from '@/features/home/components/EditPayModal';
 import { LESBreakdown, fmtPay } from '@/features/home/utils/lesCalc';
 import { useUserStore } from '@/store/user.store';
 import { useThemeColors } from '@/hooks/use-theme';
+import { parseAmount } from '@/utils/parseAmount';
 
 // ── Row helper ────────────────────────────────────────────────────────────────
 
@@ -107,7 +108,9 @@ export function PaySummaryCard({ breakdown }: Props) {
   // drives every "per paycheck" figure below, including the quick bar.
   // Drill pay is likewise one deposit per drill weekend, not semi-monthly.
   const singleMonthlyPay   = breakdown.isRetiredPay || breakdown.isDrillPay;
-  const payPeriodsPerMonth = singleMonthlyPay ? 1 : 2;
+  // GS civilians are paid every two weeks: 26 checks a year.
+  const isCivilianPay      = breakdown.alsoGsCivilian && !breakdown.isRetiredPay;
+  const payPeriodsPerMonth = singleMonthlyPay ? 1 : isCivilianPay ? 26 / 12 : 2;
   // Net shown on screen = the gross shown minus the deductions shown. Rounding the exact net on its own
   // could leave the card $1 off from its own rows (gross 635 - deductions 109 showed net 525, not 526).
   const displayNet        = Math.round(breakdown.grossPay) - Math.round(breakdown.totalDeductions);
@@ -116,7 +119,7 @@ export function PaySummaryCard({ breakdown }: Props) {
   // spouse-pay-period field in the data model) — it's still shown on the
   // active-duty semi-monthly cadence here since that's the only one this
   // app currently models for a second income.
-  const spousePerPaycheck = spouseMonthlyIncome / 2;
+  const spousePerPaycheck = spouseMonthlyIncome / payPeriodsPerMonth;
   const householdMonthly  = displayNet + spouseMonthlyIncome;
   const householdPerCheck = householdMonthly / payPeriodsPerMonth;
   const hasSpouseIncome   = spouseMonthlyIncome > 0;
@@ -159,7 +162,7 @@ export function PaySummaryCard({ breakdown }: Props) {
   );
 
   function commitSpouseIncome() {
-    const parsed = parseFloat(spouseInput.replace(/[^0-9.]/g, ''));
+    const parsed = parseAmount(spouseInput);
     setSpouseMonthlyIncome(isNaN(parsed) ? 0 : Math.round(parsed));
   }
 
@@ -228,6 +231,24 @@ export function PaySummaryCard({ breakdown }: Props) {
         </Pressable>
       )}
 
+      {breakdown.bahProtectedRate != null && (
+        <Pressable onPress={() => setShowEdit(true)} style={styles.housingWarn} accessibilityRole="button">
+          <ThemedText style={[styles.housingWarnText, { color: tc.textSecondary }]}>
+            BAH here went down this year. If you have not moved and your grade and dependents are the same, you keep last
+            year&apos;s {fmtPay(breakdown.bahProtectedRate)}/mo (rate protection). Tap here to enter it.
+          </ThemedText>
+        </Pressable>
+      )}
+
+      {breakdown.retiredFromReserve && (
+        <View style={styles.housingWarn}>
+          <ThemedText style={[styles.housingWarnText, { color: tc.textSecondary }]}>
+            Guard and Reserve retired pay normally starts at age 60 (earlier with qualifying active service). Not drawing it
+            yet? This is what it would be, not money you have now.
+          </ThemedText>
+        </View>
+      )}
+
       {/* Household combined bar */}
       {hasSpouseIncome && !expanded && (
         <View style={styles.householdBar}>
@@ -291,7 +312,7 @@ export function PaySummaryCard({ breakdown }: Props) {
             <Row label="BAS" value={fmtPay(breakdown.bas)} indent positive overridden={breakdown.basOverridden} />
           )}
           {breakdown.colaTracked && (
-            <Row label="COLA" value={fmtPay(breakdown.cola)} indent positive />
+            <Row label={breakdown.colaTaxable ? 'COLA (TAXABLE)' : 'COLA'} value={fmtPay(breakdown.cola)} indent positive />
           )}
           {breakdown.isDeployed && (
             <Row label="IMMINENT DANGER PAY (IDP)" value={fmtPay(breakdown.idp)} indent positive />
@@ -353,6 +374,11 @@ export function PaySummaryCard({ breakdown }: Props) {
               {breakdown.traditionalTsp > 0 && <Row label="TSP (TRADITIONAL)" value={`-${fmtPay(breakdown.traditionalTsp)}`} indent negative />}
               {breakdown.rothTsp > 0       && <Row label="TSP (ROTH)"        value={`-${fmtPay(breakdown.rothTsp)}`}        indent negative />}
               {breakdown.tsp === 0         && <Row label="TSP CONTRIB"       value="$0"                                      indent negative />}
+              {breakdown.tspCapped && (
+                <ThemedText type="label" style={[styles.disclaimer, { color: tc.textMuted }]}>
+                  Held to the yearly IRS limit, spread over 12 months. Age 50+ catch-up is not included.
+                </ThemedText>
+              )}
             </>
           )}
           {breakdown.sgli > 0  && <Row label="SGLI"          value={`-${fmtPay(breakdown.sgli)}`}   indent negative />}

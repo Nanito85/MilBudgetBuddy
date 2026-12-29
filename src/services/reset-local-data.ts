@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-import { deleteCloudData, startSync, syncTracker, withAutoPushSuppressed } from '@/services/firestore-sync';
+import { deleteCloudData, startSync, syncBase, syncTracker, withAutoPushSuppressed } from '@/services/firestore-sync';
 import { auth } from '@/services/firebase';
 import { useBudgetStore } from '@/store/budget.store';
 import { useDebtStore } from '@/store/debt.store';
@@ -43,6 +43,7 @@ import { useVaClaimsStore } from '@/store/va-claims.store';
 export async function resetAllLocalData(): Promise<void> {
   // Wiped data has no pending edits, and the next account starts fresh.
   syncTracker.reset();
+  syncBase.reset();
   withAutoPushSuppressed(() => {
     useUserStore.getState().resetAll();
     useTipsStore.getState().resetAll();
@@ -80,6 +81,9 @@ export async function resetAllLocalData(): Promise<void> {
  * Throws if the cloud delete fails (local data is left untouched).
  */
 export async function resetAllData(): Promise<void> {
+  // The app can be open before the session is restored; without this a signed-in
+  // member's cloud copy would be skipped and come back on the next launch.
+  await auth.authStateReady();
   const current = auth.currentUser;
   const uid = current?.uid;
   // Anonymous (paywall) sessions never sync; see app/_layout.tsx.

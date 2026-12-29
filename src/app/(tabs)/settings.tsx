@@ -676,7 +676,7 @@ export default function SettingsScreen() {
                     try {
                       await resetAllData();
                     } catch {
-                      Alert.alert('Reset Failed', 'Could not clear your cloud backup. Check your connection and try again — nothing was changed.');
+                      Alert.alert('Reset Failed', 'Could not finish clearing your cloud backup. The data on this phone was not touched. Check your connection and try again.');
                       return;
                     }
                     router.replace('/' as any);

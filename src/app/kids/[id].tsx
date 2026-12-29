@@ -22,6 +22,7 @@ import { useKidsStore } from '@/store/kids.store';
 import { ChoreFrequency, Goal, KidGender, getKidTheme } from '@/types/kids.types';
 import { Spacing } from '@/constants/theme';
 import { useThemeColors } from '@/hooks/use-theme';
+import { parseAmount } from '@/utils/parseAmount';
 
 const GOAL_EMOJIS = [
   '🎮','🚲','👟','📚','🎸','🏀','🎨','✈️','🏄','🐶',
@@ -50,7 +51,7 @@ function AddGoalModal({ visible, accentColor, onClose, onAdd }: {
   const [emoji, setEmoji]   = useState('🎮');
 
   const submit = () => {
-    const t = parseFloat(target);
+    const t = parseAmount(target);
     if (!name.trim() || isNaN(t) || t <= 0) return;
     onAdd(name.trim(), emoji, t);
     setName(''); setTarget(''); setEmoji('🎮');
@@ -58,7 +59,7 @@ function AddGoalModal({ visible, accentColor, onClose, onAdd }: {
     onClose();
   };
 
-  const isValid = name.trim().length > 0 && parseFloat(target) > 0;
+  const isValid = name.trim().length > 0 && parseAmount(target) > 0;
 
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet">
@@ -145,7 +146,7 @@ function AddGoalModal({ visible, accentColor, onClose, onAdd }: {
                 <View style={{ flex: 1, gap: 3 }}>
                   <ThemedText style={[addGoalStyles.previewName, { color: accentColor }]}>{name}</ThemedText>
                   <ThemedText style={[addGoalStyles.previewAmt, { color: tc.textSecondary }]}>
-                    Goal: {target ? `$${parseFloat(target).toFixed(2)}` : '$—'}
+                    Goal: {target ? `$${parseAmount(target).toFixed(2)}` : '$—'}
                   </ThemedText>
                 </View>
               </View>
@@ -255,8 +256,8 @@ function EditGoalModal({ visible, goal, accentColor, onClose, onSave, onDelete }
   if (!goal) return null;
 
   const submit = () => {
-    const t = parseFloat(target);
-    const c = parseFloat(current);
+    const t = parseAmount(target);
+    const c = parseAmount(current);
     if (!name.trim()) { setError('Give the goal a name.'); return; }
     if (isNaN(t) || t <= 0) { setError('Enter a goal cost greater than $0.'); return; }
     setError('');
@@ -399,7 +400,7 @@ function AddChoreModal({ visible, defaultFrequency, accentColor, onClose, onAdd 
   const [frequency, setFrequency] = useState<ChoreFrequency>(defaultFrequency);
 
   const submit = () => {
-    const v = parseFloat(value);
+    const v = parseAmount(value);
     if (!name.trim() || isNaN(v) || v <= 0) return;
     onAdd(name.trim(), v, frequency);
     setName(''); setValue('');
@@ -407,7 +408,7 @@ function AddChoreModal({ visible, defaultFrequency, accentColor, onClose, onAdd 
     onClose();
   };
 
-  const isValid = name.trim().length > 0 && parseFloat(value) > 0;
+  const isValid = name.trim().length > 0 && parseAmount(value) > 0;
 
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet">

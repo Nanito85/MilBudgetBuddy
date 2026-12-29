@@ -37,6 +37,15 @@ export function adjustedPayDay(d: Date): Date {
   return r;
 }
 
+export type PayReminderKind = 'active' | 'retired' | 'none';
+
+/** Who gets 1st/15th reminders, who gets the 1st only, and who gets none (GS civilians, drilling reservists). */
+export function payReminderKind(status: string | undefined, onOrders?: boolean, deployed?: boolean): PayReminderKind {
+  if (status === 'retired') return 'retired';
+  if (status === 'civilian' || (status === 'reserve' && !onOrders && !deployed)) return 'none';
+  return 'active';
+}
+
 /**
  * Next pay day for the given schedule.
  * - Active duty / reserve: semi-monthly, the 1st and 15th.

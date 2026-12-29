@@ -13,7 +13,7 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Brand, Fonts, Spacing } from '@/constants/theme';
 import { PayGrade } from '@/data/bah-rates';
-import { getBasicPay, getHigh3Average } from '@/data/basic-pay-rates';
+import { getBasicPay, getHigh3Average, BASIC_PAY_DATA_YEAR } from '@/data/basic-pay-rates';
 import { calcCzteExcludedBasicPay } from '@/features/deployment/utils/deploymentCalc';
 import {
   classifyGuardStatus,
@@ -27,6 +27,7 @@ import {
 } from '@/features/reserves/utils/reserveComponentGuidance';
 import { useThemeColors } from '@/hooks/use-theme';
 import { useUserStore } from '@/store/user.store';
+import { BAS_DATA_YEAR, getBAS } from '@/data/bas-rates';
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 
@@ -295,7 +296,7 @@ export default function ReservesScreen() {
         {/* ══ DRILL PAY TAB ══════════════════════════════════════════════════════ */}
         {activeTab === 'drill_pay' && (
           <>
-            <SectionHeader title="Drill Pay Calculator" subtitle="FY2026 rates · Based on 1/30 of monthly basic pay per drill period" />
+            <SectionHeader title="Drill Pay Calculator" subtitle={`${BASIC_PAY_DATA_YEAR} rates · Based on 1/30 of monthly basic pay per drill period`} />
 
             {/* Hero result */}
             <ThemedView type="backgroundElement" style={[styles.card, styles.heroCard, { backgroundColor: tc.surface }]}>
@@ -600,7 +601,7 @@ export default function ReservesScreen() {
               {[
                 { item: 'Full basic pay (same as active duty)', value: fmtMoneyWhole(monthlyBasicPay) + '/mo' },
                 { item: 'BAH (with or without dependents)', value: 'Based on duty station ZIP' },
-                { item: 'BAS ($476.95 enlisted / $328.48 officer)', value: '2026' },
+                { item: `BAS ($${getBAS('E5')} enlisted / $${getBAS('O3')} officer)`, value: String(BAS_DATA_YEAR) },
                 { item: 'TRICARE Prime / Select (no premium)', value: 'You + family' },
                 { item: 'Combat zone tax exclusion', value: 'If deployed to CZ' },
                 { item: 'Hostile Fire / Imminent Danger Pay', value: '+$275/mo IDP or $450/mo HFP' },
@@ -634,7 +635,7 @@ export default function ReservesScreen() {
 
         <ThemedView type="backgroundElement" style={styles.disclaimer}>
           <ThemedText style={[styles.disclaimerText, { color: tc.textMuted }]}>
-            FY2026 rates. Drill pay = 1/30 monthly basic pay per IDT. TRICARE Reserve Select premiums per DHA. Retirement estimates are approximate — verify with HRC/NPC and your unit administrator. Travel to and from drill may qualify for mileage reimbursement.
+            {BASIC_PAY_DATA_YEAR} rates. Drill pay = 1/30 monthly basic pay per IDT. TRICARE Reserve Select premiums per DHA. Retirement estimates are approximate — verify with HRC/NPC and your unit administrator. Travel to and from drill may qualify for mileage reimbursement.
           </ThemedText>
         </ThemedView>
 

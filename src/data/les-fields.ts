@@ -4,6 +4,8 @@
  *
  * Source: DFAS LES Guide (dfas.mil), DoD FMR Vol 7A, DoD Instruction 1340.22.
  */
+import { BAS_DATA_YEAR, getBAS } from './bas-rates';
+
 import { ANNUAL_ADDITIONS_LIMIT, LIMITS_YEAR, TSP_CATCHUP_50, TSP_ELECTIVE_LIMIT, usd } from '@/data/annual-limits';
 
 export type LESSection = 'entitlements' | 'deductions' | 'leave' | 'admin';
@@ -50,7 +52,7 @@ export const LES_FIELDS: LESField[] = [
     section: 'entitlements',
     summary: 'Tax-free monthly food allowance — flat rate by enlisted or officer status.',
     detail: 'BAS is a flat monthly amount to offset the cost of food. It is not taxable. Enlisted members receive a higher rate than officers (officers historically were assumed to have higher pay). BAS continues during deployment and does not depend on whether you eat in the dining facility.',
-    formula: 'Enlisted: $476.95/mo | Officer: $328.48/mo (FY2026)',
+    formula: `Enlisted: $${getBAS('E5')}/mo | Officer: $${getBAS('O3')}/mo (${BAS_DATA_YEAR})`,
     tip: 'If you are being deducted a "MEAL DEDUCTION" (Separate Rations offset), it will appear under deductions. This happens when you are on orders to a location with a government dining facility.',
   },
   {
@@ -153,7 +155,7 @@ export const LES_FIELDS: LESField[] = [
     plainName: 'Social Security Tax (FICA)',
     section: 'deductions',
     summary: '6.2% of basic pay, up to the annual wage base.',
-    detail: 'Social Security tax (OASDI) is 6.2% of your basic pay up to the annual wage base ($184,500 in 2026). Social Security applies to your basic pay and most special pays; allowances (BAH, BAS) are not subject to it. In a combat zone the Combat Zone Tax Exclusion covers INCOME tax only, so FICA is still withheld as normal.',
+    detail: 'Social Security tax (OASDI) is 6.2% of your basic pay up to the annual wage base ($184,500 in 2026). For the military only basic pay and drill pay count: special pays, bonuses and allowances (BAH, BAS) are not subject to it. In a combat zone the Combat Zone Tax Exclusion covers INCOME tax only, so FICA is still withheld as normal.',
     formula: 'Basic Pay × 6.2% (capped at annual wage base)',
     tip: 'Deployed to a combat zone? Your federal income tax can drop to $0 (combat zone tax exclusion), but Social Security and Medicare (FICA) keep coming out. That is correct, not an error.',
   },

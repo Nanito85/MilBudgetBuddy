@@ -129,7 +129,7 @@ export default function TdyOptimizerScreen() {
   // TDY under an approved flat-rate per diem ARE paid lodging as a flat
   // amount and can keep a lodging underspend — but that's the exception,
   // not the default this screen was applying to every trip length.)
-  const enteredLodging  = parseFloat(lodgingInput) || 0;
+  const enteredLodging  = parseAmount(lodgingInput) || 0;
   const effectiveLodging = enteredLodging > 0 ? enteredLodging : authorizedLodging;
   // Lodging is paid per NIGHT (days - 1), and M&IE is 75% on the first and last day of travel, so a
   // trip is not simply (daily total) x (days). Long-TDY reductions are not modeled.

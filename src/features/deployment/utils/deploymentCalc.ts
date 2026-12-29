@@ -136,7 +136,7 @@ export function calcDeployment(inputs: DeploymentInputs): DeploymentResult {
   const czteSavings = zoneType === 'czte' ? federalTaxNormal - federalTaxDeployed : 0;
 
   // FICA applies to basic and special pays even in a combat zone.
-  const fica = ficaMonthly(basicPay + specialPay);
+  const fica = ficaMonthly(basicPay); // special pays are not FICA wages for the military
   const netTotal = grossTotal - federalTaxDeployed - fica;
 
   // Comparison: normal month at home (no deployment pays)

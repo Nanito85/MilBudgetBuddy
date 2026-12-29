@@ -48,8 +48,10 @@ export const useNwSnapshotsStore = create<NwSnapshotsState>((set, get) => ({
   // applying it in memory only let the next hydrate() reload the older
   // on-device copy and auto-push that stale copy back over the cloud.
   applyRemote: (data) => {
-    set({ ...data, hydrated: true });
-    save(data.snapshots);
+    // A merge of two devices' history can arrive out of order.
+    const snapshots = [...data.snapshots].sort((a, b) => a.date.localeCompare(b.date)).slice(-MAX_SNAPSHOTS);
+    set({ snapshots, hydrated: true });
+    save(snapshots);
   },
 
   saveSnapshot: (assets, liabilities) => {

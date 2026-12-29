@@ -34,6 +34,11 @@ const DEFAULT_LIABILITIES: NetWorthEntry[] = [
   { id: 'other_debt',   label: 'Other Debt',       amount: 0, category: 'liability' },
 ];
 
+const DEFAULT_IDS = new Set([...DEFAULT_ASSETS, ...DEFAULT_LIABILITIES].map((e) => e.id));
+
+/** One of the built-in rows, still empty: not something the member entered. */
+export const isDefaultNetWorth = (e: NetWorthEntry) => e.amount === 0 && DEFAULT_IDS.has(e.id);
+
 interface NetWorthState {
   entries: NetWorthEntry[];
   hydrated: boolean;
