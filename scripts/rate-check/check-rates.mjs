@@ -42,8 +42,9 @@ const FIELDS = [
   { name: 'BAH_DATA_YEAR',        file: 'src/data/bah-rates.ts',        rollover: 'Jan 1 (published mid-Dec)', expected: calendarYear },
   { name: 'BAS_DATA_YEAR',        file: 'src/data/bas-rates.ts',        rollover: 'Jan 1', expected: calendarYear },
   { name: 'CONUS_COLA_DATA_YEAR', file: 'src/data/conus-cola.ts',       rollover: 'Jan 1', expected: calendarYear },
-  { name: 'FEDERAL_TAX_DATA_YEAR',file: 'src/data/federal-tax.ts',      rollover: 'Jan 1 (IRS publishes ~Oct)', expected: calendarYear },
-  { name: 'LIMITS_YEAR',          file: 'src/data/annual-limits.ts',  rollover: 'Jan 1 (IRS publishes ~Nov)', expected: calendarYear },
+  // Tax brackets and IRS limits ship for several years and switch by date; this is the newest year they hold
+  // (src/data/rate-year.ts). Add next year's tables to federal-tax.ts and annual-limits.ts when the IRS publishes them.
+  { name: 'LATEST_RATE_YEAR',     file: 'src/data/rate-year.ts',        rollover: 'Jan 1 (IRS publishes Oct-Nov)', expected: calendarYear },
   { name: 'GS_PAY_DATA_YEAR',     file: 'src/data/gs-pay-rates.ts',     rollover: 'Jan (first full pay period)', expected: calendarYear },
   { name: 'VA_LOAN_DATA_YEAR',    file: 'src/data/va-loan-rates.ts',    rollover: 'Jan 1', expected: calendarYear },
   { name: 'PPM_DATA_YEAR',        file: 'src/data/weight-allowances.ts', rollover: 'Jan 1', expected: calendarYear },

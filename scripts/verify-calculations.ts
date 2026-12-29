@@ -31,7 +31,8 @@ import { getOconusCola } from '@/data/oconus-cola';
 import { getDeploymentLocation } from '@/data/deployment-locations';
 import { bahYearOn, findBahKeyApprox, findBahRateApprox, getBahRate, getHigherPriorBah, giBillBahDate, hasBahData } from '@/data/bah-rates';
 import { formatDiff, getStationPerDiem } from '@/features/pcs/utils/pcsCalc';
-import { TSP_ELECTIVE_LIMIT } from '@/data/annual-limits';
+import { limitsOn, TSP_ELECTIVE_LIMIT } from '@/data/annual-limits';
+import { rateYearOn } from '@/data/rate-year';
 import { getRetiredPayHistory } from '@/data/pay-history';
 import { lookupNonForeignOconus } from '@/data/nonforeign-oconus-rates';
 import { calcCzteExcludedBasicPay } from '@/features/deployment/utils/deploymentCalc';
@@ -169,16 +170,39 @@ console.log('\n[Reserve] Drill-only vs on orders');
 // ── Federal tax: credits, filing status, pre-tax deductions, special pays ────
 console.log('\n[FedTax] Credits, HOH, pre-tax TSP, special pays');
 {
-  // Hand-computed 2026 figures.
-  assertEqual(estimateAnnualFedTax(16100, false), 0, 'Single: income at the standard deduction owes $0');
-  assertEqual(estimateAnnualFedTax(50000, false), 12400 * 0.10 + (33900 - 12400) * 0.12, 'Single $50k: 10%/12% brackets after $16,100 deduction');
-  assertEqual(estimateAnnualFedTax(50000, false, 1), Math.max(0, 17700 * 0.10 + (25850 - 17700) * 0.12 - 2200), 'Single parent $50k: HOH brackets + $24,150 deduction - $2,200 CTC');
-  assertEqual(estimateAnnualFedTax(60000, true, 2), Math.max(0, 24800 * 0.10 + (27800 - 24800) * 0.12 - 4400), 'MFJ 2 kids $60k: credit wipes out the tax');
-  assertEqual(estimateAnnualFedTax(410000, true, 1), (() => {
+  // Hand-computed 2026 figures, pinned to a 2026 date (both years ship; see rate-year.ts).
+  const D26 = new Date(2026, 11, 31);
+  const D27 = new Date(2027, 0, 1);
+  assertEqual(estimateAnnualFedTax(16100, false, 0, D26), 0, 'Single: income at the standard deduction owes $0');
+  assertEqual(estimateAnnualFedTax(50000, false, 0, D26), 12400 * 0.10 + (33900 - 12400) * 0.12, 'Single $50k: 10%/12% brackets after $16,100 deduction');
+  assertEqual(estimateAnnualFedTax(50000, false, 1, D26), Math.max(0, 17700 * 0.10 + (25850 - 17700) * 0.12 - 2200), 'Single parent $50k: HOH brackets + $24,150 deduction - $2,200 CTC');
+  assertEqual(estimateAnnualFedTax(60000, true, 2, D26), Math.max(0, 24800 * 0.10 + (27800 - 24800) * 0.12 - 4400), 'MFJ 2 kids $60k: credit wipes out the tax');
+  assertEqual(estimateAnnualFedTax(410000, true, 1, D26), (() => {
     const t = 410000 - 32200;
     const tax = 24800 * 0.10 + (100800 - 24800) * 0.12 + (211400 - 100800) * 0.22 + (t - 211400) * 0.24;
     return tax - Math.max(0, 2200 - 10 * 50);
   })(), 'CTC phases out $50 per $1,000 over $400k (MFJ)');
+
+  // Hand-computed 2027 figures (Rev. Proc. 2026-35), picked by date on Jan 1.
+  assertEqual(estimateAnnualFedTax(16600, false, 0, D27), 0, '2027 single: income at the $16,600 standard deduction owes $0');
+  assertEqual(estimateAnnualFedTax(50000, false, 0, D27), 12800 * 0.10 + (33400 - 12800) * 0.12, '2027 single $50k: 10%/12% brackets after $16,600 deduction');
+  assertEqual(estimateAnnualFedTax(50000, false, 1, D27), Math.max(0, 18250 * 0.10 + (25075 - 18250) * 0.12 - 2300), '2027 single parent $50k: HOH brackets + $24,925 deduction - $2,300 CTC');
+  assertEqual(estimateAnnualFedTax(60000, true, 2, D27), Math.max(0, 25600 * 0.10 + (26800 - 25600) * 0.12 - 4600), '2027 MFJ 2 kids $60k: credit wipes out the tax');
+  assertEqual(estimateAnnualFedTax(410000, true, 1, D27), (() => {
+    const t = 410000 - 33200;
+    const tax = 25600 * 0.10 + (104050 - 25600) * 0.12 + (218250 - 104050) * 0.22 + (t - 218250) * 0.24;
+    return tax - Math.max(0, 2300 - 10 * 50);
+  })(), '2027 CTC phases out $50 per $1,000 over $400k (MFJ)');
+  // The switch happens at midnight Jan 1, not on an app update.
+  const e5MfjNoKids = 4299.90 * 12;
+  assertEqual(Math.round(estimateAnnualFedTax(e5MfjNoKids, true, 0, D26)), Math.round((e5MfjNoKids - 32200) * 0.10), 'Dec 31, 2026 uses the 2026 MFJ deduction');
+  assertEqual(Math.round(estimateAnnualFedTax(e5MfjNoKids, true, 0, D27)), Math.round((e5MfjNoKids - 33200) * 0.10), 'Jan 1, 2027 uses the 2027 MFJ deduction');
+  assertEqual(estimateAnnualFedTax(e5MfjNoKids, true, 1, D26), 0, 'E-5 over 8, married, 1 child: no 2026 federal tax');
+  assertEqual(limitsOn(D26).tspElective, 24500, 'TSP elective limit 2026');
+  assertEqual(limitsOn(D27).tspElective, 25500, 'TSP elective limit 2027 (IRS Notice 2026-66)');
+  assertEqual(limitsOn(D27).annualAdditions, 75000, 'Annual additions limit 2027');
+  assertEqual(rateYearOn(new Date(2026, 11, 31, 23, 59)), 2026, 'Rate year is 2026 one minute before midnight');
+  assertEqual(rateYearOn(new Date(2027, 0, 1, 0, 0)), 2027, 'Rate year is 2027 at midnight Jan 1');
 
   const base = {
     payGrade: 'E5', yos: 6, mhaZip: '28310', hasSpouse: true, numChildren: 2,
@@ -715,7 +739,8 @@ console.log('\n[18] Branch/component-aware Reserve Hub guidance — Guard vs Res
 
 // ── Low-priority accuracy fixes (2026-11-07) ──────────────────────────────────
 assertEqual(ficaMonthly(5000), 382.5, 'FICA below the Social Security wage base is a flat 7.65%');
-assertEqual(ficaMonthly(20000), (184500 * 0.062 + 240000 * 0.0145) / 12, 'FICA caps the Social Security part at the 2026 wage base');
+assertEqual(ficaMonthly(20000, new Date(2026, 11, 31)), (184500 * 0.062 + 240000 * 0.0145) / 12, 'FICA caps the Social Security part at the 2026 wage base');
+assertEqual(ficaMonthly(20000, new Date(2027, 0, 1)), (192300 * 0.062 + 240000 * 0.0145) / 12, 'FICA caps the Social Security part at the 2027 wage base');
 assertEqual(ficaMonthly(0), 0, 'FICA on no wages is 0');
 
 assertEqual(retiredPayMultiplier(20), 0.5, 'Legacy retired pay is 2.5% per year (50% at 20)');

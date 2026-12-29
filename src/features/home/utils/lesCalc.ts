@@ -1,4 +1,4 @@
-import { ANNUAL_ADDITIONS_LIMIT, TSP_ELECTIVE_LIMIT } from '@/data/annual-limits';
+import { limitsOn } from '@/data/annual-limits';
 import { getBahRate, getHigherPriorBah, getPartialBah, PayGrade } from '@/data/bah-rates';
 import { getBAS } from '@/data/bas-rates';
 import { getBasicPay, getHigh3Average } from '@/data/basic-pay-rates';
@@ -543,7 +543,8 @@ export function calcLES(inputs: LESInputs): LESBreakdown {
   // combat-zone pay counts toward the higher total-additions limit instead. (Age-50+ catch-up isn't
   // modeled: the profile has no birth date.)
   const tspWanted = tspEligiblePay * ((tspContribPct + rothTspPct) / 100);
-  const tspMax    = (isCzte ? ANNUAL_ADDITIONS_LIMIT : TSP_ELECTIVE_LIMIT) / 12;
+  const limits    = limitsOn();
+  const tspMax    = (isCzte ? limits.annualAdditions : limits.tspElective) / 12;
   const tspCapped = tspWanted > tspMax;
   const tspScale  = tspCapped ? tspMax / tspWanted : 1;
   const traditionalTsp = tspEligiblePay * (tspContribPct / 100) * tspScale;

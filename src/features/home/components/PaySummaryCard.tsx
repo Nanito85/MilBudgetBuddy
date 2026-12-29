@@ -4,7 +4,10 @@ import { Alert, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { TacticalCard } from '@/components/TacticalCard';
 import { ThemedText } from '@/components/themed-text';
 import { Brand, Fonts, Spacing } from '@/constants/theme';
+import { bahYearOn } from '@/data/bah-rates';
 import { BASIC_PAY_DATA_YEAR } from '@/data/basic-pay-rates';
+import { FEDERAL_TAX_DATA_YEAR } from '@/data/federal-tax';
+import { LIMITS_YEAR } from '@/data/annual-limits';
 import { getStateTaxInfo, RETIREMENT_TAX_EXEMPT_STATES } from '@/data/state-tax';
 import { FontOverride } from '@/components/font-override';
 import { EditPayModal } from '@/features/home/components/EditPayModal';
@@ -12,6 +15,22 @@ import { LESBreakdown, fmtPay } from '@/features/home/utils/lesCalc';
 import { useUserStore } from '@/store/user.store';
 import { useThemeColors } from '@/hooks/use-theme';
 import { parseAmount } from '@/utils/parseAmount';
+
+// What the "rates out of date" notice says. Built from what the app actually
+// holds for this year, so it never claims a table is missing when it isn't
+// (2027 BAH, tax brackets and TSP limits switch over by date on Jan 1, while
+// basic pay and BAS wait for DFAS to publish them).
+export function outdatedRatesMessage(year: number): string {
+  const current: string[] = [];
+  if (bahYearOn() === year) current.push('BAH');
+  if (FEDERAL_TAX_DATA_YEAR === year) current.push('federal tax brackets');
+  if (LIMITS_YEAR === year) current.push('TSP limits');
+  const pending = `This estimate still uses ${BASIC_PAY_DATA_YEAR} basic pay and BAS. The ${year} pay raise and BAS rates aren't in the app yet, and will arrive in an update once DFAS publishes them.`;
+  const done = current.length
+    ? ` Your ${current.length > 1 ? current.slice(0, -1).join(', ') + ' and ' + current[current.length - 1] : current[0]} ${current.length > 1 ? 'are' : 'is'} already ${year}.`
+    : '';
+  return `${pending}${done} Until then, your LES in myPay shows your actual pay.`;
+}
 
 // ── Row helper ────────────────────────────────────────────────────────────────
 
@@ -184,7 +203,7 @@ export function PaySummaryCard({ breakdown }: Props) {
             ships) so last year's numbers never pass as current. */}
         <Pressable accessibilityRole="button"
           disabled={!ratesOutdated}
-          onPress={() => Alert.alert('Pay rates out of date', `This estimate uses ${BASIC_PAY_DATA_YEAR} pay tables. ${new Date().getFullYear()} rates (pay raise, BAH, BAS, tax brackets) will arrive in an app update — until then, check your LES for the new amounts.`)}>
+          onPress={() => Alert.alert('Some rates are still last year’s', outdatedRatesMessage(new Date().getFullYear()))}>
           <ThemedText type="label" style={[styles.headerLabel, { color: ratesOutdated ? tc.warning : tc.textHint }]}>
             {ratesOutdated ? `⚠ ${BASIC_PAY_DATA_YEAR} RATES` : `${BASIC_PAY_DATA_YEAR} RATES`}
           </ThemedText>
