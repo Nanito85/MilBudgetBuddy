@@ -9,7 +9,7 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "lint": "expo lint",
-    "test": "tsx scripts/verify-calculations.ts"
+    "test": "tsx scripts/verify-calculations.ts && tsx scripts/verify-sync.ts"
   },
   "dependencies": {
     "@expo-google-fonts/rajdhani": "^0.4.1",

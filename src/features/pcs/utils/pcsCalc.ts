@@ -161,6 +161,6 @@ export function calcPCS(
 
 export function formatDiff(amount: number | null): string {
   if (amount == null) return '—';
-  const sign = amount >= 0 ? '+' : '';
+  const sign = amount > 0 ? '+' : amount < 0 ? '-' : '';
   return `${sign}$${Math.abs(amount).toLocaleString()}`;
 }

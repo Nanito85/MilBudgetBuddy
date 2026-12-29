@@ -18,6 +18,7 @@ import { BottomTabInset, Brand, Fonts, Spacing } from '@/constants/theme';
 import { CONFORMING_LOAN_LIMIT, FUNDING_FEE_EXEMPT_NOTE, VAUsage } from '@/data/va-loan-rates';
 import { VALoanInputs, calcVALoan, fmtMoney, fmtMoneyExact } from '@/features/va-loan/utils/vaLoanCalc';
 import { useThemeColors } from '@/hooks/use-theme';
+import { parseAmount } from '@/utils/parseAmount';
 
 type ThemeColors = ReturnType<typeof useThemeColors>;
 
@@ -119,7 +120,7 @@ export default function VALoanCalculatorScreen() {
     const num = (t: string) => parseFloat(t.replace(/[$,\s]/g, '')) || 0;
     const price = num(homePrice);
     const down = num(downPayment);
-    const rate = parseFloat(interestRate) || 0;
+    const rate = parseAmount(interestRate) || 0;
     if (price <= 0 || rate <= 0) return null;
 
     const inputs: VALoanInputs = {
@@ -242,7 +243,7 @@ export default function VALoanCalculatorScreen() {
             <SectionLabel text="LOAN STRUCTURE" tc={tc} />
 
             <TacticalCard style={ss.resultCard}>
-              <ResultRow label="HOME PRICE" value={fmtMoney(parseFloat(homePrice) || 0)} tc={tc} />
+              <ResultRow label="HOME PRICE" value={fmtMoney(parseAmount(homePrice) || 0)} tc={tc} />
               <ResultRow label="DOWN PAYMENT" value={`${fmtMoney(result.downPayment)} (${result.downPct.toFixed(1)}%)`} tc={tc} />
               <ResultRow label="BASE LOAN AMOUNT" value={fmtMoney(result.baseLoanAmount)} tc={tc} />
               {result.fundingFeePct > 0 ? (

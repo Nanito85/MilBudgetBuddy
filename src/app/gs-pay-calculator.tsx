@@ -23,6 +23,7 @@ import {
   type GSLocality,
 } from '@/data/gs-pay-rates';
 import { useThemeColors } from '@/hooks/use-theme';
+import { GS_PAY_DATA_YEAR } from '@/data/gs-pay-rates';
 
 const GRADES = Array.from({ length: 15 }, (_, i) => i + 1);
 const STEPS  = Array.from({ length: 10 }, (_, i) => i + 1);
@@ -206,7 +207,7 @@ export default function GSPayCalculatorScreen() {
           <ThemedText style={[styles.heroEyebrow, { color: tc.tactical }]}>FEDERAL CIVILIAN</ThemedText>
           <ThemedText style={[styles.heroTitle, { color: tc.textPrimary }]}>General Schedule Pay</ThemedText>
           <ThemedText style={[styles.heroBody, { color: tc.textSecondary }]}>
-            FY2026 GS pay table — base pay plus locality adjustment for your duty area.
+            {GS_PAY_DATA_YEAR} GS pay table — base pay plus locality adjustment for your duty area.
           </ThemedText>
         </ThemedView>
 

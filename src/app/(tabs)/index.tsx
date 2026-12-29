@@ -129,7 +129,7 @@ export default function DashboardScreen() {
   const mhaZip = useUserStore((s) => s.mhaZip);
   const dutyStationId = useUserStore((s) => s.dutyStationId);
   const hasSpouse = useUserStore((s) => s.hasSpouse);
-  const tspContribPct = useUserStore((s) => s.tspContribPct);
+  const tspContribPct = useUserStore((s) => s.tspContribPct + s.rothTspPct); // traditional + Roth
   const stateResidence = useUserStore((s) => s.stateResidence);
   const installationName = useUserStore((s) => s.installationName);
   const serviceStatus    = useUserStore((s) => s.serviceStatus);
@@ -338,7 +338,7 @@ export default function DashboardScreen() {
                 {/* Drill pay posts a few days after each drill weekend, not on
                     the 1st/15th schedule, so the countdown doesn't apply. */}
                 {!breakdown.isDrillPay && (
-                  <PayDayCountdown netPay={breakdown.netPay} isRetired={breakdown.isRetiredPay} />
+                  <PayDayCountdown netPay={breakdown.netPay} isRetired={breakdown.isRetiredPay} isCivilian={serviceStatus === 'civilian'} />
                 )}
               </>
             ) : (
@@ -411,9 +411,11 @@ export default function DashboardScreen() {
                       ? ((vaDisabilityPercent ?? 0) >= 50 && yos >= 20
                           ? 'You qualify for CRDP — this is included in your estimated net pay above, in addition to your retired pay.'
                           : 'Below the 50% / 20-year CRDP threshold, this amount is deducted from your retired pay (VA waiver) — your estimated net above reflects both.')
-                      : serviceStatus === 'active'
-                        ? 'VA compensation is not paid while on active duty, so it is not counted in your pay above.'
-                        : 'This is tax-free income and is included in your estimated net pay above.'}
+                      : serviceStatus === 'active' || (serviceStatus === 'reserve' && !breakdown?.isDrillPay)
+                        ? 'VA compensation is not paid while on active duty or active orders, so it is not counted in your pay above.'
+                        : serviceStatus === 'reserve'
+                          ? 'This is tax-free and included in your estimated net pay above. You cannot keep both VA pay and drill pay for the same days, so the VA may take some back.'
+                          : 'This is tax-free income and is included in your estimated net pay above.'}
                   </ThemedText>
                 </View>
               </View>
@@ -475,7 +477,12 @@ export default function DashboardScreen() {
                 <View style={{ flex: 1 }}>
                   <ThemedText type="label" style={[styles.statusPayLabel, { color: tc.textMuted }]}>TOTAL DEBT BALANCE</ThemedText>
                   <ThemedText style={[styles.statusPayValue, { color: '#E74C3C' }]}>${Math.round(totalDebt).toLocaleString()}</ThemedText>
-                  {debtPayoff && (
+                  {debtPayoff && debtPayoff.stuck.length > 0 && (
+                    <ThemedText type="small" style={[styles.statusPayNote, { color: tc.warning }]}>
+                      At your current payments {debtPayoff.stuck.length === 1 ? 'one debt' : `${debtPayoff.stuck.length} debts`} will never be paid off, because interest is higher than the payment. Tap to fix your plan.
+                    </ThemedText>
+                  )}
+                  {debtPayoff && debtPayoff.stuck.length === 0 && (
                     <ThemedText type="small" themeColor="textSecondary" style={styles.statusPayNote}>
                       Debt-free in {fmtMonths(debtPayoff.totalMonths)} (by {fmtPayoffDate(debtPayoff.payoffDate)}) at ${Math.round(debtPayoff.monthlyCost).toLocaleString()}/mo
                     </ThemedText>

@@ -16,9 +16,12 @@ interface Props {
   // every existing call site (none of which passed this before) keeps its
   // current behavior.
   isRetired?: boolean;
+  // GS pay is biweekly on dates set by each agency's payroll office, so there is
+  // no date to count down to: only the size of each check is shown.
+  isCivilian?: boolean;
 }
 
-export function PayDayCountdown({ netPay, isRetired = false }: Props) {
+export function PayDayCountdown({ netPay, isRetired = false, isCivilian = false }: Props) {
   const tc = useThemeColors();
   // Recomputed when the calendar day changes. Memoizing on isRetired alone
   // kept "N days" frozen across midnight while the app stayed open (and
@@ -38,6 +41,24 @@ export function PayDayCountdown({ netPay, isRetired = false }: Props) {
   const isTomorrow = daysAway === 1;
 
   const dateStr = date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+
+  if (isCivilian) {
+    if (netPay <= 0) return null;
+    return (
+      <View style={[styles.container, { backgroundColor: tc.surface }]}>
+        <View style={styles.left}>
+          <ThemedText style={[styles.eyebrow, { color: tc.tactical }]}>PAID EVERY 2 WEEKS</ThemedText>
+          <ThemedText style={[styles.dateStr, { color: tc.textHint }]}>26 paychecks a year</ThemedText>
+        </View>
+        <View style={styles.right}>
+          <ThemedText style={[styles.payLabel, { color: tc.textHint }]}>EST. TAKE-HOME</ThemedText>
+          <ThemedText style={[styles.payAmount, { color: tc.accent }]}>{fmtPay((netPay * 12) / 26)}</ThemedText>
+          <ThemedText style={[styles.payNote, { color: tc.textMuted }]}>per paycheck</ThemedText>
+          <ThemedText style={[styles.payMonthly, { color: tc.textMuted }]}>{fmtPay(netPay)}/mo average</ThemedText>
+        </View>
+      </View>
+    );
+  }
 
   return (
     <View style={[styles.container, { backgroundColor: tc.surface }]}>

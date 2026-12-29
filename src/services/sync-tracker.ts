@@ -26,23 +26,33 @@ export function createSyncTracker(storage: TrackerStorage) {
   // Saved, so closing the app on the question doesn't decide it silently.
   // A restored session never sets it.
   let ask = false;
+  // Collections where the member chose this phone's copy: the next write replaces the cloud copy
+  // instead of merging with it. Saved, so an interrupted upload still finishes that way.
+  let replace: string[] = [];
+  // Read from disk once. A second read could bring back a state older than edits marked since.
+  let loaded = false;
 
-  const persist = () => storage.setItem(STORAGE_KEY, JSON.stringify({ uid, dirty, ask })).catch(() => {});
+  const persist = () => storage.setItem(STORAGE_KEY, JSON.stringify({ uid, dirty, ask, replace })).catch(() => {});
 
   const tracker = {
     async load() {
+      if (loaded) return;
       try {
         const raw = await storage.getItem(STORAGE_KEY);
+        if (loaded) return;
         const saved = raw ? JSON.parse(raw) : null;
         uid = saved?.uid ?? null;
         dirty = saved?.dirty ?? {};
         ask = saved?.ask === true;
+        replace = saved?.replace ?? [];
         counter = Math.max(counter, 0, ...Object.values(dirty));
       } catch {
         uid = null;
         dirty = {};
         ask = false;
+        replace = [];
       }
+      loaded = true;
     },
     async requestChoice() {
       await tracker.load();
@@ -57,9 +67,21 @@ export function createSyncTracker(storage: TrackerStorage) {
     choicePending: (forUid: string) => ask && uid !== forUid,
     isEstablished: (forUid: string) => uid === forUid,
     establish(forUid: string) {
-      if (uid !== forUid) dirty = {};
+      if (uid !== forUid) { dirty = {}; replace = []; }
       uid = forUid;
       ask = false;
+      persist();
+    },
+    uid: () => uid,
+    markReplace(forUid: string, key: string) {
+      if (uid !== forUid) return;
+      if (!replace.includes(key)) replace.push(key);
+      persist();
+    },
+    replaces: (forUid: string, key: string) => uid === forUid && replace.includes(key),
+    clearReplace(key: string) {
+      if (!replace.includes(key)) return;
+      replace = replace.filter((k) => k !== key);
       persist();
     },
     markDirty(forUid: string, key: string) {
@@ -81,8 +103,36 @@ export function createSyncTracker(storage: TrackerStorage) {
       uid = null;
       dirty = {};
       ask = false;
+      replace = [];
       storage.removeItem(STORAGE_KEY).catch(() => {});
     },
   };
   return tracker;
+}
+
+const BASE_KEY = 'mbb_sync_base_';
+
+/** The last cloud copy of each collection this device saw, saved so an offline edit can be merged later. */
+export function createSyncBase(storage: TrackerStorage) {
+  let docs: Record<string, { uid: string; data: unknown }> = {};
+  return {
+    async load(keys: readonly string[]) {
+      await Promise.all(keys.map(async (key) => {
+        if (docs[key]) return;
+        try {
+          const raw = await storage.getItem(BASE_KEY + key);
+          if (raw && !docs[key]) docs[key] = JSON.parse(raw);
+        } catch { /* no base: the merge keeps everything from both sides */ }
+      }));
+    },
+    get: (uid: string, key: string): unknown => (docs[key]?.uid === uid ? docs[key].data : undefined),
+    set(uid: string, key: string, data: unknown) {
+      docs[key] = { uid, data };
+      storage.setItem(BASE_KEY + key, JSON.stringify(docs[key])).catch(() => {});
+    },
+    reset() {
+      Object.keys(docs).forEach((key) => { storage.removeItem(BASE_KEY + key).catch(() => {}); });
+      docs = {};
+    },
+  };
 }

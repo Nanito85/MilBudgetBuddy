@@ -104,7 +104,7 @@ export default function PayChartScreen() {
 
         <SourceBanner
           sources={[
-            { label: 'DFAS FY2026 Military Pay Tables — effective January 1, 2026', confidence: 'official', year: 2026, url: 'https://www.dfas.mil/MilitaryMembers/payentitlements/Pay-Tables/' },
+            { label: `DFAS ${BASIC_PAY_DATA_YEAR} Military Pay Tables — effective January 1, ${BASIC_PAY_DATA_YEAR}`, confidence: 'official', year: BASIC_PAY_DATA_YEAR, url: 'https://www.dfas.mil/MilitaryMembers/payentitlements/Pay-Tables/' },
           ]}
           disclaimer="These are gross base pay amounts before taxes and deductions. BAS, BAH, and special pays are not included."
         />

@@ -23,6 +23,8 @@ import { NumberStepper } from '@/features/retirement/components/NumberStepper';
 import { useThemeColors } from '@/hooks/use-theme';
 import { useUserStore } from '@/store/user.store';
 import { LESLineItem, SPECIAL_PAY_LABELS, SPECIAL_PAY_RANGES, SpecialPayType } from '@/types/user.types';
+import { parseAmount } from '@/utils/parseAmount';
+import { LIMITS_YEAR, TSP_ELECTIVE_LIMIT, usd } from '@/data/annual-limits';
 
 // The single "Edit Pay" screen, used from both HOME > PAY STATEMENT > EDIT
 // and SETTINGS > EDIT PAY — previously these were two different modals
@@ -315,14 +317,10 @@ export function EditPayModal({ visible, onClose }: { visible: boolean; onClose: 
     }
   }
 
-  function parseAmount(raw: string): number {
-    return parseFloat(raw.replace(',', '.').trim());
-  }
-
   const save = () => {
     Keyboard.dismiss();
     // "2,277" must read as 2277 (parseFloat stops at the comma and gave 2).
-    const num = (v: string) => parseFloat(v.replace(/,/g, '').trim());
+    const num = parseAmount;
     const bp  = num(basePayStr);
     const bah = num(bahStr);
     const bas = num(basStr);
@@ -342,7 +340,7 @@ export function EditPayModal({ visible, onClose }: { visible: boolean; onClose: 
       rothTspPct: rothTsp,
       hasDentalFamily: dental,
       sglOptOut: sgl,
-      spouseMonthlyIncome: parseFloat(spouseAmt) || 0,
+      spouseMonthlyIncome: parseAmount(spouseAmt) || 0,
       basePayOverride, bahOverride, basOverride,
     });
     // setPayDetails already preserves extraIncome/extraDeductions untouched,
@@ -374,7 +372,7 @@ export function EditPayModal({ visible, onClose }: { visible: boolean; onClose: 
   }
 
   const handleAddSpecialPay = () => {
-    const amount = parseFloat(payAmountInput);
+    const amount = parseAmount(payAmountInput);
     if (isNaN(amount) || amount <= 0) return;
     addSpecialPay(selectedPayType, amount);
     setPayAmountInput('');
@@ -516,7 +514,7 @@ export function EditPayModal({ visible, onClose }: { visible: boolean; onClose: 
                 <NumberStepper label="Traditional TSP" value={tsp} min={0} max={100} onChange={setTsp} unit="%" />
                 <NumberStepper label="Roth TSP" value={rothTsp} min={0} max={100} onChange={setRothTsp} unit="%" />
                 <ThemedText style={[editStyles.fieldHint, { color: tc.textMuted }]}>
-                  Total TSP: {tsp + rothTsp}% of {isCivilianOnly || (isRetired && alsoGsCivilian) ? 'GS salary' : 'base pay'}. Combined cannot exceed IRS annual limit ($24,500 for FY2026).
+                  Total TSP: {tsp + rothTsp}% of {isCivilianOnly || (isRetired && alsoGsCivilian) ? 'GS salary' : 'base pay'}. The most you can put in for {LIMITS_YEAR} is {usd(TSP_ELECTIVE_LIMIT)} (more from age 50), so your estimate stops there.
                 </ThemedText>
               </>
             )}

@@ -1,7 +1,7 @@
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 
-import { adjustedPayDay } from '@/features/home/utils/payScheduleCalc';
+import { adjustedPayDay, type PayReminderKind } from '@/features/home/utils/payScheduleCalc';
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
@@ -61,6 +61,15 @@ export async function scheduleWeeklyTip(hour = 8, minute = 0): Promise<void> {
   } catch {}
 }
 
+/** Launch-time refresh: never prompts, so it does nothing until this phone has permission. */
+export async function refreshWeeklyTip(hour: number, minute: number): Promise<void> {
+  if (Platform.OS === 'web') return;
+  try {
+    const p = await Notifications.getPermissionsAsync() as any;
+    if (p.granted ?? p.status === 'granted') await scheduleWeeklyTip(hour, minute);
+  } catch {}
+}
+
 export async function cancelWeeklyTip(): Promise<void> {
   if (Platform.OS === 'web') return;
   await cancelByIdentifier(CHANNEL_TIP);
@@ -73,7 +82,7 @@ export async function cancelWeeklyTip(): Promise<void> {
  * sent at 18:00 the evening before each pay day.
  * Uses a unique identifier per date so they coexist with the daily tip.
  */
-export async function schedulePayDayReminders(netPay?: number, isRetired?: boolean): Promise<void> {
+export async function schedulePayDayReminders(kind: PayReminderKind): Promise<void> {
   if (Platform.OS === 'web') return;
   try {
     // Cancel any previously scheduled pay day notifications
@@ -84,10 +93,12 @@ export async function schedulePayDayReminders(netPay?: number, isRetired?: boole
       }
     }
 
+    // Drill pay and GS pay don't come on the 1st and 15th, so there is no date to remind about.
+    if (kind === 'none') return;
+    const isRetired = kind === 'retired';
+
     const today = new Date();
-    const payBody = netPay && netPay > 0
-      ? `Est. take-home: $${Math.round(netPay).toLocaleString()}. Check your LES in myPay.`
-      : 'Check your LES in myPay to confirm your deposit.';
+    const payBody = 'Check your LES in myPay to confirm your deposit.';
 
     // Schedule reminders for next 6 months
     for (let m = 0; m < 6; m++) {

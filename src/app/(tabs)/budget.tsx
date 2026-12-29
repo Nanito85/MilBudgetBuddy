@@ -125,8 +125,10 @@ function CategoryRow({ cat, netPay }: { cat: BudgetCategory; netPay: number }) {
       : null;
 
   const commitAmount = () => {
-    const n = parseFloat(amountVal);
-    updateCategory(cat.id, isNaN(n) ? 0 : Math.max(0, n));
+    const n = amountVal.trim() ? parseAmount(amountVal) : 0;
+    // Not a number: put the saved amount back rather than wipe it to $0.
+    if (isNaN(n)) setAmountVal(cat.monthlyBudget > 0 ? String(cat.monthlyBudget) : '');
+    else updateCategory(cat.id, n);
     setEditingAmount(false);
   };
 
@@ -790,7 +792,7 @@ function AmountModal({
   const [val, setVal] = useState('');
 
   const handleSubmit = () => {
-    const n = parseFloat(val);
+    const n = parseAmount(val);
     if (isNaN(n) || n <= 0) {
       Alert.alert('Invalid', 'Enter a positive dollar amount.');
       return;
@@ -845,7 +847,7 @@ function AddGoalModal({
 
   const submit = () => {
     const trimmed = name.trim();
-    const n = parseFloat(target);
+    const n = parseAmount(target);
     if (!trimmed) {
       Alert.alert('Missing Name', 'Give your goal a name.');
       return;

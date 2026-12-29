@@ -15,7 +15,7 @@ import { create } from 'zustand';
 
 import { trackSignup } from '@/services/analytics';
 import { auth } from '@/services/firebase';
-import { deleteCloudData, pushToCloudStrict, stopSync, syncTracker } from '@/services/firestore-sync';
+import { deleteCloudData, pushToCloudStrict, startSync, stopSync, syncTracker } from '@/services/firestore-sync';
 import { resetAllLocalData } from '@/services/reset-local-data';
 
 const API_BASE = process.env.EXPO_PUBLIC_API_BASE_URL ?? 'http://localhost:3000';
@@ -71,6 +71,9 @@ export const useAuthStore = create<AuthState>((set) => ({
       // plain createUserWithEmailAndPassword here would silently orphan
       // that purchase on the old anonymous uid, exactly the "lost my
       // purchase after signing up" failure this whole flow exists to avoid.
+      // The app opens before the saved session is restored: wait for it, or a
+      // purchase made anonymously would be left behind on the old session.
+      await auth.authStateReady();
       if (auth.currentUser?.isAnonymous) {
         await linkWithCredential(auth.currentUser, EmailAuthProvider.credential(email, password));
         // linkWithCredential is a known gap in the Firebase JS SDK:
@@ -174,8 +177,14 @@ export const useAuthStore = create<AuthState>((set) => ({
     }
     // Fallback: delete synced Firestore data first — once the auth user is
     // gone, security rules would no longer allow this client to touch it.
-    await deleteCloudData(current.uid);
-    await deleteUser(current);
+    try {
+      await deleteCloudData(current.uid);
+      await deleteUser(current);
+    } catch (e) {
+      // Still signed in, so keep syncing (it used to stay off until a restart).
+      if (syncTracker.isEstablished(current.uid)) startSync(current.uid);
+      throw e;
+    }
     set({ user: null });
   },
 
@@ -207,6 +216,7 @@ export const useAuthStore = create<AuthState>((set) => ({
   clearError: () => set({ error: null }),
 
   ensureSignedIn: async () => {
+    await auth.authStateReady(); // or a second session could replace the saved one
     if (auth.currentUser) return auth.currentUser;
     const cred = await signInAnonymously(auth);
     // onAuthStateChanged (init(), above) will also fire and set this, but

@@ -13,12 +13,12 @@
 import { linkify } from '@/utils/linkify';
 import { parseAmount } from '@/utils/parseAmount';
 import { getGSPay, GS_PAY_CAP } from '@/data/gs-pay-rates';
-import { adjustedPayDay, getPayDayInfo } from '@/features/home/utils/payScheduleCalc';
+import { adjustedPayDay, getPayDayInfo, payReminderKind } from '@/features/home/utils/payScheduleCalc';
 import { calcLES, fersContributionRate, getDrillPay, retiredPayMultiplier } from '@/features/home/utils/lesCalc';
 import { calcRetirement } from '@/features/retirement/utils/retirementCalc';
 import { calcTspProjection } from '@/features/tsp/utils/tspCalc';
 import { estimateAnnualFedTax, ficaMonthly } from '@/data/federal-tax';
-import { getApproxInstallationForZip } from '@/data/installations';
+import { getApproxInstallationForZip, getInstallationById, INSTALLATIONS } from '@/data/installations';
 import { calcDITY } from '@/features/dity/utils/dityCalc';
 import { calcLeave } from '@/features/leave/utils/leaveCalc';
 import { calcGiBill } from '@/features/gi-bill/utils/giBillCalc';
@@ -26,13 +26,13 @@ import { calcPayoff } from '@/features/debt/utils/debtCalc';
 import { localISODate, monthKeyLabel } from '@/utils/formatDate';
 import { getBasicPay, getHigh3Average, getHigh3AverageDetailed } from '@/data/basic-pay-rates';
 import { combinedRating, monthlyCompensationDetailed, monthlyCompensation } from '@/features/va/utils/vaDisabilityCalc';
-import { getInstallationById } from '@/data/installations';
 import { getOhaAreaForInstallation, getOhaRate } from '@/data/oha-rates';
 import { getOconusCola } from '@/data/oconus-cola';
 import { getDeploymentLocation } from '@/data/deployment-locations';
-import { findBahKeyApprox, getBahRate } from '@/data/bah-rates';
+import { bahYearOn, findBahKeyApprox, findBahRateApprox, getBahRate, getHigherPriorBah, giBillBahDate, hasBahData } from '@/data/bah-rates';
+import { formatDiff, getStationPerDiem } from '@/features/pcs/utils/pcsCalc';
+import { TSP_ELECTIVE_LIMIT } from '@/data/annual-limits';
 import { getRetiredPayHistory } from '@/data/pay-history';
-import { getStationPerDiem } from '@/features/pcs/utils/pcsCalc';
 import { lookupNonForeignOconus } from '@/data/nonforeign-oconus-rates';
 import { calcCzteExcludedBasicPay } from '@/features/deployment/utils/deploymentCalc';
 import {
@@ -48,6 +48,20 @@ import {
 
 let pass = 0;
 let fail = 0;
+
+// TEST_DATE=2027-01-15 runs everything as if on that day, so rates that switch by date are tested
+// on both sides of the switch.
+if (process.env.TEST_DATE) {
+  const RealDate = Date;
+  const fixed = new RealDate(`${process.env.TEST_DATE}T12:00:00`).getTime();
+  globalThis.Date = class extends RealDate {
+    constructor(...args: any[]) { if (args.length) super(...(args as [any])); else super(fixed); }
+    static now() { return fixed; }
+  } as DateConstructor;
+  console.log(`(running as if on ${process.env.TEST_DATE})`);
+}
+const DEC_2026 = new Date(2026, 11, 31);
+const JAN_2027 = new Date(2027, 0, 1);
 
 function assertEqual(actual: unknown, expected: unknown, label: string) {
   const ok = typeof actual === 'number' && typeof expected === 'number'
@@ -181,7 +195,7 @@ console.log('\n[FedTax] Credits, HOH, pre-tax TSP, special pays');
   assertEqual(roth.fedTax, noTsp.fedTax, 'Roth TSP does not lower federal tax (after-tax)');
 
   const flight = calcLES({ ...single, specialPaysTotal: 400 });
-  assertEqual(flight.fica - noTsp.fica, 400 * 0.0765, 'Special pays are subject to FICA');
+  assertEqual(flight.fica, noTsp.fica, 'Special pays are not FICA wages (DoD FMR 7A Ch. 45: basic pay and drill pay only)');
   assertTrue(flight.fedTax > noTsp.fedTax, 'Special pays are subject to federal income tax');
 
   const hfpDeployed = calcLES({ ...single, specialPaysTotal: 225, hostileFireTotal: 225, isDeployed: true, deploymentLocationId: 'iraq' });
@@ -865,16 +879,16 @@ assertEqual(getBasicPay('O8', 22), 18999, 'O-8 over 22 years is the $18,999 cap'
     ['11096', 'NY218 Long Island', 4425],
   ];
   for (const [zip, label, e5Dep] of cases) {
-    assertEqual(findBahKeyApprox(zip)?.exact, true, `BAH: ${label} ZIP ${zip} is an exact match`);
-    assertEqual(getBahRate(zip, 'E5', true), e5Dep, `BAH: ${label} E-5 with dependents is the official rate`);
+    assertEqual(findBahKeyApprox(zip, DEC_2026)?.exact, true, `BAH: ${label} ZIP ${zip} is an exact match`);
+    assertEqual(getBahRate(zip, 'E5', true, DEC_2026), e5Dep, `BAH: ${label} E-5 with dependents is the official rate`);
   }
 }
 
 // ── Any ZIP DoD lists resolves to its own MHA or county cost group (ZZ###) ──
 {
   assertEqual(findBahKeyApprox('59001')?.exact, true, 'BAH: a rural ZIP outside every named MHA is an exact county-cost-group match');
-  assertEqual(getBahRate('59001', 'E5', true), 1890, 'BAH: county cost group ZZ790 E-5 with dependents is the official rate');
-  assertEqual(getBahRate('59001', 'E5', false), 1542, 'BAH: county cost group ZZ790 E-5 without dependents is the official rate');
+  assertEqual(getBahRate('59001', 'E5', true, DEC_2026), 1890, 'BAH: county cost group ZZ790 E-5 with dependents is the official rate');
+  assertEqual(getBahRate('59001', 'E5', false, DEC_2026), 1542, 'BAH: county cost group ZZ790 E-5 without dependents is the official rate');
   assertEqual(getBahRate('22314', 'E5', true), getBahRate('22202', 'E5', true), 'BAH: a ZIP that is not a table key resolves to its MHA (Alexandria matches Arlington area)');
 }
 
@@ -916,6 +930,66 @@ assertEqual(getBasicPay('O8', 22), 18999, 'O-8 over 22 years is the $18,999 cap'
   assertEqual(urls('Visit va.gov/health-care/apply, or call 800-827-1000.'), 'https://va.gov/health-care/apply tel:8008271000', 'Links: address and phone, punctuation left out');
   assertEqual(urls('Mail name@army.mil e.g. 10-30 days'), '', 'Links: ignores email and plain numbers');
   assertEqual(linkify('See tsp.gov.').map((p) => p.text).join(''), 'See tsp.gov.', 'Links: text is unchanged');
+}
+
+// ── 2027 BAH and the date switch (values read from DoD's bahw_27.txt / bahwo_27.txt) ──
+{
+  assertEqual(bahYearOn(DEC_2026), 2026, 'BAH: December 31 still uses 2026 rates');
+  assertEqual(bahYearOn(JAN_2027), 2027, 'BAH: January 1 switches to 2027 rates');
+  // San Diego CA038
+  assertEqual(getBahRate('92145', 'E5', true, JAN_2027), 3945, 'BAH 2027: San Diego E-5 with dependents');
+  assertEqual(getBahRate('92145', 'E5', false, JAN_2027), 3087, 'BAH 2027: San Diego E-5 without dependents');
+  assertEqual(getBahRate('92145', 'O1', true, JAN_2027), 4011, 'BAH 2027: San Diego O-1');
+  assertEqual(getBahRate('92145', 'O1E', true, JAN_2027), 4467, 'BAH 2027: O-1E has its own, higher rate');
+  assertEqual(getBahRate('92145', 'O3E', false, JAN_2027), 4431, 'BAH 2027: O-3E without dependents');
+  assertEqual(getBahRate('92145', 'O10', false, JAN_2027), 4563, 'BAH 2027: last column');
+  assertEqual(getBahRate('22202', 'E7', true, JAN_2027), 3972, 'BAH 2027: Washington DC area E-7');
+  assertEqual(getBahRate('99801', 'E1', false, JAN_2027), 2046, 'BAH 2027: Juneau E-1');
+  assertTrue(INSTALLATIONS.every((i) => !i.mhaZip || !hasBahData(i.mhaZip, DEC_2026) || hasBahData(i.mhaZip, JAN_2027)), 'BAH 2027: every station with a 2026 rate has a 2027 rate');
+  assertTrue(findBahKeyApprox('77352', JAN_2027)?.exact === true, 'BAH 2027: a ZIP new to the 2027 list is exact');
+  assertEqual(giBillBahDate(new Date(2027, 6, 31)).getFullYear(), 2026, 'GI Bill: July 31, 2027 still uses 2026 BAH');
+  assertEqual(giBillBahDate(new Date(2027, 7, 1)).getFullYear(), 2027, 'GI Bill: August 1, 2027 moves to 2027 BAH');
+  assertEqual(findBahRateApprox('92145', 'E5', true, giBillBahDate(JAN_2027))?.rate, getBahRate('92145', 'E5', true, DEC_2026)!, 'GI Bill: January uses the 2026 rate');
+  const zips = INSTALLATIONS.map((i) => i.mhaZip).filter((z): z is string => !!z);
+  const dropped = zips.find((z) => (getBahRate(z, 'E5', true, JAN_2027) ?? 0) < (getBahRate(z, 'E5', true, DEC_2026) ?? 0));
+  const rose = zips.find((z) => (getBahRate(z, 'E5', true, JAN_2027) ?? 0) > (getBahRate(z, 'E5', true, DEC_2026) ?? 0));
+  assertEqual(getHigherPriorBah(dropped!, 'E5', true, JAN_2027), getBahRate(dropped!, 'E5', true, DEC_2026), 'Rate protection: a drop reports last year\'s rate');
+  assertEqual(getHigherPriorBah(rose!, 'E5', true, JAN_2027), null, 'Rate protection: nothing when the rate rose');
+  assertEqual(getHigherPriorBah(dropped!, 'E5', true, DEC_2026), null, 'Rate protection: nothing before January 1');
+}
+
+// ── Review fixes 2026-12-29 ──
+{
+  const base = { payGrade: 'E5', yos: 6, mhaZip: undefined, hasSpouse: false, housingStatus: 'barracks' as const, specialPaysTotal: 0, tspContribPct: 0, hasDentalFamily: false, sglOptOut: false };
+  const orders = calcLES({ ...base, serviceStatus: 'reserve', reserveOnOrders: true, vaDisabilityPercent: 70 });
+  const active = calcLES({ ...base, serviceStatus: 'active', vaDisabilityPercent: 70 });
+  assertEqual(orders.vaDisability, 0, 'VA pay is not added for a reservist on orders');
+  assertEqual(orders.netPay, active.netPay, 'A reservist on orders takes home the same as active duty');
+  assertEqual(calcLES({ ...base, serviceStatus: 'reserve', isDeployed: true, deploymentLocationId: 'iraq', vaDisabilityPercent: 70 }).vaDisability, 0, 'VA pay is not added while deployed');
+  assertTrue(calcLES({ ...base, serviceStatus: 'reserve', vaDisabilityPercent: 70 }).vaDisability > 0, 'A drilling reservist still shows VA pay');
+
+  const o5 = { ...base, payGrade: 'O5', yos: 20, serviceStatus: 'active' as const };
+  const capped = calcLES({ ...o5, tspContribPct: 30, rothTspPct: 10 });
+  assertEqual(capped.tsp * 12, TSP_ELECTIVE_LIMIT, 'TSP stops at the yearly limit');
+  assertEqual(capped.traditionalTsp / capped.rothTsp, 3, 'The limit keeps the traditional/Roth split');
+  assertTrue(capped.tspCapped && !calcLES({ ...o5, tspContribPct: 5 }).tspCapped, 'The limit is only flagged when reached');
+
+  const state = (stateResidence: string, tspContribPct: number) => calcLES({ ...o5, stateResidence, tspContribPct }).stateTax;
+  assertTrue(state('VA', 10) < state('VA', 0), 'Traditional TSP lowers state tax');
+  assertEqual(state('PA', 10), state('PA', 0), 'Pennsylvania taxes TSP contributions');
+
+  const cola = INSTALLATIONS.map((i) => calcLES({ ...base, housingStatus: 'on_base_family_housing', serviceStatus: 'active', mhaZip: i.mhaZip, dutyStationId: i.id }))
+    .find((l) => l.colaTaxable);
+  const noCola = calcLES({ ...base, housingStatus: 'on_base_family_housing', serviceStatus: 'active' });
+  assertTrue(!!cola && cola.fedTax > noCola.fedTax && Math.abs(cola.fica - noCola.fica) < 0.01, 'Stateside COLA is taxed as income but not for FICA');
+
+  assertEqual(formatDiff(-300), '-$300', 'PCS: a BAH cut shows a minus sign');
+  assertEqual(formatDiff(300), '+$300', 'PCS: a raise shows a plus sign');
+  assertEqual(parseAmount('1,200'), 1200, 'Amount: 1,200 is twelve hundred');
+  assertEqual(parseAmount('12,50'), 12.5, 'Amount: a decimal comma works');
+  assertEqual(parseAmount('1,234,567.89'), 1234567.89, 'Amount: several commas');
+  assertTrue(isNaN(parseAmount('abc')) && isNaN(parseAmount('')), 'Amount: text and blank are rejected');
+  assertEqual([payReminderKind('active'), payReminderKind('retired'), payReminderKind('civilian'), payReminderKind('reserve'), payReminderKind('reserve', true)].join(), 'active,retired,none,none,active', 'Payday reminders by status');
 }
 
 // ── Summary ────────────────────────────────────────────────────────────────────

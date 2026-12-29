@@ -23,6 +23,7 @@ import { NumberStepper } from '@/features/retirement/components/NumberStepper';
 import { BottomTabInset, Brand, Spacing } from '@/constants/theme';
 import { useThemeColors } from '@/hooks/use-theme';
 import { useUserStore } from '@/store/user.store';
+import { parseAmount } from '@/utils/parseAmount';
 
 export default function TLECalculatorScreen() {
   const router = useRouter();
@@ -40,7 +41,7 @@ export default function TLECalculatorScreen() {
 
   const maxDays = mode === 'tle' ? TLE_MAX_DAYS : TLA_MAX_DAYS;
 
-  const parsedCustomRate = parseFloat(customRateText);
+  const parsedCustomRate = parseAmount(customRateText);
   const customRateInvalid = useCustomRate
     && customRateText.trim().length > 0
     && (Number.isNaN(parsedCustomRate) || parsedCustomRate <= 0);

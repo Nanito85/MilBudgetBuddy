@@ -7,7 +7,7 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Brand, Spacing } from '@/constants/theme';
 import { PAY_GRADES, PayGrade } from '@/data/bah-rates';
-import { getBasicPay } from '@/data/basic-pay-rates';
+import { getBasicPay, BASIC_PAY_DATA_YEAR } from '@/data/basic-pay-rates';
 import { GradePicker } from '@/features/pcs/components/GradePicker';
 import { NumberStepper } from '@/features/retirement/components/NumberStepper';
 import { useThemeColors } from '@/hooks/use-theme';
@@ -92,7 +92,7 @@ export default function PromotionCalculatorScreen() {
         showsVerticalScrollIndicator={false}>
 
         <View style={s.sourceBar}>
-          <ThemedText style={[s.sourceText, { color: tc.success }]}>🟢 FY2026 DFAS Official Rates · militarypay.defense.gov</ThemedText>
+          <ThemedText style={[s.sourceText, { color: tc.success }]}>🟢 {BASIC_PAY_DATA_YEAR} DFAS Official Rates · militarypay.defense.gov</ThemedText>
         </View>
 
         {/* Current Grade */}

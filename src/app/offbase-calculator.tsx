@@ -7,7 +7,7 @@ import { TypedValue } from '@/components/TypedValue';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Brand, Spacing } from '@/constants/theme';
-import { getBahRate, getPartialBah, hasBahData, PayGrade } from '@/data/bah-rates';
+import { bahYearOn, getBahRate, getPartialBah, hasBahData, PayGrade } from '@/data/bah-rates';
 import { Installation, getInstallationByZip, searchInstallations } from '@/data/installations';
 import { useThemeColors } from '@/hooks/use-theme';
 import { useUserStore } from '@/store/user.store';
@@ -334,7 +334,7 @@ export default function OffbaseCalculatorScreen() {
 
         <ThemedView type="backgroundElement" style={styles.disclaimer}>
           <ThemedText style={[styles.disclaimerText, { color: tc.textMuted }]}>
-            BAH rates are FY2026 DoD figures. Actual BAH eligibility is determined by your command and official orders. This tool is for planning purposes only.
+            BAH rates are {bahYearOn()} DoD figures. Actual BAH eligibility is determined by your command and official orders. This tool is for planning purposes only.
           </ThemedText>
         </ThemedView>
 

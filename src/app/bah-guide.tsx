@@ -16,7 +16,7 @@ import { BranchRegNote } from '@/components/BranchRegNote';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Brand, Spacing } from '@/constants/theme';
-import { getBahRate, getPartialBah, hasBahData, PayGrade } from '@/data/bah-rates';
+import { bahYearOn, getBahRate, getHigherPriorBah, getPartialBah, hasBahData, PayGrade } from '@/data/bah-rates';
 import { Installation, getInstallationByZip, searchInstallations } from '@/data/installations';
 import { OhaLocation, searchOhaLocations } from '@/data/oha-locations';
 import { getOhaLocationRates, getOhaRate, getOhaTotalCeiling, isOhaDataStale, OHA_DATA_QUARTER } from '@/data/oha-rates';
@@ -424,6 +424,7 @@ export default function BahGuideScreen() {
     () => (zip ? getBahRate(zip, grade, depStatus === 'with') ?? 0 : null),
     [zip, grade, depStatus],
   );
+  const protectedRate = zip ? getHigherPriorBah(zip, grade, depStatus === 'with') : null;
 
   function handleSelectMha(inst: Installation) {
     setZip(inst.mhaZip);
@@ -491,7 +492,7 @@ export default function BahGuideScreen() {
                 <ThemedText style={[styles.heroEyebrow, { color: tc.primaryText }]}>BASIC ALLOWANCE FOR HOUSING</ThemedText>
                 <ThemedText style={[styles.heroTitle, { color: tc.textPrimary }]}>BAH Eligibility & Rates</ThemedText>
                 <ThemedText style={[styles.heroBody, { color: tc.textHint }]}>
-                  FY2026 rates. Find your monthly housing allowance by duty station — then learn how to maximize it.
+                  {bahYearOn()} rates. Find your monthly housing allowance by duty station — then learn how to maximize it.
                 </ThemedText>
               </ThemedView>
 
@@ -550,7 +551,7 @@ export default function BahGuideScreen() {
               {/* Your personal rate */}
               {eligibility.eligible && zip && bahRate !== null && (
                 <ThemedView type="backgroundElement" style={styles.card}>
-                  <ThemedText style={[styles.cardLabel, { color: tc.tactical }]}>YOUR FY2026 BAH RATE</ThemedText>
+                  <ThemedText style={[styles.cardLabel, { color: tc.tactical }]}>YOUR {bahYearOn()} BAH RATE</ThemedText>
                   <View style={styles.rateHero}>
                     <ThemedText style={[styles.rateHeroLabel, { color: tc.textHint }]}>
                       {grade} · {depStatus === 'with' ? 'With Dependents' : 'No Dependents'} · {selectedInstallation?.name}
@@ -558,6 +559,12 @@ export default function BahGuideScreen() {
                     <ThemedText style={[styles.rateHeroValue, { color: tc.accent }]}>${bahRate.toLocaleString()}</ThemedText>
                     <ThemedText style={[styles.rateHeroSub, { color: tc.textHint }]}>per month · non-taxable</ThemedText>
                   </View>
+                  {protectedRate !== null && (
+                    <ThemedText style={[styles.cardHint, { color: tc.textSecondary }]}>
+                      This rate went down from ${protectedRate.toLocaleString()} last year. If you were already here and your
+                      grade and dependents have not changed, you keep ${protectedRate.toLocaleString()} (rate protection).
+                    </ThemedText>
+                  )}
                 </ThemedView>
               )}
 
@@ -565,7 +572,7 @@ export default function BahGuideScreen() {
               {zip && (
                 <ThemedView type="backgroundElement" style={styles.card}>
                   <ThemedText style={[styles.cardLabel, { color: tc.tactical }]}>
-                    FY2026 FULL RATE TABLE — {selectedInstallation?.name ?? zip}
+                    {bahYearOn()} FULL RATE TABLE — {selectedInstallation?.name ?? zip}
                   </ThemedText>
                   <ThemedText style={[styles.cardHint, { color: tc.textHint }]}>All grades — monthly non-taxable amount.</ThemedText>
                   <FullRateTable zip={zip} />
@@ -622,7 +629,7 @@ export default function BahGuideScreen() {
 
               <ThemedView type="backgroundElement" style={styles.disclaimer}>
                 <ThemedText style={[styles.disclaimerText, { color: tc.textMuted }]}>
-                  Rates are FY2026 DoD BAH tables (effective Jan 1, 2026), sourced from the official DoD BAH data file. Actual entitlement is determined by official orders and your installation housing office. O8–O10 rates are capped at the O7 rate per DoD policy. Verify at militarypay.defense.gov.
+                  Rates are {bahYearOn()} DoD BAH tables (effective Jan 1, {bahYearOn()}), sourced from the official DoD BAH data file. Actual entitlement is determined by official orders and your installation housing office. O8–O10 rates are capped at the O7 rate per DoD policy. Verify at militarypay.defense.gov.
                 </ThemedText>
               </ThemedView>
             </>
