@@ -2,7 +2,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 
 import { PayGrade } from '@/data/bah-rates';
-import { FinancialGoal, GuardDutyStatus, HousingStatus, LESOverrides, MilitaryBranch, ProSource, RankVariant, ReserveComponent, ServiceStatus, SpecialPay, SpecialPayType, UserPreferences } from '@/types/user.types';
+import { currentYos, isoDay } from '@/utils/serviceYears';
+import { FinancialGoal, FsgliChoice, GuardDutyStatus, HousingStatus, LESOverrides, MilitaryBranch, ProSource, RankVariant, ReserveComponent, ServiceStatus, SpecialPay, SpecialPayType, UserPreferences } from '@/types/user.types';
 
 const STORAGE_KEY = 'mbb_user_prefs';
 
@@ -41,6 +42,7 @@ const DEFAULTS: UserPreferences = {
   lastName: undefined,
   nickname: undefined,
   yos: 0,
+  yosAsOf: undefined,
   mhaZip: undefined,
   installationName: undefined,
   dutyStationId: undefined,
@@ -72,6 +74,7 @@ const DEFAULTS: UserPreferences = {
   rothTspPct: 0,
   hasDentalFamily: false,
   sglOptOut: false,
+  fsgliChoice: undefined,
   stateResidence: undefined,
   quickAccessIds: ['budget', 'debt', 'credit', 'retirement'],
   greetingStyle: 'rank',
@@ -107,7 +110,7 @@ interface UserState extends UserPreferences {
   setLocationFamily: (mhaZip: string, hasSpouse: boolean, numChildren: number, housingStatus: HousingStatus, installationName?: string, dutyStationId?: string) => void;
   setPersonalDetails: (params: { payGrade: PayGrade; lastName: string; nickname: string; yos: number; mhaZip: string; installationName: string; dutyStationId?: string; hasSpouse: boolean; numChildren: number; housingStatus: HousingStatus; stateResidence: string; dateOfEnlistment: string; dateOfRank: string; rankVariant: RankVariant }) => void;
   updateProfile: (update: Partial<UserPreferences>) => void;
-  setPayDetails: (params: { tspContribPct: number; rothTspPct: number; hasDentalFamily: boolean; sglOptOut: boolean; spouseMonthlyIncome: number; bahOverride?: number; basOverride?: number; basePayOverride?: number }) => void;
+  setPayDetails: (params: { tspContribPct: number; rothTspPct: number; hasDentalFamily: boolean; sglOptOut: boolean; fsgliChoice?: FsgliChoice; spouseMonthlyIncome: number; bahOverride?: number; basOverride?: number; basePayOverride?: number }) => void;
   setStateResidence: (stateCode: string) => void;
   addSpecialPay: (type: SpecialPayType, monthlyAmount: number, customLabel?: string) => void;
   removeSpecialPay: (id: string) => void;
@@ -143,6 +146,7 @@ function snapshot(get: () => UserState): UserPreferences {
     lastName: s.lastName,
     nickname: s.nickname,
     yos: s.yos,
+    yosAsOf: s.yosAsOf,
     mhaZip: s.mhaZip,
     installationName: s.installationName,
     dutyStationId: s.dutyStationId,
@@ -166,6 +170,7 @@ function snapshot(get: () => UserState): UserPreferences {
     rothTspPct: s.rothTspPct,
     hasDentalFamily: s.hasDentalFamily,
     sglOptOut: s.sglOptOut,
+    fsgliChoice: s.fsgliChoice,
     stateResidence: s.stateResidence,
     quickAccessIds: s.quickAccessIds,
     greetingStyle: s.greetingStyle,
@@ -207,6 +212,20 @@ export const useUserStore = create<UserState>((set, get) => ({
       if (!prefs.installedAt) patch.installedAt = new Date().toISOString();
       const renamed = currentPostName(prefs.installationName);
       if (renamed) patch.installationName = renamed;
+      // Years of service advance with the calendar (see utils/serviceYears.ts).
+      // A profile saved before yosAsOf existed starts counting from today.
+      if (prefs.onboarded) {
+        const today = new Date();
+        if (!prefs.yosAsOf) {
+          patch.yosAsOf = isoDay(today);
+        } else {
+          const yos = currentYos(prefs.yos ?? 0, prefs.dateOfEnlistment, prefs.yosAsOf, prefs.serviceStatus, today);
+          if (yos !== (prefs.yos ?? 0)) {
+            patch.yos = yos;
+            patch.yosAsOf = isoDay(today);
+          }
+        }
+      }
 
       // The cloud profile landed while disk was being read (see applyRemote).
       // It's newer, so keep it — but Pro/install fields are device-side or
@@ -291,8 +310,9 @@ export const useUserStore = create<UserState>((set, get) => ({
   },
 
   setServiceInfo: (payGrade, lastName, nickname, yos, dateOfEnlistment, dateOfRank) => {
-    set({ payGrade, lastName, nickname, yos, rankVariant: 'default', dateOfEnlistment, dateOfRank });
-    save({ ...snapshot(get), payGrade, lastName, nickname, yos, rankVariant: 'default', dateOfEnlistment, dateOfRank });
+    const yosAsOf = isoDay(new Date());
+    set({ payGrade, lastName, nickname, yos, yosAsOf, rankVariant: 'default', dateOfEnlistment, dateOfRank });
+    save({ ...snapshot(get), payGrade, lastName, nickname, yos, yosAsOf, rankVariant: 'default', dateOfEnlistment, dateOfRank });
   },
 
   setGSInfo: (gsGrade, gsStep, lastName, nickname, dateOfEnlistment, gsLocalityKey) => {
@@ -428,7 +448,7 @@ export const useUserStore = create<UserState>((set, get) => ({
   },
 
   setPersonalDetails: ({ payGrade, lastName, nickname, yos, mhaZip, installationName, dutyStationId, hasSpouse, numChildren, housingStatus, stateResidence, dateOfEnlistment, dateOfRank, rankVariant }) => {
-    const update = { payGrade, lastName, nickname, yos, mhaZip, installationName, dutyStationId, hasSpouse, numChildren, housingStatus, stateResidence, dateOfEnlistment, dateOfRank, rankVariant };
+    const update = { payGrade, lastName, nickname, yos, yosAsOf: isoDay(new Date()), mhaZip, installationName, dutyStationId, hasSpouse, numChildren, housingStatus, stateResidence, dateOfEnlistment, dateOfRank, rankVariant };
     set(update);
     save({ ...snapshot(get), ...update });
   },
@@ -436,14 +456,15 @@ export const useUserStore = create<UserState>((set, get) => ({
   // Applies several profile fields as one set() and one AsyncStorage write,
   // instead of one of each per individual setter.
   updateProfile: (update) => {
+    if ('yos' in update && !('yosAsOf' in update)) update = { ...update, yosAsOf: isoDay(new Date()) };
     set(update);
     save({ ...snapshot(get), ...update });
   },
 
-  setPayDetails: ({ tspContribPct, rothTspPct, hasDentalFamily, sglOptOut, spouseMonthlyIncome, bahOverride, basOverride, basePayOverride }) => {
+  setPayDetails: ({ tspContribPct, rothTspPct, hasDentalFamily, sglOptOut, fsgliChoice, spouseMonthlyIncome, bahOverride, basOverride, basePayOverride }) => {
     const cur = get().lesOverrides;
     const lesOverrides = { ...cur, bahOverride, basOverride, basePayOverride };
-    const update = { tspContribPct, rothTspPct, hasDentalFamily, sglOptOut, spouseMonthlyIncome, lesOverrides };
+    const update = { tspContribPct, rothTspPct, hasDentalFamily, sglOptOut, fsgliChoice: fsgliChoice ?? get().fsgliChoice, spouseMonthlyIncome, lesOverrides };
     set(update);
     save({ ...snapshot(get), ...update });
   },

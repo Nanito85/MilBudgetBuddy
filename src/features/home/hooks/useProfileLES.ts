@@ -3,7 +3,9 @@ import { useShallow } from 'zustand/react/shallow';
 
 import type { PayGrade } from '@/data/bah-rates';
 import { calcLES, type LESBreakdown, type LESInputs } from '@/features/home/utils/lesCalc';
+import { isBlendedRetirement } from '@/features/home/utils/lesCalc';
 import { useUserStore } from '@/store/user.store';
+import { currentYos } from '@/utils/serviceYears';
 
 export type ProfileLESInputs = Omit<LESInputs, 'payGrade'> & { payGrade?: PayGrade };
 
@@ -20,7 +22,8 @@ export type ProfileLESInputs = Omit<LESInputs, 'payGrade'> & { payGrade?: PayGra
 export function useProfileLESInputs(): ProfileLESInputs {
   const p = useUserStore(useShallow((s) => ({
     payGrade: s.payGrade,
-    yos: s.yos,
+    // Advanced to today if an anniversary passed since the app opened.
+    yos: currentYos(s.yos, s.dateOfEnlistment, s.yosAsOf, s.serviceStatus),
     mhaZip: s.mhaZip,
     dutyStationId: s.dutyStationId,
     hasSpouse: s.hasSpouse,
@@ -31,6 +34,8 @@ export function useProfileLESInputs(): ProfileLESInputs {
     rothTspPct: s.rothTspPct,
     hasDentalFamily: s.hasDentalFamily,
     sglOptOut: s.sglOptOut,
+    fsgliChoice: s.fsgliChoice,
+    isBrs: (s.serviceStatus === 'active' || s.serviceStatus === 'reserve') && isBlendedRetirement(s.dateOfEnlistment),
     stateResidence: s.stateResidence,
     lesOverrides: s.lesOverrides,
     serviceStatus: s.serviceStatus,

@@ -14,7 +14,8 @@ import { linkify } from '@/utils/linkify';
 import { parseAmount } from '@/utils/parseAmount';
 import { getGSPay, GS_PAY_CAP } from '@/data/gs-pay-rates';
 import { adjustedPayDay, getPayDayInfo, payReminderKind } from '@/features/home/utils/payScheduleCalc';
-import { calcLES, fersContributionRate, getDrillPay, retiredPayMultiplier } from '@/features/home/utils/lesCalc';
+import { brsGovernmentTspPct, calcLES, fersContributionRate, getDrillPay, retiredPayMultiplier } from '@/features/home/utils/lesCalc';
+import { completedYears, currentYos } from '@/utils/serviceYears';
 import { calcRetirement } from '@/features/retirement/utils/retirementCalc';
 import { calcTspProjection } from '@/features/tsp/utils/tspCalc';
 import { estimateAnnualFedTax, ficaMonthly } from '@/data/federal-tax';
@@ -1015,6 +1016,48 @@ assertEqual(getBasicPay('O8', 22), 18999, 'O-8 over 22 years is the $18,999 cap'
   assertEqual(parseAmount('1,234,567.89'), 1234567.89, 'Amount: several commas');
   assertTrue(isNaN(parseAmount('abc')) && isNaN(parseAmount('')), 'Amount: text and blank are rejected');
   assertEqual([payReminderKind('active'), payReminderKind('retired'), payReminderKind('civilian'), payReminderKind('reserve'), payReminderKind('reserve', true)].join(), 'active,retired,none,none,active', 'Payday reminders by status');
+}
+
+// ── Paycheck: years of service, BRS service TSP, FSGLI ──────────────────────
+console.log('\n[Paycheck] Years of service, service TSP, FSGLI');
+{
+  assertEqual(completedYears('2017-01-10', new Date(2027, 0, 10)), 9, 'YOS: on the 10th anniversary itself, the 10th year is not counted yet');
+  assertEqual(completedYears('2017-01-10', new Date(2027, 0, 11)), 10, 'YOS: the day after the anniversary counts the year');
+  assertEqual(currentYos(8, '2017-01-10', '2026-06-01', 'active', new Date(2027, 0, 9)), 8, 'YOS: no anniversary passed, unchanged');
+  assertEqual(currentYos(9, '2017-01-10', '2026-06-01', 'active', new Date(2027, 0, 11)), 10, 'YOS: advances one year after the anniversary');
+  assertEqual(currentYos(12, '2017-01-10', '2026-06-01', 'active', new Date(2027, 0, 11)), 13, 'YOS: a hand-entered offset (prior service) is kept');
+  assertEqual(currentYos(20, '2000-01-10', '2026-06-01', 'retired', new Date(2027, 0, 11)), 20, 'YOS: a retiree never advances');
+  assertEqual(currentYos(8, undefined, '2026-06-01', 'active', new Date(2028, 0, 1)), 8, 'YOS: no enlistment date, unchanged');
+  assertEqual(currentYos(8, '2017-01-10', undefined, 'active', new Date(2028, 0, 1)), 8, 'YOS: no as-of date, unchanged');
+
+  assertEqual(brsGovernmentTspPct(0, 1), 1, 'BRS: 1% automatic in the first 2 years');
+  assertEqual(brsGovernmentTspPct(5, 1), 1, 'BRS: no match before 2 years of service');
+  assertEqual(brsGovernmentTspPct(3, 8), 4, 'BRS: 3% in gets 1% + 3% match');
+  assertEqual(brsGovernmentTspPct(4, 8), 4.5, 'BRS: 4% in gets 1% + 3% + 0.5%');
+  assertEqual(brsGovernmentTspPct(5, 8), 5, 'BRS: 5% in gets the full 5%');
+  assertEqual(brsGovernmentTspPct(10, 8), 5, 'BRS: match stops at 5%');
+
+  const e5 = {
+    payGrade: 'E5', yos: 8, mhaZip: '22134', hasSpouse: true, numChildren: 0,
+    specialPaysTotal: 0, tspContribPct: 5, hasDentalFamily: false, sglOptOut: false, serviceStatus: 'active' as const,
+  };
+  const brs = calcLES({ ...e5, isBrs: true });
+  assertTrue(Math.abs(brs.tspGovernment - brs.basePay * 0.05) < 0.01, 'BRS E-5 over 8 at 5%: service adds 5% of basic pay');
+  assertEqual(calcLES({ ...e5, isBrs: false }).tspGovernment, 0, 'Legacy member: no service TSP');
+  assertTrue(calcLES({ ...e5, isBrs: true, tspContribPct: 0 }).tspBrsZeroHint, 'BRS at 0%: hint to check auto-enrollment');
+  assertTrue(!brs.tspBrsZeroHint, 'BRS at 5%: no hint');
+  assertEqual(brs.netPay, calcLES({ ...e5, isBrs: false }).netPay, 'Service TSP does not change take-home pay');
+
+  const notSet = calcLES({ ...e5 });
+  assertTrue(notSet.fsgliNotSet && notSet.fsgli === 0, 'FSGLI: married with no answer is flagged, not guessed');
+  const u35 = calcLES({ ...e5, fsgliChoice: 'u35' });
+  assertEqual(u35.fsgli, 4, 'FSGLI: civilian spouse under 35 = $4.00/mo');
+  assertTrue(Math.abs((notSet.netPay - u35.netPay) - 4) < 0.001, 'FSGLI: comes out of take-home pay');
+  assertEqual(calcLES({ ...e5, fsgliChoice: '60_plus' }).fsgli, 40, 'FSGLI: spouse 60+ = $40.00/mo');
+  const mil = calcLES({ ...e5, fsgliChoice: 'none' });
+  assertTrue(mil.fsgli === 0 && !mil.fsgliNotSet, 'FSGLI: military spouse / not covered = $0, no flag');
+  assertTrue(!calcLES({ ...e5, hasSpouse: false, numChildren: 2 }).fsgliNotSet, 'FSGLI: no spouse, no flag');
+  assertTrue(!calcLES({ ...e5, sglOptOut: true }).fsgliNotSet, 'FSGLI: no SGLI, no FSGLI');
 }
 
 // ── Summary ────────────────────────────────────────────────────────────────────

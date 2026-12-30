@@ -53,7 +53,7 @@ import {
 
 const HOUSING_STATUS_ORDER: HousingStatus[] = ['off_base', 'barracks', 'on_base_family_housing'];
 import { RankVariant, getDualVariants } from '@/data/rank-insignia';
-import { retiredPayMonthly } from '@/features/home/utils/lesCalc';
+import { isBlendedRetirement, retiredPayMonthly } from '@/features/home/utils/lesCalc';
 import { ReserveRetireeFields, RetiredPayMathPreview, SbpFields, VaRatingHelper } from './RetiredBenefitsFields';
 import { getDefaultQuickAccessIds } from '@/data/quick-actions';
 import { Installation } from '@/data/installations';
@@ -1355,6 +1355,13 @@ function NotificationsStep({ onFinish }: { onFinish: () => void }) {
   const storedTsp                    = useUserStore((s) => s.tspContribPct);
   const updateProfile                = useUserStore((s) => s.updateProfile);
   const showTsp                      = serviceStatus !== 'retired';
+  // Members under the Blended Retirement System (entered on or after Jan 1,
+  // 2018) are auto-enrolled in TSP at 5% (3% before Oct 1, 2020), so 5% is
+  // the likelier answer than 0%. Set once when this step opens; any tap wins.
+  const isBrsMember = (serviceStatus === 'active' || serviceStatus === 'reserve') && isBlendedRetirement(useUserStore.getState().dateOfEnlistment);
+  useEffect(() => {
+    if (showTsp && isBrsMember && (storedTsp ?? 0) === 0) updateProfile({ tspContribPct: 5 });
+  }, []);
 
   const handleToggle = async (value: boolean) => {
     setEnabled(value);
@@ -1398,7 +1405,7 @@ function NotificationsStep({ onFinish }: { onFinish: () => void }) {
           <ThemedView type="backgroundElement" style={[styles.toggleRow, { flexDirection: 'column', alignItems: 'flex-start', gap: 8 }]}>
             <View>
               <ThemedText style={styles.toggleLabel}>TSP contribution</ThemedText>
-              <ThemedText type="small" themeColor="textSecondary">% of base pay you put in the Thrift Savings Plan (0 if none). You can change it any time in Profile.</ThemedText>
+              <ThemedText type="small" themeColor="textSecondary">% of base pay you put in the Thrift Savings Plan (0 if none).{isBrsMember ? ' Under the Blended Retirement System you were enrolled at 5% automatically unless you opted out (3% if before Oct 2020).' : ''} You can change it any time in Profile.</ThemedText>
             </View>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
               {[0, 1, 3, 5, 10, 15].map((p) => (
