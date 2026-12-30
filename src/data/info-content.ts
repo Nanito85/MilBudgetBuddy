@@ -17,7 +17,7 @@ export const INFO_CONTENT: Record<InfoTopic, InfoContent> = {
       'Your dashboard. It shows an estimate of your monthly pay, built from your profile, plus a snapshot of your budget, debt and net worth.',
     steps: [
       { heading: 'Set up your profile', body: 'Tap the personnel card (or "Set Up Profile") to enter your rank, years of service, duty station and family. Everything on this screen depends on it.' },
-      { heading: 'Read your pay statement', body: 'Pay Statement lists estimated entitlements, deductions and take-home pay. Tap a section to see how it was figured.' },
+      { heading: 'Read your paycheck estimate', body: 'The paycheck estimate lists estimated entitlements, deductions and take-home pay. Tap a section to see how it was figured.' },
       { heading: 'Follow the cards below', body: 'Budget Ops, Debt Payoff and Net Worth show your progress at a glance. Tap any card to open it. Quick Access jumps to your most-used tools.' },
     ],
     note: 'All pay figures are estimates. Your actual LES is the final word.',

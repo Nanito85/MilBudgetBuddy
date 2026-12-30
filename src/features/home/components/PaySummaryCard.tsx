@@ -191,7 +191,7 @@ export function PaySummaryCard({ breakdown }: Props) {
       <View style={[styles.headerBar, { backgroundColor: tc.surface, borderBottomColor: tc.borderColor }]}>
         <View style={styles.headerLeft}>
           <View style={styles.headerDot} />
-          <ThemedText type="label" style={[styles.headerLabel, { color: tc.textHint }]}>PAY STATEMENT // EST.</ThemedText>
+          <ThemedText type="label" style={[styles.headerLabel, { color: tc.textHint }]}>PAYCHECK ESTIMATE</ThemedText>
           {hasOverrides && (
             <View style={styles.overrideBadge}>
               <ThemedText style={[styles.overrideBadgeTxt, { color: tc.accent }]}>ADJUSTED</ThemedText>
@@ -325,10 +325,10 @@ export function PaySummaryCard({ breakdown }: Props) {
               rather than showing a confusing "$0" for something that
               structurally doesn't apply anymore. */}
           {(!singleMonthlyPay || breakdown.bahOverridden) && (
-            <Row label={bahLabel} value={fmtPay(breakdown.bah)} indent positive overridden={breakdown.bahOverridden} />
+            <Row label={`${bahLabel} · TAX-FREE`} value={fmtPay(breakdown.bah)} indent positive overridden={breakdown.bahOverridden} />
           )}
           {(!singleMonthlyPay || breakdown.basOverridden) && (
-            <Row label="BAS" value={fmtPay(breakdown.bas)} indent positive overridden={breakdown.basOverridden} />
+            <Row label="BAS · TAX-FREE" value={fmtPay(breakdown.bas)} indent positive overridden={breakdown.basOverridden} />
           )}
           {breakdown.colaTracked && (
             <Row label={breakdown.colaTaxable ? 'COLA (TAXABLE)' : 'COLA'} value={fmtPay(breakdown.cola)} indent positive />
@@ -458,7 +458,8 @@ export function PaySummaryCard({ breakdown }: Props) {
             </ThemedText>
           )}
           <ThemedText type="label" style={[styles.disclaimer, { color: tc.textMuted }]}>
-            * ESTIMATE ONLY — VERIFY AT MYPAY.DFAS.MIL{'\n'}
+            * ESTIMATE FOR EDUCATION. YOUR LES IN MYPAY IS THE OFFICIAL RECORD.{'\n'}
+            {`RATES: BASIC PAY AND BAS ${BASIC_PAY_DATA_YEAR}, BAH ${bahYearOn()}, FEDERAL TAX ${FEDERAL_TAX_DATA_YEAR}. SOURCES: DFAS, DTMO, IRS, VA, TSP.`}{'\n'}
             {breakdown.isRetiredPay
               ? `RETIRED PAY EXCLUDES BAH/BAS (NOT PAID TO RETIREES). ${breakdown.retiredPayFromHistory ? 'BASED ON YOUR RETIREMENT DATE: HIGH-3 FROM THAT ERA’S PAY TABLES PLUS ANNUAL RETIREE COLAS SINCE.' : 'ADD YOUR RETIREMENT DATE IN PROFILE FOR A MORE ACCURATE FIGURE.'}`
               : breakdown.isDrillPay

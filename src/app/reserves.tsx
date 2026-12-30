@@ -496,7 +496,7 @@ export default function ReservesScreen() {
         {/* ══ TRICARE TAB ═══════════════════════════════════════════════════════ */}
         {activeTab === 'tricare' && (
           <>
-            <SectionHeader title="TRICARE Reserve Select" subtitle="FY2026 premiums · Voluntary coverage for SELRES members" />
+            <SectionHeader title="TRICARE Reserve Select" subtitle="2026 premiums · Voluntary coverage for SELRES members" />
 
             <ThemedView type="backgroundElement" style={[styles.card, styles.heroCard, { backgroundColor: tc.surface }]}>
               <View style={styles.heroRow}>

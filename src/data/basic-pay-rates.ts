@@ -1,6 +1,8 @@
 /**
  * FY2026 DoD Basic Pay (monthly, pre-tax). Effective January 1, 2026.
- * Source: navycs.com/charts/2026-military-pay-chart.html — 3.8% raise per FY2026 NDAA.
+ * Amounts are the DFAS table values rounded to the nearest dollar (taken from
+ * navycs.com/charts/2026-military-pay-chart.html, which reprints the DFAS table) — 3.8% raise per FY2026 NDAA.
+ * The next table should be entered with cents straight from the DFAS page.
  * Verify current-year rates at: https://www.dfas.mil/MilitaryMembers/payentitlements/Pay-Tables/
  *
  * Structure: Record<PayGrade, [minYOS, monthlyPay][]>
@@ -15,6 +17,17 @@
 import { PayGrade } from './bah-rates';
 
 export const BASIC_PAY_DATA_YEAR = 2026;
+
+/**
+ * DFAS-style heading for a YOS bracket: "Over 2", "Over 3", ... For the first
+ * bracket, "2 or less" when the next step is at 2 years, "Under N" when a
+ * grade's first step comes later (E-8, E-9), and "All years" for a flat grade.
+ */
+export function dfasColumnLabel(minYos: number, nextMinYos?: number): string {
+  if (minYos > 0) return `Over ${minYos}`;
+  if (nextMinYos == null) return 'All years';
+  return nextMinYos > 2 ? `Under ${nextMinYos}` : '2 or less';
+}
 
 // [minYOS, monthlyPay]
 type YOSBracket = [number, number];

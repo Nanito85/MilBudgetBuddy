@@ -126,7 +126,7 @@ export const ReserveSection = React.memo(function ReserveSection({
   const inputBg = tc.surface;
   return (
     <>
-                {/* Decides whether the Pay Statement shows drill pay only or a
+                {/* Decides whether the paycheck estimate shows drill pay only or a
                     full active-duty paycheck (BAH, BAS, etc.) — see lesCalc.ts. */}
                 <View style={editStyles.toggleRow}>
                   <ThemedText style={[editStyles.toggleLabel, { color: tc.textPrimary }]}>On Active Orders (Mobilized / ADOS / AGR)</ThemedText>
@@ -134,8 +134,8 @@ export const ReserveSection = React.memo(function ReserveSection({
                 </View>
                 <ThemedText style={[editStyles.fieldHint, { color: tc.textHint, marginTop: -Spacing.two }]}>
                   {onOrders
-                    ? 'Your Pay Statement shows full-time active-duty pay, including BAH and BAS.'
-                    : 'Your Pay Statement shows drill pay only. Turn this on while you’re on full-time orders.'}
+                    ? 'Your paycheck estimate shows full-time active-duty pay, including BAH and BAS.'
+                    : 'Your paycheck estimate shows drill pay only. Turn this on while you’re on full-time orders.'}
                 </ThemedText>
 
                 <ThemedText style={[editStyles.fieldLabel, { color: tc.textHint }]}>DRILLS PER MONTH</ThemedText>
@@ -255,7 +255,7 @@ export const RetiredPaySection = React.memo(function RetiredPaySection({
                 {alsoGsCivilian && (
                   <>
                     <ThemedText style={[editStyles.fieldHint, { color: tc.textHint, marginTop: -Spacing.two }]}>
-                      Added to your retired pay and VA disability as a separate income source in your Pay Statement.
+                      Added to your retired pay and VA disability as a separate income source in your paycheck estimate.
                     </ThemedText>
                     <GsPaySelector gsGrade={gsGrade} gsStep={gsStep} gsLocality={gsLocality} onGradeChange={setGsGrade} onStepChange={setGsStep} onLocalityChange={setGsLocality} />
                   </>
@@ -342,7 +342,7 @@ export const FamilySeparationSection = React.memo(function FamilySeparationSecti
                     <StationPicker label="Family's Location" selected={dependentsStation} onSelect={setDependentsStation} conusOnly />
                     {!dependentsStation && (
                       <ThemedText style={[editStyles.fieldHint, { color: Brand.danger, marginTop: -Spacing.two }]}>
-                        Set this so we can calculate your family&apos;s actual BAH — without it, that entitlement won&apos;t show up in your Pay Statement.
+                        Set this so we can calculate your family&apos;s actual BAH — without it, that entitlement won&apos;t show up in your paycheck estimate.
                       </ThemedText>
                     )}
                   </>

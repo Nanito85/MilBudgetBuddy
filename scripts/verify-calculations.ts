@@ -24,7 +24,7 @@ import { calcLeave } from '@/features/leave/utils/leaveCalc';
 import { calcGiBill } from '@/features/gi-bill/utils/giBillCalc';
 import { calcPayoff } from '@/features/debt/utils/debtCalc';
 import { localISODate, monthKeyLabel } from '@/utils/formatDate';
-import { getBasicPay, getHigh3Average, getHigh3AverageDetailed } from '@/data/basic-pay-rates';
+import { dfasColumnLabel, getBasicPay, getHigh3Average, getHigh3AverageDetailed } from '@/data/basic-pay-rates';
 import { combinedRating, monthlyCompensationDetailed, monthlyCompensation } from '@/features/va/utils/vaDisabilityCalc';
 import { getOhaAreaForInstallation, getOhaRate } from '@/data/oha-rates';
 import { getOconusCola } from '@/data/oconus-cola';
@@ -1016,6 +1016,13 @@ assertEqual(getBasicPay('O8', 22), 18999, 'O-8 over 22 years is the $18,999 cap'
   assertTrue(isNaN(parseAmount('abc')) && isNaN(parseAmount('')), 'Amount: text and blank are rejected');
   assertEqual([payReminderKind('active'), payReminderKind('retired'), payReminderKind('civilian'), payReminderKind('reserve'), payReminderKind('reserve', true)].join(), 'active,retired,none,none,active', 'Payday reminders by status');
 }
+
+// ── Labels: DFAS column names ────────────────────────────────────────────────
+console.log('\n[Labels] DFAS column names');
+assertEqual(dfasColumnLabel(0, 2), '2 or less', 'Pay chart: first E-5 column is "2 or less"');
+assertEqual(dfasColumnLabel(8, 10), 'Over 8', 'Pay chart: 8-year step is "Over 8"');
+assertEqual(dfasColumnLabel(0, 10), 'Under 10', 'Pay chart: E-8 first row is "Under 10", not "2 or less"');
+assertEqual(dfasColumnLabel(0), 'All years', 'Pay chart: a flat grade is "All years"');
 
 // ── Summary ────────────────────────────────────────────────────────────────────
 console.log(`\n${pass} passed, ${fail} failed`);

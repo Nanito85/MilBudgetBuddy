@@ -410,7 +410,7 @@ export default function TricareEstimatorScreen() {
         </View>
 
         <ThemedText style={[styles.disclaimer, { color: tc.textMuted }]}>
-          Cost estimates are approximations based on FY2026 TRICARE rates. Actual costs vary by provider, region, and claim processing. Verify current rates at tricare.mil. This is not legal or benefits advice.
+          Cost estimates are approximations based on 2026 TRICARE rates. Actual costs vary by provider, region, and claim processing. Verify current rates at tricare.mil. This is not legal or benefits advice.
         </ThemedText>
       </ScrollView>
     </ThemedView>
