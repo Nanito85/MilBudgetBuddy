@@ -1,4 +1,4 @@
-import { getBahRate, PayGrade } from '@/data/bah-rates';
+import { getBahRate, getHigherPriorBah, PayGrade } from '@/data/bah-rates';
 import { Installation } from '@/data/installations';
 import { lookupPerDiemByZip, OCONUS_LOCATIONS, STANDARD_LODGING, STANDARD_MEALS, STANDARD_TOTAL } from '@/data/per-diem-rates';
 import { lookupNonForeignOconus } from '@/data/nonforeign-oconus-rates';
@@ -122,6 +122,9 @@ export function getStationPerDiem(inst: Installation): StationPerDiem {
 export interface StationRates {
   bah: number | null;
   label: string;
+  // Current station only: true when the member keeps last year's higher rate
+  // under BAH rate protection (they haven't moved yet).
+  protectedRate?: boolean;
 }
 
 export interface PCSResult {
@@ -132,21 +135,32 @@ export interface PCSResult {
   canCompare: boolean;
 }
 
+/**
+ * BAH comparison for a move. The current station is what the member draws
+ * there today, including rate protection (a member who hasn't moved keeps
+ * last year's rate when this year's is lower). The gaining station is the
+ * rate in effect on the report date, so a move that reports in January uses
+ * the new year's table even when the comparison is made in December.
+ */
 export function calcPCS(
   current: Installation | null,
   gaining: Installation | null,
   grade: PayGrade,
   withDependents: boolean,
+  reportDate: Date = new Date(),
+  today: Date = new Date(),
 ): PCSResult {
-  const getRate = (inst: Installation | null): StationRates => {
+  const getRate = (inst: Installation | null, on: Date, protect: boolean): StationRates => {
     if (!inst) return { bah: null, label: '' };
     if (inst.oconus) return { bah: null, label: 'OHA (contact finance)' };
-    const bah = getBahRate(inst.mhaZip, grade, withDependents);
-    return { bah, label: bah != null ? `$${bah.toLocaleString()}/mo` : 'Rate unavailable' };
+    const now = getBahRate(inst.mhaZip, grade, withDependents, on);
+    const prior = protect ? getHigherPriorBah(inst.mhaZip, grade, withDependents, on) : null;
+    const bah = prior ?? now;
+    return { bah, label: bah != null ? `$${bah.toLocaleString()}/mo` : 'Rate unavailable', protectedRate: prior != null };
   };
 
-  const cur = getRate(current);
-  const gain = getRate(gaining);
+  const cur = getRate(current, today, true);
+  const gain = getRate(gaining, reportDate, false);
   const canCompare = cur.bah != null && gain.bah != null;
   const monthlyDiff = canCompare ? gain.bah! - cur.bah! : null;
 

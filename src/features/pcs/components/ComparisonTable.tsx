@@ -93,6 +93,12 @@ export function ComparisonTable({ result, current, gaining, payGrade, yos, hasSp
         </View>
       </View>
 
+      {result.current.protectedRate && (
+        <ThemedText type="small" themeColor="textSecondary" style={{ paddingHorizontal: Spacing.three, paddingBottom: Spacing.two }}>
+          Current BAH is last year&apos;s higher rate, which you keep under rate protection until you move or your grade or dependents change.
+        </ThemedText>
+      )}
+
       <View style={styles.divider} />
 
       {/* Monthly diff */}

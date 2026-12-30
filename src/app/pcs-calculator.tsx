@@ -3,6 +3,7 @@ import React, { useEffect, useState } from 'react';
 import { Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { DatePickerModal } from '@/components/DatePickerModal';
 import { LinkedText } from '@/components/LinkedText';
 import { TypedValue } from '@/components/TypedValue';
 import { ThemedText } from '@/components/themed-text';
@@ -19,7 +20,7 @@ import { BottomTabInset, Brand, Fonts, Spacing } from '@/constants/theme';
 import { useThemeColors } from '@/hooks/use-theme';
 import { useUserStore } from '@/store/user.store';
 import { FamilyComposer } from '@/features/tle/components/FamilyComposer';
-import { calcTLE, familyLabel, TLA_MAX_DAYS, TLE_DAILY_CAP, TLE_MAX_DAYS } from '@/features/tle/utils/tleCalc';
+import { calcTLE, familyLabel, profileChildAges, TLA_MAX_DAYS, TLE_DAILY_CAP, TLE_MAX_DAYS } from '@/features/tle/utils/tleCalc';
 import { parseAmount } from '@/utils/parseAmount';
 
 // ── DLA Tables (CY2026, effective Jan 1 2026, per JTR Table 5-A) ──────────────
@@ -181,6 +182,15 @@ export default function PCSCalculatorScreen() {
       setWithDep(profileGrade ? profileHasDependents : true);
       const profileStation = getInstallationByZip(profileZip);
       if (profileStation) setCurrentStation(profileStation);
+      // TLE family from the profile: the spouse only if married (a single
+      // parent's "with dependents" used to switch the spouse on), and one
+      // entry per child so they count toward the TLE percentage. The profile
+      // keeps no ages, so children start under 12 (the lower percentage) and
+      // the member can change each age below.
+      if (profileGrade) {
+        setTleHasSpouse(profileHasSpouse);
+        setTleChildAges(profileChildAges(profileNumChildren ?? 0));
+      }
       setProfileApplied(true);
     }
   }, [hydrated]);
@@ -194,10 +204,25 @@ export default function PCSCalculatorScreen() {
   const [tleHasSpouse,    setTleHasSpouse]     = useState(withDep);
   const [tleChildAges,    setTleChildAges]     = useState<number[]>([]);
 
-  // Keep the TLE family composer's spouse default in sync with the dependent toggle
-  useEffect(() => { setTleHasSpouse(withDep); }, [withDep]);
+  // Turning "with dependents" off leaves no family for TLE. Turning it back on
+  // restores the profile's family rather than assuming a spouse.
+  useEffect(() => {
+    if (!profileApplied) return;
+    if (!withDep) {
+      setTleHasSpouse(false);
+      setTleChildAges([]);
+    } else if (!tleHasSpouse && tleChildAges.length === 0) {
+      const profileFamily = profileHasSpouse || (profileNumChildren ?? 0) > 0;
+      setTleHasSpouse(profileFamily ? profileHasSpouse : true);
+      setTleChildAges(profileFamily ? profileChildAges(profileNumChildren ?? 0) : []);
+    }
+  }, [withDep]);
 
-  const result = calcPCS(currentStation, gainingStation, grade, withDep);
+  // Report date at the gaining station: picks which year's BAH applies there.
+  const [reportDate, setReportDate] = useState<Date>(() => new Date());
+  const [reportPickerOpen, setReportPickerOpen] = useState(false);
+
+  const result = calcPCS(currentStation, gainingStation, grade, withDep, reportDate);
   const showComparison = currentStation != null && gainingStation != null;
 
   const currentOHA  = currentStation?.oconus  ? getOhaAreaForInstallation(currentStation.id)  : null;
@@ -522,6 +547,11 @@ export default function PCSCalculatorScreen() {
                 onSpouseChange={setTleHasSpouse}
                 onChildAgesChange={setTleChildAges}
               />
+              {profileNumChildren > 0 && (
+                <ThemedText type="small" themeColor="textSecondary" style={styles.fieldLabel}>
+                  Your {profileNumChildren === 1 ? 'child is' : `${profileNumChildren} children are`} from your profile, set to under 12. A child 12 or older adds 35% instead of 25%, so change any age that applies.
+                </ThemedText>
+              )}
             </View>
           </ThemedView>
         </View>
@@ -532,6 +562,24 @@ export default function PCSCalculatorScreen() {
             <ThemedText type="smallBold" themeColor="textSecondary" style={styles.sectionLabel}>
               BAH COMPARISON
             </ThemedText>
+            <Pressable accessibilityRole="button" onPress={() => setReportPickerOpen(true)} style={{ marginBottom: Spacing.two }}>
+              <ThemedText type="small" themeColor="textSecondary">
+                Report date at gaining station: <ThemedText type="smallBold">{reportDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</ThemedText> (tap to change). The gaining station uses the {bahYearOn(reportDate)} BAH table.
+              </ThemedText>
+            </Pressable>
+            <DatePickerModal
+              visible={reportPickerOpen}
+              value={`${reportDate.getFullYear()}-${String(reportDate.getMonth() + 1).padStart(2, '0')}-${String(reportDate.getDate()).padStart(2, '0')}`}
+              title="Report date"
+              minYear={new Date().getFullYear()}
+              maxYear={new Date().getFullYear() + 2}
+              onConfirm={(iso) => {
+                const [y, m, d] = iso.split('-').map(Number);
+                setReportDate(new Date(y, m - 1, d));
+                setReportPickerOpen(false);
+              }}
+              onCancel={() => setReportPickerOpen(false)}
+            />
             <ComparisonTable
               result={result}
               current={currentStation!}
@@ -780,7 +828,7 @@ export default function PCSCalculatorScreen() {
 
         {/* Disclaimer */}
         <ThemedText type="small" themeColor="textSecondary" style={styles.disclaimer}>
-          BAH rates: {bahYearOn()}. OHA rates: Q2 2026 (approx.). DLA: FY2026 (JTR). MALT: ${MALT_RATE.toFixed(3)}/mile for travel on or after 1 Jul 2026 ($0.205 before). TLE/TLA uses the same JTR family-percentage table as the dedicated TLE/TLA calculator: lodging and M&IE are each calculated separately, then combined — for TLE (CONUS) that combined total is capped at ${TLE_DAILY_CAP}/day per JTR par. 050601 (PDTATAC MAP 66-24(R), effective 01 OCT 2025 for FY2026); TLA (OCONUS) has no flat-dollar cap. OHA and unmatched OCONUS TLA rates are approximate — verify current rates at DTMO before signing a lease. Verify all entitlements with your installation finance office.
+          BAH rates: {bahYearOn()}. OHA rates: Q2 2026 (approx.). DLA: 2026 (effective Jan 1, 2026, JTR). MALT: ${MALT_RATE.toFixed(3)}/mile for travel on or after 1 Jul 2026 ($0.205 before). TLE/TLA uses the same JTR family-percentage table as the dedicated TLE/TLA calculator: lodging and M&IE are each calculated separately, then combined — for TLE (CONUS) that combined total is capped at ${TLE_DAILY_CAP}/day per JTR par. 050601 (PDTATAC MAP 66-24(R), effective 01 OCT 2025 for FY2026); TLA (OCONUS) has no flat-dollar cap. OHA and unmatched OCONUS TLA rates are approximate — verify current rates at DTMO before signing a lease. Verify all entitlements with your installation finance office.
         </ThemedText>
       </ScrollView>
       )}
