@@ -18,13 +18,26 @@ import { ThemedText } from '@/components/themed-text';
 import { Brand, Fonts, Spacing } from '@/constants/theme';
 import { DEPLOYMENT_LOCATIONS, DeploymentLocation, getDeploymentLocation } from '@/data/deployment-locations';
 import { useProfileLES, useProfileLESInputs } from '@/features/home/hooks/useProfileLES';
-import { calcLES, dentalFamilyRate, fmtPay } from '@/features/home/utils/lesCalc';
+import { calcLES, dentalFamilyRate, fmtPay, FSGLI_100K } from '@/features/home/utils/lesCalc';
+import type { FsgliChoice } from '@/types/user.types';
+
 import { NumberStepper } from '@/features/retirement/components/NumberStepper';
 import { useThemeColors } from '@/hooks/use-theme';
 import { useUserStore } from '@/store/user.store';
 import { LESLineItem, SPECIAL_PAY_LABELS, SPECIAL_PAY_RANGES, SpecialPayType } from '@/types/user.types';
 import { parseAmount } from '@/utils/parseAmount';
 import { LIMITS_YEAR, TSP_ELECTIVE_LIMIT, usd } from '@/data/annual-limits';
+
+const FSGLI_OPTIONS: { value: FsgliChoice; label: string }[] = [
+  { value: 'none', label: 'Not covered' },
+  { value: 'u35', label: 'Under 35' },
+  { value: '35_39', label: '35–39' },
+  { value: '40_44', label: '40–44' },
+  { value: '45_49', label: '45–49' },
+  { value: '50_54', label: '50–54' },
+  { value: '55_59', label: '55–59' },
+  { value: '60_plus', label: '60+' },
+];
 
 // The single "Edit Pay" screen, used from both HOME > PAY STATEMENT > EDIT
 // and SETTINGS > EDIT PAY — previously these were two different modals
@@ -211,6 +224,8 @@ export function EditPayModal({ visible, onClose }: { visible: boolean; onClose: 
   const rothTspPct       = useUserStore((s) => s.rothTspPct);
   const hasDentalFamily  = useUserStore((s) => s.hasDentalFamily);
   const sglOptOut        = useUserStore((s) => s.sglOptOut);
+  const fsgliChoice      = useUserStore((s) => s.fsgliChoice);
+  const hasSpouse        = useUserStore((s) => s.hasSpouse);
   const spouseIncome     = useUserStore((s) => s.spouseMonthlyIncome);
   const lesOverrides     = useUserStore((s) => s.lesOverrides);
   const specialPays      = useUserStore((s) => s.specialPays);
@@ -257,6 +272,7 @@ export function EditPayModal({ visible, onClose }: { visible: boolean; onClose: 
   const [rothTsp, setRothTsp] = useState(rothTspPct);
   const [dental, setDental]   = useState(hasDentalFamily);
   const [sgl, setSgl]         = useState(sglOptOut);
+  const [fsgli, setFsgli]     = useState<FsgliChoice | undefined>(fsgliChoice ?? undefined);
   const [spouseAmt, setSpouseAmt] = useState(spouseIncome > 0 ? spouseIncome.toString() : '');
   const [basePayStr, setBasePayStr] = useState(
     lesOverrides.basePayOverride != null ? lesOverrides.basePayOverride.toString() : calculated ? String(Math.round(calculated.basePay)) : '',
@@ -306,6 +322,7 @@ export function EditPayModal({ visible, onClose }: { visible: boolean; onClose: 
       setRothTsp(rothTspPct);
       setDental(hasDentalFamily);
       setSgl(sglOptOut);
+      setFsgli(fsgliChoice ?? undefined);
       setSpouseAmt(spouseIncome > 0 ? spouseIncome.toString() : '');
       setBasePayStr(lesOverrides.basePayOverride != null ? lesOverrides.basePayOverride.toString() : calculated ? String(Math.round(calculated.basePay)) : '');
       setBahStr(lesOverrides.bahOverride != null ? lesOverrides.bahOverride.toString() : calculated ? String(Math.round(calculated.bah)) : '');
@@ -340,6 +357,7 @@ export function EditPayModal({ visible, onClose }: { visible: boolean; onClose: 
       rothTspPct: rothTsp,
       hasDentalFamily: dental,
       sglOptOut: sgl,
+      fsgliChoice: fsgli,
       spouseMonthlyIncome: parseAmount(spouseAmt) || 0,
       basePayOverride, bahOverride, basOverride,
     });
@@ -709,6 +727,29 @@ export function EditPayModal({ visible, onClose }: { visible: boolean; onClose: 
                   <ThemedText style={[editStyles.toggleSub, { color: tc.textHint }]}>-$26/mo savings (removes coverage)</ThemedText>
                 </View>
                 <Switch value={sgl} onValueChange={setSgl} trackColor={{ true: Brand.classified }} thumbColor="#FFF" />
+              </View>
+            )}
+
+            {/* FSGLI: a civilian spouse is covered automatically at $100,000
+                and the member pays by the spouse's age; a military spouse
+                (married on or after Jan 2, 2013) isn't covered unless enrolled. */}
+            {!isRetired && !isCivilianOnly && !sgl && hasSpouse && (
+              <View style={{ gap: 6, paddingVertical: 4 }}>
+                <ThemedText style={[editStyles.toggleLabel, { color: tc.textPrimary }]}>Spouse life insurance (FSGLI)</ThemedText>
+                <ThemedText style={[editStyles.toggleSub, { color: tc.textHint }]}>
+                  A civilian spouse is covered for $100,000 automatically, and the premium depends on their age. Pick the age, or &quot;Not covered&quot; for a military spouse or if you declined it.
+                </ThemedText>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                  {FSGLI_OPTIONS.map((o) => (
+                    <Pressable key={o.value} accessibilityRole="button" accessibilityState={{ selected: fsgli === o.value }}
+                      onPress={() => setFsgli(o.value)}
+                      style={{ borderWidth: 1, borderRadius: 14, paddingHorizontal: 10, paddingVertical: 5, borderColor: fsgli === o.value ? Brand.accent : tc.borderColor, backgroundColor: fsgli === o.value ? Brand.accent + '22' : 'transparent' }}>
+                      <ThemedText style={{ fontSize: 12, fontWeight: '600', color: fsgli === o.value ? tc.textPrimary : tc.textSecondary }}>
+                        {o.label}{o.value !== 'none' ? ` · $${FSGLI_100K[o.value].toFixed(2)}` : ''}
+                      </ThemedText>
+                    </Pressable>
+                  ))}
+                </View>
               </View>
             )}
 

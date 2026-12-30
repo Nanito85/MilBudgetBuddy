@@ -193,6 +193,8 @@ export const FINANCIAL_GOAL_ICONS: Record<FinancialGoal, string> = {
   emergency_fund: '🛡️',
 };
 
+export type FsgliChoice = 'none' | 'u35' | '35_39' | '40_44' | '45_49' | '50_54' | '55_59' | '60_plus';
+
 export interface UserPreferences {
   branch?: MilitaryBranch;
   serviceStatus?: ServiceStatus;
@@ -210,6 +212,9 @@ export interface UserPreferences {
   lastName?: string;
   nickname?: string;
   yos: number;
+  // Day (YYYY-MM-DD) the yos above was last set or advanced; later launches add
+  // the anniversaries passed since then (see utils/serviceYears.ts).
+  yosAsOf?: string;
   // Location & family
   mhaZip?: string;
   installationName?: string;
@@ -282,6 +287,9 @@ export interface UserPreferences {
   rothTspPct: number;      // Roth TSP contribution %
   hasDentalFamily: boolean;
   sglOptOut: boolean;
+  // Spouse life insurance (FSGLI) premium band. undefined = not answered yet;
+  // 'none' = spouse not covered (a military spouse isn't covered automatically).
+  fsgliChoice?: FsgliChoice;
   // State residence (for state income tax estimate)
   stateResidence?: string; // 2-letter state code, e.g. 'TX'
   // Spouse / household income (optional, for combined take-home display)

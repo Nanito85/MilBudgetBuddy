@@ -398,9 +398,31 @@ export function PaySummaryCard({ breakdown }: Props) {
                   Held to the yearly IRS limit, spread over 12 months. Age 50+ catch-up is not included.
                 </ThemedText>
               )}
+              {breakdown.tspBrsZeroHint && (
+                <ThemedText type="label" style={[styles.disclaimer, { color: tc.warning }]}>
+                  Members under the Blended Retirement System are enrolled in TSP automatically, at 5% (3% if enrolled before Oct 1, 2020), unless they opted out. If yours isn&apos;t 0%, set it in Edit pay.
+                </ThemedText>
+              )}
+              {breakdown.tspGovernment > 0 && (
+                <Row
+                  label="SERVICE TSP (NOT DEDUCTED)"
+                  value={`+${fmtPay(breakdown.tspGovernment)}`}
+                  indent
+                  onInfoPress={() => Alert.alert('Service TSP contribution', 'Under the Blended Retirement System your service puts 1% of basic pay into your TSP, and after 2 years of service matches what you put in: dollar for dollar on the first 3%, then 50 cents on the dollar on the next 2%. Putting in 5% gets the full 5% from the service. This money goes into your TSP account; it is not part of your paycheck.')}
+                />
+              )}
             </>
           )}
           {breakdown.sgli > 0  && <Row label="SGLI"          value={`-${fmtPay(breakdown.sgli)}`}   indent negative />}
+          {breakdown.fsgli > 0 && <Row label="FSGLI (SPOUSE)" value={`-${fmtPay(breakdown.fsgli)}`} indent negative />}
+          {breakdown.fsgliNotSet && (
+            <Row
+              label="FSGLI (SPOUSE)"
+              value="NOT SET"
+              indent
+              onInfoPress={() => Alert.alert('Spouse life insurance (FSGLI)', 'If your spouse is a civilian, they are covered for $100,000 automatically and the premium comes out of your pay: $4.00 to $40.00 a month depending on their age. A military spouse is not covered unless you enrolled them. Set it in Edit pay so your take-home is right.')}
+            />
+          )}
           {breakdown.sbp > 0   && (
             <Row
               label="SBP (SURVIVOR BENEFIT)"

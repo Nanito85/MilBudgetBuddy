@@ -14,7 +14,7 @@ import { getActiveDutyStateTaxRate, getCivilianStateTaxRate, getRetirementExempt
 import { getRetiredPayHistory } from '@/data/pay-history';
 import { calcSbpPremium } from '@/features/retirement/utils/sbpCalc';
 import { monthlyCompensation } from '@/features/va/utils/vaDisabilityCalc';
-import { HousingStatus, LESOverrides, ServiceStatus } from '@/types/user.types';
+import { FsgliChoice, HousingStatus, LESOverrides, ServiceStatus } from '@/types/user.types';
 
 // Family Separation Allowance — flat monthly rate, effective January 1, 2026
 // (raised from $250 to $300 by the FY2026 NDAA, signed into law 2025-12-18).
@@ -27,6 +27,28 @@ export const FSA_MONTHLY = 300;
 // SGLI: $0.05/month per $1,000 × $500,000 coverage = $25.00 + $1.00 TSGLI = $26.00
 // Source: DFAS SGLI rates — dfas.mil/MilitaryMembers/payentitlements/SGLI
 export const SGLI_MONTHLY = 26;      // $500k coverage (effective July 1, 2025 rate)
+
+// FSGLI spouse coverage, monthly premium for $100,000 (the default amount and
+// the maximum) by the spouse's age. A civilian spouse is covered automatically
+// and the member pays this; a military spouse married on or after
+// Jan 2, 2013 is not covered unless enrolled. Source: VA FSGLI page
+// (va.gov/life-insurance/options-eligibility/fsgli), updated Oct 14, 2026.
+export const FSGLI_100K: Record<Exclude<FsgliChoice, 'none'>, number> = {
+  u35: 4.00, '35_39': 4.70, '40_44': 6.20, '45_49': 8.50, '50_54': 13.50, '55_59': 23.00, '60_plus': 40.00,
+};
+
+/**
+ * Service TSP contributions under the Blended Retirement System, as a percent
+ * of basic pay: 1% automatic, plus (after 2 years of service) a match of
+ * dollar-for-dollar on the first 3% the member puts in and 50 cents on the
+ * dollar on the next 2% — up to 5% in all. Legacy (High-3) members get none.
+ */
+export function brsGovernmentTspPct(memberPct: number, yos: number): number {
+  const automatic = 1;
+  if (yos < 2) return automatic;
+  const p = Math.max(0, memberPct);
+  return automatic + Math.min(p, 3) + 0.5 * Math.min(Math.max(p - 3, 0), 2);
+}
 
 // TDP (TRICARE Dental Program) family premium — TDP has just two sponsor
 // tiers, E4-and-below vs E5-and-above (which includes warrant officers and
@@ -65,8 +87,18 @@ export interface LESBreakdown {
   tsp: number;           // total TSP (traditional + roth)
   tspCapped: boolean;    // the chosen % passes the yearly IRS limit, so tsp is held to it
   traditionalTsp: number;
+  // Blended Retirement System: the service's own TSP contribution (1% plus
+  // match). Not a deduction and not in grossPay; shown for information.
+  tspGovernment: number;
+  // BRS member showing 0% TSP: they were most likely auto-enrolled at 3% or
+  // 5%, so the UI asks them to check.
+  tspBrsZeroHint: boolean;
   rothTsp: number;
   sgli: number;
+  fsgli: number;
+  // Married, SGLI-covered member who hasn't said whether the spouse has
+  // FSGLI — the UI asks instead of guessing an age band.
+  fsgliNotSet: boolean;
   sbp: number;
   dental: number;
   extraDeductions: number;
@@ -177,6 +209,11 @@ export interface LESInputs {
   rothTspPct?: number;     // Roth TSP % (optional, defaults to 0)
   hasDentalFamily: boolean;
   sglOptOut: boolean;
+  // Spouse life insurance premium band (undefined = not answered).
+  fsgliChoice?: FsgliChoice | null;
+  // True for a member on the Blended Retirement System (entered on or after
+  // 2018-01-01). Shows the service's TSP contribution.
+  isBrs?: boolean;
   stateResidence?: string;
   overrides?: LESOverrides;
   // 'retired' switches basePay from active-duty basic pay to retired pay
@@ -372,7 +409,7 @@ export function isBlendedRetirement(militaryEntryDate: string | undefined): bool
 export function calcLES(inputs: LESInputs): LESBreakdown {
   const {
     payGrade, yos, mhaZip, dutyStationId, hasSpouse, numChildren = 0, housingStatus = 'off_base', specialPaysTotal, hostileFireTotal = 0,
-    tspContribPct, rothTspPct = 0, hasDentalFamily, sglOptOut, stateResidence, overrides, serviceStatus,
+    tspContribPct, rothTspPct = 0, hasDentalFamily, sglOptOut, fsgliChoice, isBrs, stateResidence, overrides, serviceStatus,
     familySeparated, dependentsMhaZip, alsoGsCivilian, gsGrade, gsStep, gsLocalityKey,
     isDeployed, deploymentLocationId, sbpEnabled, sbpCoveragePct = 1,
     drillsPerMonth = 4, reserveOnOrders, civilianStartDate, retirementDate, vaDisabilityPercent = 0,
@@ -565,6 +602,15 @@ export function calcLES(inputs: LESInputs): LESBreakdown {
   // the same $26/mo as an active-duty member with no military affiliation
   // at all to justify it.
   const sgli = (!isRetired && !isCivilianOnly && !sglOptOut) ? SGLI_MONTHLY : 0;
+  // FSGLI rides on the member's own SGLI and is only for a spouse.
+  const fsgliEligible = sgli > 0 && hasSpouse;
+  const fsgli = fsgliEligible && fsgliChoice && fsgliChoice !== 'none' ? FSGLI_100K[fsgliChoice] : 0;
+  const fsgliNotSet = fsgliEligible && fsgliChoice == null;
+  // BRS service contribution on military pay only (never GS or retired pay).
+  const militaryTspPay = (!gsActive && !isRetired && !isCivilianOnly) ? basePay : 0;
+  const memberTspPct = militaryTspPay > 0 ? (tsp / militaryTspPay) * 100 : 0;
+  const tspGovernment = isBrs && militaryTspPay > 0 ? militaryTspPay * brsGovernmentTspPct(memberTspPct, yos) / 100 : 0;
+  const tspBrsZeroHint = !!isBrs && militaryTspPay > 0 && tsp === 0;
   // SBP (Survivor Benefit Plan) is the retiree-side analog: an opt-in
   // premium against retired pay, never active-duty pay. See sbpCalc.ts.
   const sbp = (isRetired && sbpEnabled) ? calcSbpPremium(basePay, sbpCoveragePct) : 0;
@@ -636,7 +682,7 @@ export function calcLES(inputs: LESInputs): LESBreakdown {
   const fersRate = gsGrossMonthly > 0 ? fersContributionRate(civilianStartDate) : 0;
   const fers = gsGrossMonthly * fersRate;
 
-  const totalDeductions = fica + fedTax + stateTax + tsp + sgli + sbp + dental + fers + vaWaiver + extraDeductions;
+  const totalDeductions = fica + fedTax + stateTax + tsp + sgli + fsgli + sbp + dental + fers + vaWaiver + extraDeductions;
   const netPay = grossPay - totalDeductions;
 
   return {
@@ -644,7 +690,7 @@ export function calcLES(inputs: LESInputs): LESBreakdown {
     cola, colaTracked, colaTaxable: taxableCola > 0,
     specialPays,
     extraIncome, grossPay,
-    fica, fedTax, stateTax, tsp, tspCapped, traditionalTsp, rothTsp, sgli, sbp, dental,
+    fica, fedTax, stateTax, tsp, tspCapped, traditionalTsp, rothTsp, tspGovernment, tspBrsZeroHint, sgli, fsgli, fsgliNotSet, sbp, dental,
     extraDeductions, totalDeductions, netPay,
     bahOverridden: overrides?.bahOverride != null,
     basOverridden: overrides?.basOverride != null,
