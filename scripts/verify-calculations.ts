@@ -30,7 +30,8 @@ import { getOhaAreaForInstallation, getOhaRate } from '@/data/oha-rates';
 import { getOconusCola } from '@/data/oconus-cola';
 import { getDeploymentLocation } from '@/data/deployment-locations';
 import { bahYearOn, findBahKeyApprox, findBahRateApprox, getBahRate, getHigherPriorBah, giBillBahDate, hasBahData } from '@/data/bah-rates';
-import { formatDiff, getStationPerDiem } from '@/features/pcs/utils/pcsCalc';
+import { calcPCS, formatDiff, getStationPerDiem } from '@/features/pcs/utils/pcsCalc';
+import { calcTLE as calcTLEForPcs, profileChildAges } from '@/features/tle/utils/tleCalc';
 import { limitsOn, TSP_ELECTIVE_LIMIT } from '@/data/annual-limits';
 import { rateYearOn } from '@/data/rate-year';
 import { getRetiredPayHistory } from '@/data/pay-history';
@@ -1015,6 +1016,32 @@ assertEqual(getBasicPay('O8', 22), 18999, 'O-8 over 22 years is the $18,999 cap'
   assertEqual(parseAmount('1,234,567.89'), 1234567.89, 'Amount: several commas');
   assertTrue(isNaN(parseAmount('abc')) && isNaN(parseAmount('')), 'Amount: text and blank are rejected');
   assertEqual([payReminderKind('active'), payReminderKind('retired'), payReminderKind('civilian'), payReminderKind('reserve'), payReminderKind('reserve', true)].join(), 'active,retired,none,none,active', 'Payday reminders by status');
+}
+
+// ── PCS: family from the profile, report date, rate protection ──────────────
+console.log('\n[PCS] Family from profile, report date, rate protection');
+{
+  const quantico = getInstallationById('quantico')!;
+  const campbell = getInstallationById('fort_campbell')!;
+  const dec29 = new Date(2026, 11, 29);
+  const jan15 = new Date(2027, 0, 15);
+  const r2026 = calcPCS(quantico, campbell, 'E5', true, new Date(2026, 11, 30), dec29);
+  assertEqual(r2026.monthlyDiff, 1815 - 2955, 'PCS: reporting in 2026 compares 2026 rates (-$1,140/mo)');
+  const r2027 = calcPCS(quantico, campbell, 'E5', true, jan15, dec29);
+  assertEqual(r2027.gaining.bah, 1743, 'PCS: reporting Jan 15, 2027 uses Fort Campbell 2027 BAH');
+  assertEqual(r2027.monthlyDiff, 1743 - 2955, 'PCS: 2027 report date shows -$1,212/mo');
+  const after = calcPCS(quantico, campbell, 'E5', true, jan15, new Date(2027, 0, 5));
+  assertEqual(after.current.bah, 2955, 'PCS: after Jan 1 the current station keeps the protected 2026 rate');
+  assertTrue(!!after.current.protectedRate, 'PCS: protected rate is flagged');
+  assertTrue(!r2026.current.protectedRate, 'PCS: no protection flag in 2026');
+
+  assertEqual(profileChildAges(2).length, 2, 'TLE: one entry per profile child');
+  assertTrue(profileChildAges(3).every((a) => a < 12), 'TLE: unknown ages start under 12');
+  assertEqual(profileChildAges(0).length, 0, 'TLE: no children, no entries');
+  const tle = (ages: number[]) => calcTLEForPcs({ mode: 'tle', lodging: 113, meals: 68, hasSpouse: true, childAges: ages, days: 5 });
+  assertEqual(tle(profileChildAges(1)).familyPct, 1.25, 'TLE: spouse + one profile child = 125%');
+  assertEqual(tle(profileChildAges(1)).totalEntitlement * 2, 2262.5, 'TLE: 5 + 5 days, FY2027 standard rate, spouse + child = $2,262.50');
+  assertEqual(tle([]).totalEntitlement * 2, 1810, 'TLE: spouse only = $1,810 (what the PCS screen showed before)');
 }
 
 // ── Summary ────────────────────────────────────────────────────────────────────

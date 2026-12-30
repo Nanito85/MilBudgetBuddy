@@ -18,6 +18,7 @@ import {
   TLA_MAX_DAYS,
   TLE_DAILY_CAP,
   TLE_MAX_DAYS,
+  profileChildAges,
 } from '@/features/tle/utils/tleCalc';
 import { NumberStepper } from '@/features/retirement/components/NumberStepper';
 import { BottomTabInset, Brand, Spacing } from '@/constants/theme';
@@ -36,7 +37,8 @@ export default function TLECalculatorScreen() {
   const [customRateText, setCustomRateText] = useState('');
   // Start from the profile's marital status (children's ages aren't stored, so they are still added by hand).
   const [hasSpouse, setHasSpouse] = useState(() => useUserStore.getState().hasSpouse);
-  const [childAges, setChildAges] = useState<number[]>([]);
+  // One entry per child in the profile (ages unknown, so under 12).
+  const [childAges, setChildAges] = useState<number[]>(() => profileChildAges(useUserStore.getState().numChildren ?? 0));
   const [days, setDays] = useState(mode === 'tle' ? 10 : 14);
 
   const maxDays = mode === 'tle' ? TLE_MAX_DAYS : TLA_MAX_DAYS;

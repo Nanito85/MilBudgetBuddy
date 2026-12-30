@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Brand, Spacing } from '@/constants/theme';
+import { DEFAULT_CHILD_AGE } from '@/features/tle/utils/tleCalc';
 import { useThemeColors } from '@/hooks/use-theme';
 
 interface Props {
@@ -19,7 +20,7 @@ function childLabel(age: number): string {
 
 export function FamilyComposer({ hasSpouse, childAges, onSpouseChange, onChildAgesChange }: Props) {
   const tc = useThemeColors();
-  const addChild = () => onChildAgesChange([...childAges, 8]);
+  const addChild = () => onChildAgesChange([...childAges, DEFAULT_CHILD_AGE]);
 
   const updateAge = (idx: number, age: number) => {
     const next = [...childAges];

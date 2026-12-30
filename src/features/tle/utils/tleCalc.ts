@@ -40,6 +40,16 @@ export const TLE_DAILY_CAP = 290; // combined lodging + M&IE, per JTR par. 0506
 
 export const TLA_MAX_DAYS = 60;
 
+// Age a child starts at when the age isn't known (same default as adding a
+// child in FamilyComposer). Under 12 gives the lower 25% step, so an unknown
+// age never overstates TLE.
+export const DEFAULT_CHILD_AGE = 8;
+
+/** One entry per child in the profile, which stores a count but no ages. */
+export function profileChildAges(numChildren: number): number[] {
+  return Array.from({ length: Math.max(0, Math.floor(numChildren)) }, () => DEFAULT_CHILD_AGE);
+}
+
 export interface TLEInputs {
   mode: MoveMode;
   lodging: number; // locality max lodging rate, $/night
