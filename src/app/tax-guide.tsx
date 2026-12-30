@@ -267,7 +267,7 @@ export default function TaxGuideScreen() {
         showsVerticalScrollIndicator={false}>
 
         <ThemedView type="backgroundElement" style={styles.heroBanner}>
-          <ThemedText style={[styles.heroEyebrow, { color: tc.accent }]}>FY2026 MILITARY TAX REFERENCE</ThemedText>
+          <ThemedText style={[styles.heroEyebrow, { color: tc.accent }]}>{LIMITS_YEAR} MILITARY TAX REFERENCE</ThemedText>
           <ThemedText style={[styles.heroTitle, { color: tc.textPrimary }]}>Tax-Free. Tax-Deferred. Tax-Smart.</ThemedText>
           <ThemedText style={[styles.heroBody, { color: tc.textHint }]}>
             Military compensation has more tax advantages than almost any other profession. Understanding them is worth thousands of dollars a year.
