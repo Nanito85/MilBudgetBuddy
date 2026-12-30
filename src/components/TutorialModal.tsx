@@ -43,7 +43,7 @@ const SLIDES: Slide[] = [
   {
     id: 'pay',
     icon: '💰',
-    title: 'PAY STATEMENT',
+    title: 'PAYCHECK ESTIMATE',
     subtitle: 'Know exactly what you earn and where it goes',
     bullets: [
       'Estimates base pay, BAH, BAS, and special pays by rank & duty station',

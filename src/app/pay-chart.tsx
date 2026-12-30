@@ -7,7 +7,7 @@ import { SourceBanner } from '@/components/SourceBanner';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { PayGrade } from '@/data/bah-rates';
-import { BASIC_PAY_DATA_YEAR, getBasicPay } from '@/data/basic-pay-rates';
+import { BASIC_PAY_DATA_YEAR, dfasColumnLabel, getBasicPay } from '@/data/basic-pay-rates';
 import { Brand, Spacing } from '@/constants/theme';
 import { useThemeColors } from '@/hooks/use-theme';
 import { useUserStore } from '@/store/user.store';
@@ -111,7 +111,7 @@ export default function PayChartScreen() {
 
         {/* Grade picker — always visible */}
         <ThemedView type="backgroundElement" style={styles.card}>
-          <ThemedText style={[styles.cardLabel, { color: tc.textHint }]}>FY{BASIC_PAY_DATA_YEAR} BASIC PAY — SELECT GRADE</ThemedText>
+          <ThemedText style={[styles.cardLabel, { color: tc.textHint }]}>{BASIC_PAY_DATA_YEAR} BASIC PAY — SELECT GRADE</ThemedText>
           <GradeGroup label="ENLISTED" grades={ENLISTED} />
           <GradeGroup label="WARRANT"  grades={WARRANT} />
           <GradeGroup label="OFFICER"  grades={OFFICER} />
@@ -147,10 +147,10 @@ export default function PayChartScreen() {
             {/* YOS brackets for selected grade */}
             <ThemedView type="backgroundElement" style={styles.card}>
               <ThemedText style={[styles.cardLabel, { color: tc.textHint }]}>{selectedGrade} — ALL YOS BRACKETS</ThemedText>
-              {tableRows.map((row) => (
+              {tableRows.map((row, i) => (
                 <View key={row.yos} style={[styles.bracketRow, row.yos <= selectedYos && styles.bracketRowActive]}>
                   <ThemedText style={[styles.bracketYos, { color: tc.textHint }, row.yos <= selectedYos && { color: tc.tactical }]}>
-                    {row.yos}+ yrs
+                    {dfasColumnLabel(row.yos, tableRows[i + 1]?.yos)}
                   </ThemedText>
                   <ThemedText style={[styles.bracketPay, { color: tc.textPrimary }, row.yos <= selectedYos && { color: tc.tactical }]}>
                     {fmtPay(row.pay)}/mo
@@ -165,7 +165,7 @@ export default function PayChartScreen() {
         {mode === 'table' && (
           <>
             <ThemedView type="backgroundElement" style={styles.card}>
-              <ThemedText style={[styles.cardLabel, { color: tc.textHint }]}>FY{BASIC_PAY_DATA_YEAR} BASIC PAY — {selectedGrade}</ThemedText>
+              <ThemedText style={[styles.cardLabel, { color: tc.textHint }]}>{BASIC_PAY_DATA_YEAR} BASIC PAY — {selectedGrade}</ThemedText>
               <ThemedText style={[styles.cardHint, { color: tc.textMuted }]}>Monthly basic pay by years of service. Tap a grade above to switch.</ThemedText>
 
               {/* Table header */}
@@ -177,7 +177,7 @@ export default function PayChartScreen() {
 
               {tableRows.map((row, i) => (
                 <View key={row.yos} style={[styles.tableRow, i % 2 === 1 && { backgroundColor: tc.borderColor + '30' }]}>
-                  <ThemedText style={[styles.tableCell, { flex: 1, color: tc.textHint }]}>{row.yos}+</ThemedText>
+                  <ThemedText style={[styles.tableCell, { flex: 1, color: tc.textHint }]}>{dfasColumnLabel(row.yos, tableRows[i + 1]?.yos)}</ThemedText>
                   <ThemedText style={[styles.tableCell, { flex: 2, fontWeight: '700', color: tc.textPrimary }]}>{fmtPay(row.pay)}</ThemedText>
                   <ThemedText style={[styles.tableCell, { flex: 2, color: tc.textHint }]}>{fmtPay(row.pay * 12)}</ThemedText>
                 </View>
@@ -264,7 +264,7 @@ export default function PayChartScreen() {
 
         <ThemedView type="backgroundElement" style={styles.noteCard}>
           <ThemedText style={[styles.noteText, { color: tc.textMuted }]}>
-            FY{BASIC_PAY_DATA_YEAR} rates effective January 1, {BASIC_PAY_DATA_YEAR} (3.8% raise). Basic pay is subject to federal income tax. BAH, BAS, and most allowances are tax-free. Verify at militarypay.defense.gov.
+            {BASIC_PAY_DATA_YEAR} rates effective January 1, {BASIC_PAY_DATA_YEAR} (3.8% raise), rounded to the nearest dollar. Columns follow the DFAS table: &quot;Over 8&quot; means more than 8 years. Basic pay is subject to federal income tax. BAH, BAS, and most allowances are tax-free. Verify at militarypay.defense.gov.
           </ThemedText>
         </ThemedView>
       </ScrollView>

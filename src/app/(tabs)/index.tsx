@@ -327,7 +327,7 @@ export default function DashboardScreen() {
           {/* ── PAY STATEMENT ─────────────────────────────────────────── */}
           <View style={styles.section}>
             <SectionHeader
-              label={breakdown?.isRetiredPay ? 'RETIRED PAY' : breakdown?.isDrillPay ? 'DRILL PAY STATEMENT' : 'PAY STATEMENT'}
+              label={breakdown?.isRetiredPay ? 'RETIRED PAY' : breakdown?.isDrillPay ? 'DRILL PAY ESTIMATE' : 'PAYCHECK ESTIMATE'}
               accentColor={Brand.accent}
               route="/pay-chart"
               routeLabel="PAY CHART"

@@ -416,7 +416,7 @@ export function EditPayModal({ visible, onClose }: { visible: boolean; onClose: 
             {calculated && (
               <View style={[editStyles.summaryBox, { backgroundColor: inputBg, borderColor: tc.borderColor }]}>
                 <ThemedText style={[editStyles.summaryTitle, { color: tc.tactical }]}>
-                  CURRENT PAY STATEMENT (MONTHLY)
+                  CURRENT PAYCHECK ESTIMATE (MONTHLY)
                 </ThemedText>
                 <SummaryRow
                   label={calculated.isRetiredPay ? `RETIRED PAY (${calculated.retiredPayPct}%)` : 'BASE PAY'}
